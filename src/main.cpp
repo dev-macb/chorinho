@@ -1,6 +1,6 @@
 #include <M5Cardputer.h>
 #include "Abertura.h"
-#include "Contador.h"
+#include "Menu.h"
 #include "Tema.h"
 
 namespace {
@@ -28,10 +28,10 @@ void loop() {
         const uint32_t tempoDecorrido = millis() - inicioAbertura;
         if (Abertura::atualizar(tempoDecorrido)) {
             emAbertura = false;
-            Contador::iniciar();
+            Menu::iniciar();
         }
     } else {
-        Contador::atualizar();
+        Menu::atualizar();
     }
 
     delay(5);

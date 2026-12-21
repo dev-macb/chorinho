@@ -1,6 +1,6 @@
 #pragma once
 
-namespace Contador {
+namespace Menu {
     void iniciar();
     void atualizar();
 }

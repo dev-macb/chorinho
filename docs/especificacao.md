@@ -175,25 +175,11 @@ Evitar efeitos pesados e uso desnecessário de buffer de tela inteira. Verificar
 
 Listas com quatro a cinco linhas visíveis, rolagem vertical, texto truncado ou quebrado de forma legível. Não exibir valores fictícios de bateria. O rodapé pode ser ocultado quando não informa uma ação útil.
 
-### Menu principal — decisão acordada
+### Menu principal
 
-Exatamente cinco categorias: **Apps, Módulos, Ferramentas, Arquivo, Configurações**. Grade de três itens na primeira linha e dois centralizados na segunda.
+Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones azuis pixelados e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
 
-```text
-┌────────────────────────────────┐
-│ Menu                 [bateria] │
-│                                │
-│    ▦          ◈          ⚒     │
-│   Apps     Módulos  Ferramentas│
-│                                │
-│        ▱            ⚙          │
-│     Arquivo    Configurações   │
-│                                │
-│ Navegar              Enter: OK │
-└────────────────────────────────┘
-```
-
-O desenho ASCII é conceitual. Usar ícones próprios e dimensionar os rótulos mais longos sem cortes.
+Na versão 0.2.0-dev, cada submenu contém somente **Voltar**. A hierarquia a seguir descreve as próximas etapas.
 
 ### Hierarquia
 
@@ -375,13 +361,13 @@ Metas quantitativas são propostas e precisam ser medidas no dispositivo.
 - [x] Validar a cópia integral da flash antes de gravar o diagnóstico.
 - [x] Adotar o nome Chorinho e manter o código próprio em português.
 - [x] Confirmar na placa a orientação horizontal de 240 × 135 px.
-- [ ] Conferir o contador de eventos ao pressionar e soltar as teclas.
+- [ ] Validar na placa as teclas de direção, confirmação e retorno.
 
 ### Etapa 1 — Fundação (P0)
 
 - [ ] Entry point com boot padrão e inicialização segura dos serviços.
 - [ ] Drivers oficiais, logger, input, configurações.
-- [ ] Componentes visuais, menu em grade e navegação.
+- [ ] Validar componentes visuais, menu horizontal e navegação na placa.
 - [ ] SD, gerenciador de arquivos e visualizador de texto limitado.
 - [ ] Diagnóstico, ajustes e recuperação.
 - [ ] Build e testes locais.

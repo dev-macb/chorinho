@@ -10,6 +10,8 @@ class Navegacao {
     size_t nivel = 0;
 
 public:
+    bool naRaiz() const { return nivel == 0; }
+    size_t selecaoRaiz() const { return selecoes[0]; }
     size_t selecionado() const { return selecoes[nivel]; }
     void selecionar(size_t indice) { selecoes[nivel] = indice; }
 

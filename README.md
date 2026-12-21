@@ -1,8 +1,18 @@
 # Chorinho
 
-Firmware de diagnóstico para o **M5Stack Cardputer v1.1**, com tela horizontal de 240 × 135 px.
+Firmware para o **M5Stack Cardputer v1.1**, com tela horizontal de 240 × 135 px.
 
-Na abertura, **CHORINHO** ocupa a largura da tela, com a versão `0.1.6-dev` centralizada a 2 pixels da borda inferior. As cores se invertem uma vez por 130 ms. Em seguida, o cachorro de contorno azul pixelado corre atrás do próprio rabo por duas voltas de 1,1 segundo cada. A leitura do teclado começa após a abertura. O contador registra eventos sem armazenar as teclas digitadas.
+Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu horizontal. A categoria selecionada aparece maior no centro, entre as duas vizinhas. Os cinco marcadores indicam a posição no carrossel.
+
+## Controles
+
+| Tecla | Ação |
+|---|---|
+| `,` e `/` (setas esquerda e direita) | Percorrer Apps, Módulos, Ferramentas, Arquivo e Configurações, com retorno circular |
+| Enter | Abrir a categoria ou confirmar **Voltar** |
+| Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
+
+Cada submenu contém apenas a opção **Voltar**. O cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
 
 ## Uso diário
 
@@ -49,7 +59,7 @@ $porta = Read-Host "Porta do Cardputer"
 .\.venv\Scripts\pio.exe run -e cardputer -t upload --upload-port $porta
 ```
 
-A orientação horizontal foi confirmada no Cardputer v1.1 com a versão 0.1.1-dev. Após gravar a nova versão, confira se as oito letras aparecem inteiras, se as cores invertem uma única vez e se o cachorro completa duas voltas antes de dar lugar ao contador. Pressione uma tecla e confira se o contador avança. A serial a 115200 baud informa as dimensões da tela na inicialização.
+Após reiniciar, confira o banner, a animação e os cinco ícones do menu. Verifique os acentos dos nomes, a barra de status e a passagem circular nos dois sentidos. Abra cada categoria e confirme que **Voltar** restaura a seleção. A serial a 115200 baud informa as dimensões da tela na inicialização.
 
 ## Organização do código
 
@@ -61,8 +71,10 @@ A orientação horizontal foi confirmada no Cardputer v1.1 com a versão 0.1.1-d
 | [SequenciaAbertura.h](include/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
 | [Abertura.cpp](src/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
 | [Cachorro.cpp](src/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
-| [Contador.cpp](src/Contador.cpp) | Leitura do teclado e atualização do contador |
+| [Menu.cpp](src/Menu.cpp) | Teclado, status, carrossel e tela de retorno |
+| [Icones.h](src/Icones.h) | Contornos em pixel art de 16 × 16 |
+| [MenuPrincipal.h](include/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/Navegacao.h) |
 
-Quando o menu estiver pronto, substitua em `main.cpp` a inclusão de `Contador.h` e as chamadas a `Contador::iniciar()` e `Contador::atualizar()`. A abertura independe da tela seguinte. A [navegação](include/Navegacao.h) permanece isolada e [testada](test/test_navegacao/test_main.cpp), sem integração ao firmware atual. Consulte a [especificação](docs/especificacao.md) para o escopo futuro.
+Consulte os [testes do menu](test/test_navegacao/test_main.cpp) e a [especificação](docs/especificacao.md) do escopo futuro.
 
 Use português em nomes próprios do projeto, comentários e mensagens. Preserve os identificadores exigidos pelas bibliotecas e ferramentas.
