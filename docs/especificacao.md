@@ -1,0 +1,500 @@
+# Chorinho — especificação do MVP
+
+**Alvo:** Cardputer v1.1, tela horizontal de 240 × 135 px.
+
+O diagnóstico inicial está implementado. As seções seguintes descrevem o escopo planejado. Consulte o [README](../README.md) para compilar e testar.
+
+## 1. Visão e objetivo
+
+Desenvolver um firmware próprio para o M5 Cardputer, inspirado no propósito de plataformas multifuncionais como Bruce e Flipper Zero, com arquitetura e identidade visual originais.
+
+O firmware será uma **plataforma extensível**: um sistema principal, módulos de acesso ao hardware, ferramentas nativas e aplicativos adicionáveis posteriormente, sem modificar continuamente o núcleo.
+
+O projeto será desenvolvido e mantido por uma única pessoa, com apoio do Codex. Priorizar simplicidade, confiabilidade, reutilização de bibliotecas, desenvolvimento incremental e baixo custo de manutenção. Não copiar código, layout, ícones ou assets de produtos existentes; respeitar licenças de dependências.
+
+### Objetivo do MVP
+
+Disponibilizar um firmware compilável e testável no Cardputer, com inicialização, interface navegável, acesso aos recursos físicos, armazenamento, configurações, ferramentas essenciais e uma primeira demonstração de aplicativo externo.
+
+### Premissas e limites
+
+- ESP32-S3, tela de 240 × 135 px, teclado físico, 8 MB de flash, cartão microSD, Wi-Fi 2,4 GHz, BLE, emissor IR, áudio e USB.
+- 512 KB de SRAM interna no chip; parte é utilizada pelo framework e pelos drivers. Não presumir PSRAM.
+- Revisão física confirmada pelo usuário em 21/12/2026 — Cardputer v1.1. Verificar a pinagem dessa revisão antes de definir o perfil de hardware; não adivinhar conexões ou capacidades.
+- Wi-Fi e BLE compartilham recursos de rádio. Não exigir uso simultâneo no MVP.
+- NFC, RFID, Sub-GHz, LoRa, GPS e recepção IR exigem hardware adicional.
+- Bluetooth Classic e Wi-Fi 5 GHz não estão disponíveis nativamente.
+- Operações destinadas a dispositivos, redes e ambientes próprios/autorizados.
+- Sem dependência de nuvem, servidor remoto ou assinatura.
+
+## 2. Escopo
+
+| Área | Entrega do MVP |
+|---|---|
+| Sistema | Boot, inicialização dos serviços, navegação, logs, recuperação |
+| Interface | Cinco categorias, submenus, listas, detalhes, diálogos e entrada de texto |
+| Apps | Catálogo, descoberta de manifestos no SD e execução declarativa mínima |
+| Módulos | Acesso aos periféricos nativos e estados de disponibilidade |
+| Ferramentas | Diagnóstico Wi-Fi/BLE, controle IR próprio, terminal e teste de áudio |
+| Arquivo | Navegação e operações básicas no SD |
+| Configurações | Brilho, volume, energia, informações e preferências persistentes |
+| Engenharia | Build reproduzível, binário, testes e documentação |
+
+### Fora do escopo inicial
+
+- Interpretador de propósito geral (Lua, JavaScript etc.), execução de binários arbitrários, loja de apps e instalação pela internet.
+- Multitarefa irrestrita e isolamento robusto entre processos.
+- Módulos externos específicos, até confirmar hardware e interfaces.
+- Funcionalidades avançadas de segurança, interferência de rádio, interceptação de tráfego ou testes em alvos não autorizados.
+- Bootloader, RTOS e drivers próprios para recursos já atendidos pelas bibliotecas.
+- Atualização OTA, interface web, serviços remotos e suporte a vários modelos.
+- Editor de texto completo, gravação/reprodução geral de áudio e temas customizáveis.
+
+Não apresentar telas ou funcionalidades fictícias como operacionais.
+
+## 3. Stack tecnológica
+
+| Componente | Escolha | Finalidade |
+|---|---|---|
+| Linguagem | C++ | Firmware; dialeto suportado pelo toolchain |
+| Framework | Arduino-ESP32 | APIs e integração com o hardware |
+| Build | PlatformIO | Compilação, dependências e upload |
+| IDE | VS Code | Desenvolvimento |
+| Drivers | M5Cardputer, M5Unified | Abstração de periféricos |
+| Gráficos | M5GFX | Interface leve, componentes próprios |
+| Concorrência | FreeRTOS | Tarefas limitadas, somente quando necessário |
+| Preferências | Preferences/NVS | Valores persistentes pequenos |
+| Arquivos | SD/FS, FAT no microSD | Armazenamento removível |
+| Apps | JSON declarativo | Manifesto e runtime mínimo |
+| Wi-Fi | Arduino-ESP32 Wi-Fi | Descoberta, conexão e estado |
+| BLE | API BLE compatível | Descoberta e estado |
+| IR | Biblioteca compatível | Transmissão de protocolos conhecidos |
+| Testes | PlatformIO + Unity | Testes independentes de hardware |
+| Versionamento | Git/GitHub | Código e releases |
+| CI | GitHub Actions | Build, testes e artefatos |
+| Gravação | PlatformIO/esptool | Backup, upload e recuperação |
+
+Não escolher versões arbitrárias de dependências. Verificar compatibilidade com a revisão física e registrar versões efetivamente testadas. Não adicionar bibliotecas pesadas ou interpretadores sem necessidade comprovada. Lua poderá ser avaliada futuramente com medições de RAM, flash e execução.
+
+## 4. Arquitetura
+
+**Monólito modular**, com composição explícita e contratos simples.
+
+```text
+Apps externos / Ferramentas nativas
+                |
+       Registro e API interna
+                |
+    UI / Navegação / Ciclo de vida
+                |
+       Serviços compartilhados
+                |
+  Módulos (Wi-Fi, BLE, IR, USB, áudio)
+                |
+    Drivers / M5Cardputer / M5GFX
+                |
+ Arduino-ESP32 / FreeRTOS / ESP32-S3
+```
+
+### Responsabilidades
+
+| Componente | Responsabilidade |
+|---|---|
+| Core/System | Boot, ciclo de vida, erros e logs |
+| Board/Drivers | Pinagem, teclado, display e recursos físicos |
+| Navegacao | Pilha de telas, foco e retorno |
+| Input | Traduzir eventos físicos em ações lógicas |
+| UI | Layout, renderização e componentes |
+| Settings | Defaults, validação e persistência |
+| Storage | Montagem, leitura/escrita e validação de caminhos |
+| Modules | Capacidades físicas, estados e operações canceláveis |
+| AppRegistry | Descoberta, registro e catálogo de apps/ferramentas |
+| AppRuntime | Execução declarativa mínima e encerramento |
+
+### Princípios
+
+- KISS, YAGNI, DRY, baixo acoplamento e alta coesão.
+- Ferramentas consomem serviços; não manipulam diretamente pinos ou objetos globais.
+- UI não executa esperas bloqueantes durante o desenho.
+- Começar com loop cooperativo; criar tarefas FreeRTOS apenas quando justificadas.
+- Um aplicativo/tela em primeiro plano; liberar recursos e cancelar atividades ao sair.
+- Falhas de módulos opcionais não impedem o boot.
+- Evitar containers de injeção, microserviços, banco de dados e hierarquias extensas.
+
+### Estrutura sugerida
+
+```text
+chorinho/
+├── src/
+│   ├── main.cpp
+│   ├── core/
+│   ├── drivers/
+│   ├── modules/
+│   ├── services/
+│   ├── apps/
+│   ├── tools/
+│   └── ui/
+├── include/
+├── test/
+├── data/apps/demo/manifest.json
+├── docs/testes-hardware.md
+├── .github/workflows/
+├── .gitignore
+├── platformio.ini
+└── README.md
+```
+
+Criar diretórios apenas quando houver implementação real. Os dados de demonstração devem ser copiados para o SD; gravar a flash não transfere automaticamente arquivos para o cartão.
+
+## 5. Interface
+
+### Identidade visual
+
+Design original, minimalista e escuro. Alto contraste, ícones próprios de 24 × 24 px, texto curto e destaque inequívoco de seleção.
+
+| Elemento | Cor |
+|---|---|
+| Fundo | #0D1117 |
+| Superfície | #161B22 |
+| Texto | #E6EDF3 |
+| Texto secundário | #8B949E |
+| Seleção | #38BDF8 |
+| Sucesso | #22C55E |
+| Aviso | #F59E0B |
+| Erro | #EF4444 |
+
+Evitar efeitos pesados e uso desnecessário de buffer de tela inteira. Verificar acentos do português e legibilidade no visor real.
+
+### Layout 240 × 135
+
+| Região | Altura |
+|---|---:|
+| Cabeçalho: título e status | 16 px |
+| Conteúdo | 105 px |
+| Comandos contextuais | 14 px |
+
+Listas com quatro a cinco linhas visíveis, rolagem vertical, texto truncado ou quebrado de forma legível. Não exibir valores fictícios de bateria. O rodapé pode ser ocultado quando não informa uma ação útil.
+
+### Menu principal — decisão acordada
+
+Exatamente cinco categorias: **Apps, Módulos, Ferramentas, Arquivo, Configurações**. Grade de três itens na primeira linha e dois centralizados na segunda.
+
+```text
+┌────────────────────────────────┐
+│ Menu                 [bateria] │
+│                                │
+│    ▦          ◈          ⚒     │
+│   Apps     Módulos  Ferramentas│
+│                                │
+│        ▱            ⚙          │
+│     Arquivo    Configurações   │
+│                                │
+│ Navegar              Enter: OK │
+└────────────────────────────────┘
+```
+
+O desenho ASCII é conceitual. Usar ícones próprios e dimensionar os rótulos mais longos sem cortes.
+
+### Hierarquia
+
+```text
+Menu principal
+├── Apps
+│   ├── Instalados
+│   └── Gerenciar (atualizar catálogo, remover)
+├── Módulos
+│   ├── Wi-Fi
+│   ├── Bluetooth
+│   ├── Infravermelho
+│   ├── GPIO / Expansão
+│   ├── USB
+│   └── Áudio
+├── Ferramentas
+│   ├── Redes Wi-Fi
+│   ├── Dispositivos BLE
+│   ├── Controle IR
+│   ├── Terminal
+│   ├── Teste de áudio
+│   └── Diagnóstico
+├── Arquivo
+│   ├── Cartão SD
+│   └── Interno (informações)
+└── Configurações
+    ├── Tela
+    ├── Áudio
+    ├── Energia
+    ├── Conectividade
+    ├── Sistema (restaurar preferências, reiniciar)
+    └── Sobre
+```
+
+Módulos exibem o estado e disponibilizam capacidades físicas. Ferramentas executam tarefas por meio desses serviços. Apps são extensões independentes. Não duplicar implementações; itens indisponíveis devem ser omitidos ou desabilitados com motivo.
+
+### Navegação
+
+| Ação | Controle lógico |
+|---|---|
+| Mover | Direcionais ou combinação Fn correspondente |
+| Confirmar | Enter |
+| Voltar/cancelar | Esc ou equivalente físico |
+| Menu principal | Atalho configurável |
+| Apagar | Backspace |
+| Texto | Teclado físico |
+| Atualizar | Ação contextual na tela |
+
+Verificar o mapeamento físico da revisão. Distinguir pressionamento, soltura e repetição. Atalhos não devem interferir com digitação. Preservar o foco ao voltar; confirmar ações destrutivas.
+
+### Componentes reutilizáveis
+
+Cabeçalho, grade de apps, lista rolável, painel de detalhes, diálogo de confirmação, campo de texto, indicador de progresso, notificação e visualizador de texto.
+
+## 6. Requisitos funcionais e critérios de aceite
+
+**P0:** fundação. **P1:** recursos nativos. **P2:** extensibilidade mínima. As três etapas integram o MVP e devem ser implementadas nessa ordem.
+
+| ID | Prioridade | Requisito / aceite |
+|---|---|---|
+| RF01 | P0 | Boot com bootloader padrão; inicializar display, teclado e serviços necessários; chegar ao menu mesmo sem SD ou conectividade. |
+| RF02 | P0 | Apresentar exatamente as cinco categorias; seleção clara e navegação pelo teclado. |
+| RF03 | P0 | Abrir telas, voltar, manter foco coerente e cancelar atividades. |
+| RF04 | P0 | Listas, detalhes, diálogo, entrada de texto, progresso e feedback de erros; sem cortes. |
+| RF05 | P0 | Ler teclas, modificadores e repetição sem disparos acidentais. |
+| RF06 | P0 | Validar e persistir brilho/volume suportados; aplicar e restaurar defaults com confirmação. |
+| RF07 | P0 | Montar SD, mostrar estado/espaço quando suportado, tratar ausência e oferecer nova tentativa. |
+| RF08 | P0 | Navegar em diretórios, criar pasta, renomear, copiar/mover e excluir arquivos com confirmação; tratar colisão, nome inválido, espaço insuficiente e mídia removida. |
+| RF09 | P0 | Visualizar texto com leitura limitada; não carregar arquivos grandes integralmente. Memória interna mostra informações, não expõe NVS ou memória bruta. |
+| RF10 | P0 | Mostrar versão, revisão configurada, heap livre/mínimo, flash e estado dos periféricos; bateria apenas quando leitura confiável. |
+| RF11 | P0 | Logs seriais de boot, erros e operações relevantes, sem segredos. |
+| RF12 | P0 | Retorno ao menu após falha recuperável; reinício controlado e procedimento documentado de recuperação. |
+| RF13 | P1 | Ativar/desativar Wi-Fi; buscar redes e mostrar SSID, RSSI, canal e autenticação quando informados pelo SDK. |
+| RF14 | P1 | Conectar a rede própria/autorizada, mostrar estado e IP, desconectar. Não registrar senha ou persistir credencial por padrão; verificar comportamento do SDK. |
+| RF15 | P1 | Ativar/desativar BLE; descobrir anunciantes, listar nome/endereço quando disponíveis e RSSI; limitar resultados, duração e permitir cancelar. |
+| RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. |
+| RF17 | P1 | Exibir capacidades GPIO/expansão validadas da revisão; não ativar pinos desconhecidos; preparar integração externa. |
+| RF18 | P1 | Comunicação USB serial para logs/comandos; conectar/desconectar sem bloquear o sistema. |
+| RF19 | P1 | Ajustar volume, reproduzir teste curto em volume seguro e exibir disponibilidade do microfone; sem gravação automática. |
+| RF20 | P1 | Terminal restrito a comandos internos: help, version, status, storage, clear e exit; sem shell arbitrário. |
+| RF21 | P1 | Ajustar brilho/timeout e realizar suspensão simples da tela quando suportada; restaurar por entrada. |
+| RF22 | P2 | Descobrir manifestos em /apps do SD; validar campos, tamanho, ID, tipo e versão; lidar com inválidos sem travar. |
+| RF23 | P2 | Abrir aplicativo declarativo com título/texto, permitir voltar e liberar recursos; incluir exemplo instalável copiando manifesto. |
+| RF24 | P2 | Atualizar catálogo e remover app com confirmação, somente dentro da pasta de apps validada. |
+| RF25 | P2 | Contrato interno documentado e versionado para registro, navegação e ciclo de vida; rejeitar apps incompatíveis. |
+
+### Limites funcionais
+
+Ponto de acesso Wi-Fi, conexão/GATT BLE, comunicação UDP/TCP/HTTP, PWM, I2C/SPI/UART completos, HID, gravação/reprodução ampla de áudio e editor de texto são evoluções posteriores. GPIO/expansão é diagnóstico e integração preparada no MVP; leitura/escrita efetiva requer pinagem e dispositivo confirmados. Não criar comandos que retornem sucesso fictício.
+
+## 7. Extensibilidade: aplicativos
+
+### Tipos
+
+| Tipo | Entrega | Papel |
+|---|---|---|
+| Sistema | Flash | Núcleo do firmware |
+| Módulo | Firmware/driver | Expõe uma capacidade |
+| Ferramenta | Firmware | Utiliza serviços nativos |
+| App | Cartão SD | Extensão carregada após instalação manual |
+
+### Implementação mínima
+
+Para comprovar apps adicionáveis sem recompilação, implementar um **runtime declarativo**: o firmware abre uma tela definida por um manifesto JSON. Não interpreta código geral. Isso reduz riscos e esforço do desenvolvedor solo; Lua ou outra linguagem será avaliada posteriormente.
+
+```text
+/apps/
+└── demo/
+    └── manifest.json
+```
+
+```json
+{
+  "id": "demo",
+  "name": "Demo",
+  "version": "1.0.0",
+  "api_version": 1,
+  "type": "declarative",
+  "permissions": [],
+  "screen": {
+    "title": "Olá",
+    "text": "Aplicativo carregado do cartão SD."
+  }
+}
+```
+
+- ID único, slug simples, nome e valores limitados.
+- Rejeitar esquemas/tipos/versões incompatíveis e caminhos com travessia ou absolutos.
+- Limites iniciais sugeridos: manifesto até 4 KiB, catálogo de até 32 apps e texto de até 512 caracteres; ajustar após medição.
+- Não carregar binários, scripts ou bibliotecas arbitrárias.
+- Usar ícone padrão; copiar/excluir app pela estrutura validada de diretório.
+- Instalação manual pelo SD, atualização do catálogo pelo firmware.
+
+### Ciclo de vida
+
+```text
+Descobrir → Validar → Registrar → Abrir → Eventos
+                                   |
+                              Encerrar/falhar
+                                   |
+                          Liberar recursos → Menu
+```
+
+Contrato comum com abertura, recebimento de eventos, renderização/atualização e encerramento. Ferramentas nativas podem utilizar o mesmo registro.
+
+### Futuro sistema de apps
+
+API versionada para tela, teclado, armazenamento, rádio, temporizadores e serviços selecionados. Capabilities concedidas explicitamente, acesso limitado a arquivos do app, controle de recursos, tratamento de falhas. Considerar Lua após benchmark; não prometer isolamento forte, pois controles de software não substituem separação robusta entre processos. O runtime declarativo do MVP não autoriza acesso privilegiado.
+
+## 8. Requisitos não funcionais
+
+Metas quantitativas são propostas e precisam ser medidas no dispositivo.
+
+| ID | Categoria | Requisito e critério |
+|---|---|---|
+| RNF01 | Desempenho | Meta de boot ≤ 3 s até menu em condições usuais; SD lento/radio não deve bloquear indefinidamente. |
+| RNF02 | Latência | Meta de resposta local ≤ 100 ms. Operações demoradas com progresso, timeout e cancelamento quando possível. |
+| RNF03 | Memória | Medir heap livre e mínimo, evitar buffers grandes e alocação baseada em entrada não validada. |
+| RNF04 | Flash | Meta de ocupação ≤ 80% da partição de app, não da flash bruta. |
+| RNF05 | Energia | Desativar rádio/periféricos desnecessários; ajustar brilho e inatividade. |
+| RNF06 | Usabilidade | Layout 240 × 135 legível, português com acentos, foco visível e retorno consistente. |
+| RNF07 | Manutenibilidade | Código coeso, módulos independentes, configuração de placa centralizada. |
+| RNF08 | Extensibilidade | Adicionar app declarativo sem recompilar; contrato interno versionado. |
+| RNF09 | Confiabilidade | Tratar ausência de SD, falha de periféricos, manifestos e conexão sem congelar navegação. |
+| RNF10 | Recuperação | Reinício controlado e procedimento de reinstalação; não desabilitar watchdog para mascarar falhas. |
+| RNF11 | Segurança | Validar entradas, tamanhos e caminhos; confirmar ações destrutivas; sem código arbitrário no MVP. |
+| RNF12 | Privacidade | Sem telemetria; não registrar credenciais ou informações sensíveis. |
+| RNF13 | Compatibilidade | Revisão física documentada e dependências fixadas após validação. |
+| RNF14 | Testabilidade | Testes unitários independentes de hardware e roteiro de integração manual. |
+| RNF15 | Reprodutibilidade | Build local/CI coerente e artefato identificado por versão. |
+| RNF16 | Documentação | README, instruções de instalação/recuperação, API e limitações atualizados. |
+| RNF17 | Sustentabilidade | Evitar complexidade e dependências desnecessárias em projeto individual. |
+
+## 9. Plano de execução para o Codex
+
+### Etapa 0 — Ambiente
+
+- [x] Configurar o perfil do Cardputer v1.1 e os testes nativos.
+- [x] Validar a cópia integral da flash antes de gravar o diagnóstico.
+- [x] Adotar o nome Chorinho e manter o código próprio em português.
+- [x] Confirmar na placa a orientação horizontal de 240 × 135 px.
+- [ ] Conferir o contador de eventos ao pressionar e soltar as teclas.
+
+### Etapa 1 — Fundação (P0)
+
+- [ ] Entry point com boot padrão e inicialização segura dos serviços.
+- [ ] Drivers oficiais, logger, input, configurações.
+- [ ] Componentes visuais, menu em grade e navegação.
+- [ ] SD, gerenciador de arquivos e visualizador de texto limitado.
+- [ ] Diagnóstico, ajustes e recuperação.
+- [ ] Build e testes locais.
+
+### Etapa 2 — Módulos e ferramentas (P1)
+
+- [ ] Wi-Fi e BLE com estados, listas limitadas e cancelamento.
+- [ ] IR de aparelho próprio, USB serial, terminal, áudio e energia.
+- [ ] Diagnóstico de capacidades reais da expansão.
+- [ ] Compartilhar serviços entre telas e revisar tratamento de falhas.
+- [ ] Build, testes e relatório de uso de memória.
+
+### Etapa 3 — Apps (P2)
+
+- [ ] Registro de aplicativos e contrato de ciclo de vida.
+- [ ] Descoberta, validação e catálogo de manifestos.
+- [ ] Tela declarativa mínima e app demo para SD.
+- [ ] Atualização de catálogo, remoção protegida e retorno seguro.
+- [ ] Testes de manifesto e caminhos, documentação da versão da API.
+
+### Etapa 4 — Entrega
+
+- [ ] Pipeline GitHub Actions: build, testes e binário.
+- [ ] Registrar caminhos de binários, versões e configurações.
+- [ ] Documentar build, gravação, recuperação, exemplo de app e roadmap.
+- [ ] Testar hardware somente com revisão, porta e autorização de gravação confirmadas.
+- [ ] Registrar requisitos atendidos, limitações e testes que dependem do dispositivo.
+
+## 10. Estratégia de testes
+
+### Automatizados
+
+- Navegação e seleção, retorno no limite da pilha.
+- Defaults, validação de preferências, valores inválidos.
+- Manifestos válidos, malformados, duplicados, grandes e incompatíveis.
+- Caminhos inválidos, proteção contra travessia de diretórios, colisão de nomes.
+- Estados de módulos, cancelamento/timeout com adaptadores de teste quando viável.
+- Terminal: comandos conhecidos, inválidos e entradas grandes.
+
+Testes nativos não comprovam comunicação física.
+
+### Validação no Cardputer
+
+| Teste | Resultado esperado |
+|---|---|
+| Boot sem SD | Menu operante, ausência sinalizada |
+| Boot com SD | Montagem e catálogo |
+| Navegação | Foco correto, texto legível, retorno |
+| Configurações | Valor aplicado e persistido após reinício |
+| Arquivos de teste | Criar/navegar/copiar/mover/renomear/excluir |
+| SD indisponível/removido | Falha tratada e nova tentativa |
+| Wi-Fi próprio | Descobrir, conectar, desconectar e cancelar |
+| BLE autorizado | Descobrir, exibir detalhes e cancelar |
+| IR | Comando selecionado em aparelho próprio |
+| Áudio | Teste curto com volume adequado |
+| USB | Logs e terminal |
+| App válido | Copiar novo manifesto ao SD, atualizar, abrir e sair sem recompilar |
+| App inválido | Rejeição sem travar |
+| Uso repetido | Alternar ferramentas e observar heap mínimo/estabilidade |
+| Reiniciar | Menu e configurações recuperados |
+
+## 11. Build, gravação e recuperação
+
+Consulte os comandos no [README](../README.md) e o [procedimento de recuperação](recuperacao.md). Confira o uso de memória e as partições geradas antes de gravar.
+
+Antes de gravar:
+1. Confirmar revisão física, porta e autorização expressa para substituir o firmware existente.
+2. Fazer backup da flash atual com esptool compatível, se permitido pelo dispositivo. Conferir tamanho/checksum e preservar privadamente: pode conter dados sensíveis.
+3. Registrar procedimento de recuperação do fabricante e firmware de restauração.
+4. Gravar somente o build correspondente à revisão e configuração validada.
+5. Não apagar toda a flash desnecessariamente nem alterar eFuses, secure boot ou flash encryption.
+6. Em caso de falha, seguir modo de gravação/recuperação documentado para a revisão.
+
+Sem autorização ou dispositivo disponível, limitar ao build/testes locais e fornecer instruções ao usuário.
+
+## 12. Definição de pronto
+
+- [ ] Compila para perfil de placa confirmado e passa nos testes disponíveis.
+- [ ] Cinco categorias do menu exibidas e navegáveis.
+- [ ] Boot independente de SD e rádio.
+- [ ] Recursos acessados por contratos compartilhados.
+- [ ] RF01–RF25 atendidos ou bloqueios específicos claramente registrados (não marcar incompletos como prontos).
+- [ ] App declarativo executa a partir de manifesto no SD sem recompilar.
+- [ ] Operações tratam erros, limites e cancelamento; ações destrutivas confirmadas.
+- [ ] Metas de desempenho e memória medidas quando possível; desvios informados.
+- [ ] Binários, documentação, limitações e checklist de hardware disponíveis.
+
+**Compilado não significa testado no dispositivo.** Declarar o MVP validado fisicamente somente após executar o checklist real. Se a sessão não permitir concluir algum item, registrar exatamente o que falta em vez de ampliar ou reduzir silenciosamente o escopo.
+
+## 13. Backlog pós-MVP
+
+- Runtime interpretado (avaliar Lua ou alternativa leve).
+- API de permissões, limites de execução, pacotes e atualização de apps.
+- Wi-Fi AP, serviços GATT, comunicação de dados e periféricos próprios.
+- Editor de texto, gravação/reprodução de áudio.
+- GPIO, PWM, I2C, SPI, UART e USB HID validados.
+- Receptor IR, NFC/RFID, Sub-GHz, LoRa e GPS mediante hardware adequado.
+- Temas, OTA, suporte a outras placas e distribuição de apps.
+- Otimizações de energia, RAM e flash orientadas por medições.
+
+## 14. Referências técnicas
+
+- [Cardputer original](https://docs.m5stack.com/en/core/Cardputer)
+- [Cardputer v1.1](https://docs.m5stack.com/en/core/Cardputer_v1.1)
+- [Cardputer-Adv](https://docs.m5stack.com/en/core/Cardputer-Adv)
+- [Biblioteca M5Cardputer](https://github.com/m5stack/M5Cardputer)
+- [M5Unified](https://github.com/m5stack/M5Unified)
+- [M5GFX](https://github.com/m5stack/M5GFX)
+- [ESP32-S3 / ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/)
+- [Esptool](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/)
+
+Verificar a documentação vigente e licenças das dependências antes de implementar.
+
+## 15. Instrução para iniciar a sessão Codex
+
+> Utilize este documento como especificação do MVP. Inspecione primeiro o repositório e confirme a revisão física. Implemente P0 → P1 → P2, mantendo o projeto compilável e evitando abstrações desnecessárias. Execute testes após mudanças relevantes. Não adicione funcionalidades do backlog ao MVP, não invente capacidades do hardware e não grave o dispositivo sem autorização. Em caso de bloqueio, avance nas partes independentes e sinalize o que precisa ser confirmado. No final, apresente código criado, requisitos atendidos, resultado de build/testes, caminhos dos binários, limitações e próximos passos para validação física.
