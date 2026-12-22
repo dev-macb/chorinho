@@ -5,7 +5,7 @@
 namespace Relogio {
     inline bool ler(tm& local) {
         const time_t agora = time(nullptr);
-        return localtime_r(&agora, &local) && local.tm_year + 1900 >= primeiroAno;
+        return localtime_r(&agora, &local) && valida(local);
     }
 
     inline Edicao abrir() {
@@ -20,6 +20,8 @@ namespace Relogio {
 
     inline bool salvar(const Edicao& edicao) {
         const timeval valor = {edicao.instante(), 0};
-        return valor.tv_sec >= 0 && settimeofday(&valor, nullptr) == 0;
+        if (valor.tv_sec < 0 || settimeofday(&valor, nullptr) != 0) return false;
+        const auto lido = time(nullptr);
+        return lido >= valor.tv_sec && lido - valor.tv_sec <= 1;
     }
 }

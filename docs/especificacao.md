@@ -2,7 +2,7 @@
 
 **Alvo:** Cardputer v1.1, tela horizontal de 240 × 135 px.
 
-O diagnóstico inicial está implementado. As seções seguintes descrevem o escopo planejado. Consulte o [README](../README.md) para compilar e testar.
+O diagnóstico de hardware está disponível em **Ferramentas → Diagnóstico**. As seções seguintes descrevem o escopo planejado. Consulte o [README](../README.md) para compilar e testar.
 
 ## 1. Visão e objetivo
 
@@ -35,7 +35,7 @@ Disponibilizar um firmware compilável e testável no Cardputer, com inicializa�
 | Interface | Cinco categorias, submenus, listas, detalhes, diálogos e entrada de texto |
 | Apps | Catálogo, descoberta de manifestos no SD e execução declarativa mínima |
 | Módulos | Acesso aos periféricos nativos e estados de disponibilidade |
-| Ferramentas | Diagnóstico Wi-Fi/BLE, controle IR próprio, terminal e teste de áudio |
+| Ferramentas | Utilitários nativos de software e diagnóstico de hardware |
 | Arquivo | Navegação e operações básicas no SD |
 | Configurações | Brilho, volume, energia, informações e preferências persistentes |
 | Engenharia | Build reproduzível, binário, testes e documentação |
@@ -198,13 +198,18 @@ Menu principal
 │   ├── Infravermelho
 │   ├── GPIO / Expansão
 │   ├── USB
-│   └── Áudio
+│   ├── Áudio
+│   └── Periféricos externos
 ├── Ferramentas
-│   ├── Redes Wi-Fi
-│   ├── Dispositivos BLE
-│   ├── Controle IR
+│   ├── BadUSB
 │   ├── Terminal
-│   ├── Teste de áudio
+│   ├── Relógio (alarmes, cronômetro, temporizador e Pomodoro)
+│   ├── Bloco de notas
+│   ├── Calculadora
+│   ├── Conversores
+│   ├── Geradores
+│   ├── QR Code
+│   ├── Utilitários de rede
 │   └── Diagnóstico
 ├── Arquivo
 │   ├── Cartão SD

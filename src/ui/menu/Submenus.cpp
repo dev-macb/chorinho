@@ -70,6 +70,8 @@ namespace Menu {
         else if (emSistema && atual == Sistema::linhaArmazenamento) dica("Enter: abrir armazenamento");
         else if (emSistema && atual == Sistema::linhaDataHora) dica("Enter: ajustar data e hora");
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
+        else if (estado.relogioSelecionado()) dica("Enter: abrir relógio");
+        else if (estado.diagnosticoSelecionado()) dica("Enter: testar componentes");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");
         else if (estado.sistemaSelecionado()) dica("Enter: abrir sistema");
         else if (estado.internoSelecionado()) dica("Enter: consultar espaço");
@@ -106,6 +108,7 @@ namespace Menu {
         escrever(Energia::tempo.valor().nome, 120, 72, 110, Tema::destaque, 1.5f);
         escrever(">", 186, 72, 16, Tema::titulo, 1.5f);
         if (erroAoSalvar) escrever("Falha ao salvar", 120, 99, 224, Tema::titulo);
+        else if (Energia::testandoAzul()) escrever("Teste do LED azul", 120, 101, 224, Tema::destaque);
         else if (Energia::testandoLed()) escrever("Teste do LED verde", 120, 101, 224, Tema::ativo);
         else escrever("L: testar LED", 120, 101, 224, Tema::secundario);
         dica("Enter: salvar   Esc: cancelar");

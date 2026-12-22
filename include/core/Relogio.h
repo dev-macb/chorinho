@@ -13,6 +13,12 @@ namespace Relogio {
             : hora(local.tm_hour), minuto(local.tm_min), dia(local.tm_mday),
               mes(local.tm_mon + 1), ano(local.tm_year + 1900) {}
 
+        bool valida() const {
+            return ano >= primeiroAno && ano <= ultimoAno && mes >= 1 && mes <= 12 &&
+                   dia >= 1 && dia <= diasNoMes() && hora >= 0 && hora < 24 &&
+                   minuto >= 0 && minuto < 60;
+        }
+
         int diasNoMes() const {
             constexpr int dias[] = {31,28,31,30,31,30,31,31,30,31,30,31};
             return dias[mes-1] + (mes == 2 && ano % 4 == 0);
@@ -37,6 +43,7 @@ namespace Relogio {
         }
 
         time_t instante() const {
+            if (!valida()) return time_t(-1);
             tm local = {};
             local.tm_year = ano - 1900;
             local.tm_mon = mes - 1;
@@ -44,7 +51,16 @@ namespace Relogio {
             local.tm_hour = hora;
             local.tm_min = minuto;
             local.tm_isdst = -1;
-            return mktime(&local);
+            const auto valor = mktime(&local);
+            // mktime pode normalizar silenciosamente valores fora da faixa.
+            if (local.tm_year != ano - 1900 || local.tm_mon != mes - 1 || local.tm_mday != dia ||
+                local.tm_hour != hora || local.tm_min != minuto) return time_t(-1);
+            return valor;
         }
     };
+
+    inline bool valida(const tm& data) {
+        return Edicao(data).valida() && data.tm_sec >= 0 && data.tm_sec < 60 &&
+               data.tm_wday >= 0 && data.tm_wday < 7;
+    }
 }

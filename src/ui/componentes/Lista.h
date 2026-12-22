@@ -38,19 +38,24 @@ namespace Menu {
         tela.drawString(n ? rotulo : "...", x, y);
     }
 
+    inline void desenharIcone(Icones::Simbolo simbolo, int esquerda, int topo, uint16_t cor) {
+        auto& tela = M5Cardputer.Display;
+        const auto& icone = Icones::simbolos[simbolo];
+        for (int l = 0; l < 8; ++l) {
+            for (int x = 0; x < 8; ++x) {
+                if (icone[l] & (0x80 >> x))
+                    tela.fillRect(esquerda + 2 * x, topo + 2 * l, 2, 2, cor);
+            }
+        }
+    }
+
     inline void linhaLista(unsigned linha, bool foco, Icones::Simbolo simbolo,
                            const char* nome, const char* status = nullptr, bool ativo = false) {
         auto& tela = M5Cardputer.Display;
         const int y = 23 + 24 * linha;
         if (foco) tela.drawRoundRect(8, y, 218, 22, 3, Tema::destaque);
         const auto corIcone = foco ? Tema::titulo : Tema::secundario;
-        const auto& icone = Icones::simbolos[simbolo];
-        for (int l = 0; l < 8; ++l) {
-            for (int x = 0; x < 8; ++x) {
-                if (icone[l] & (0x80 >> x))
-                    tela.fillRect(15 + 2 * x, y + 3 + 2 * l, 2, 2, corIcone);
-            }
-        }
+        desenharIcone(simbolo, 15, y + 3, corIcone);
         const auto corTexto = foco ? Tema::destaque : Tema::secundario;
         int direita = 218;
         if (status) {

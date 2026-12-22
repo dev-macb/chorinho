@@ -4,12 +4,14 @@
 #include "config/Preferencias.h"
 #include "config/Arquivo.h"
 #include "Explorador.h"
+#include "Diagnostico.h"
+#include "Relogio.h"
+#include "services/Tempo.h"
 #include "services/Ajustes.h"
 #include "services/Energia.h"
 #include "services/Conectividade.h"
-#include "ui/componentes/Texto.h"
+#include "ui/componentes/Lista.h"
 #include "Submenus.h"
-#include "ui/componentes/Icones.h"
 #include "ui/Tema.h"
 #include <core/MenuPrincipal.h>
 #include <core/Sistema.h>
@@ -33,6 +35,8 @@ namespace {
     bool erroAoSalvar = false;
     Acao anterior = Acao::Nenhuma;
     uint32_t ultimaConsulta = 0;
+    Tempo::Aviso avisoVisivel = Tempo::Nenhum;
+    uint32_t inicioAviso = 0;
 
     Acao lerTeclado() {
         auto& teclado = M5Cardputer.Keyboard;
@@ -44,6 +48,11 @@ namespace {
         if (teclado.isKeyPressed(';')) return Acao::Cima;
         if (teclado.isKeyPressed('.')) return Acao::Baixo;
         if (teclado.isPressed() == 1) {
+            if (FerramentaRelogio::aberta()) {
+                if (teclado.isKeyPressed('z')) return Acao::Zerar;
+                if (teclado.isKeyPressed('r')) return Acao::ReiniciarCiclo;
+                if (teclado.isKeyPressed('c')) return Acao::Configurar;
+            }
             if (emEnergia && teclado.isKeyPressed('l')) return Acao::TestarLed;
             if (teclado.isKeyPressed('x')) return Acao::LimparTransferencia;
             if (teclado.isKeyPressed('a')) return Acao::Acoes;
@@ -99,6 +108,16 @@ namespace {
 
     bool tratarAcao(Acao acao) {
         if (acao == Acao::Nenhuma) return false;
+        if (FerramentaRelogio::aberta()) return FerramentaRelogio::tratar(acao);
+        if (acao == Acao::Confirmar && estado.relogioSelecionado()) {
+            FerramentaRelogio::abrir();
+            return true;
+        }
+        if (Diagnostico::aberto()) return Diagnostico::tratar(acao);
+        if (acao == Acao::Confirmar && estado.diagnosticoSelecionado()) {
+            Diagnostico::abrir();
+            return true;
+        }
         if (Explorador::aberto()) return Explorador::tratar(acao);
         if (acao == Acao::Confirmar && estado.internoSelecionado()) {
             Explorador::abrirInterno();
@@ -205,7 +224,9 @@ namespace {
         auto& tela = M5Cardputer.Display;
         tela.startWrite();
         tela.fillRect(0, 21, tela.width(), tela.height() - 21, Tema::fundo);
-        if (Explorador::aberto()) Explorador::desenhar();
+        if (FerramentaRelogio::aberta()) FerramentaRelogio::desenhar();
+        else if (Diagnostico::aberto()) Diagnostico::desenhar();
+        else if (Explorador::aberto()) Explorador::desenhar();
         else if (sistema.fase() == Sistema::Fase::DataHora) desenharRelogio(relogio, erroAoSalvar);
         else if (emEnergia) desenharEnergia(erroAoSalvar);
         else if (edicao) desenharAjuste(edicao, erroAoSalvar, erroPrevia);
@@ -219,12 +240,16 @@ namespace {
         auto& tela = M5Cardputer.Display;
         tm horario = {};
         char hora[6] = "--:--";
-        if (Relogio::ler(horario)) strftime(hora, sizeof(hora), "%H:%M", &horario);
+        const bool horaValida = Relogio::ler(horario);
+        if (horaValida) strftime(hora, sizeof(hora), "%H:%M", &horario);
 
         const auto bateria = Energia::lerBateria();
         const int nivel = bateria.nivel;
         const bool valido = bateria.valida();
         tela.startWrite();
+        tela.fillRect(8, 2, 16, 16, Tema::fundo);
+        if (Tempo::motor.temFuncaoAtiva(horaValida))
+            desenharIcone(Icones::Relogio, 8, 2, Tema::destaque);
         const int centro = tela.width() / 2;
         tela.fillRect(centro - 24, 0, 48, 20, Tema::fundo);
         escrever(hora, centro, 3, 48, Tema::texto);
@@ -262,19 +287,23 @@ namespace {
 
 void Menu::iniciar() {
     Energia::iniciar();
+    Tempo::iniciar();
     restaurarTela();
 }
 
 void Menu::atualizar() {
+    Tempo::atualizar();
     const bool testeAnterior = Energia::testandoLed();
     const bool anteriorCarga = Energia::indicadorVerde();
     Energia::atualizarCarga();
     const bool mudouCarga = anteriorCarga != Energia::indicadorVerde();
+    const auto aviso = Tempo::motor.aviso();
     using Bloqueio::Evento;
     const auto evento = disfarce.atualizar(millis(), M5Cardputer.BtnA.wasPressed(),
-                                           M5Cardputer.Keyboard.isPressed() != 0);
+                                           M5Cardputer.Keyboard.isPressed() != 0, aviso != Tempo::Nenhum);
     switch (evento) {
         case Evento::Entrar:
+            avisoVisivel = Tempo::Nenhum;
             Energia::permitirEntrada(true);
             prepararTela(true);
             Bloqueio::iniciar();
@@ -289,6 +318,29 @@ void Menu::atualizar() {
             return;
         case Evento::Aguardar: return;
         case Evento::Menu: break;
+        case Evento::Aviso: break;
+    }
+    if (evento == Evento::Aviso) {
+        Energia::permitirEntrada(true);
+        const auto acao = lerTeclado();
+        if (avisoVisivel != aviso) {
+            avisoVisivel = aviso;
+            inicioAviso = millis();
+            prepararTela(false);
+            FerramentaRelogio::desenharAviso();
+        } else if ((acao != anterior && (acao == Acao::Confirmar || acao == Acao::Voltar)) ||
+                   (aviso == Tempo::FimFoco && millis() - inicioAviso >= 5000)) {
+            Tempo::dispensar(acao == Acao::Confirmar);
+            avisoVisivel = Tempo::Nenhum;
+            if (Tempo::motor.aviso() == Tempo::Nenhum) {
+                if (disfarce.bloqueado()) {
+                    prepararTela(true);
+                    Bloqueio::iniciar(disfarce.instante());
+                } else restaurarTela();
+            }
+        }
+        anterior = acao;
+        return;
     }
     if (sistema.fase() == Sistema::Fase::Ocupado) {
         const auto fim = Config::resultado();
@@ -302,7 +354,8 @@ void Menu::atualizar() {
     }
     if (!Energia::permitirEntrada()) return;
     if (emEnergia && testeAnterior != Energia::testandoLed()) desenharConteudo();
-    if (Explorador::verificar()) desenharConteudo();
+    FerramentaRelogio::atualizar();
+    if (Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
     if (Explorador::editando()) {
         anterior = lerTeclado();
         if (Explorador::editar()) desenharConteudo();
@@ -310,7 +363,12 @@ void Menu::atualizar() {
     }
     const Acao acao = lerTeclado();
     const bool estavaNoSubmenu = estado.noSubmenu();
+    const bool estavaNoRelogio = FerramentaRelogio::aberta();
     if (acao != anterior && tratarAcao(acao)) {
+        if (estavaNoRelogio && !FerramentaRelogio::aberta()) {
+            restaurarTela();
+            return;
+        }
         if (estavaNoSubmenu && !estado.noSubmenu()) {
             auto& tela = M5Cardputer.Display;
             tela.fillRect(0, 0, tela.width(), 20, Tema::fundo);
@@ -321,7 +379,7 @@ void Menu::atualizar() {
     }
     anterior = acao;
 
-    if ((!estado.noSubmenu() || emEnergia) && renovarStatus(mudouCarga)) {
+    if (!FerramentaRelogio::aberta() && (!estado.noSubmenu() || emEnergia) && renovarStatus(mudouCarga)) {
         if (emEnergia) desenharBateria();
         else atualizarStatus();
     }

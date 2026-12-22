@@ -7,10 +7,10 @@ namespace Bloqueio {
     static Passeio::Cena cena, anterior;
     static uint32_t ultimo;
 
-    void iniciar() {
+    void iniciar(uint32_t tempo) {
         memset(&anterior, 0, sizeof anterior);
-        ultimo = Passeio::periodo - 40;
-        atualizar(0);
+        ultimo = (tempo + Passeio::periodo - 40) % Passeio::periodo;
+        atualizar(tempo);
     }
 
     void atualizar(uint32_t tempo) {

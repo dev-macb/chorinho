@@ -3,16 +3,19 @@
 #include "Navegacao.h"
 
 namespace Menu {
-    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar, Acoes, LimparTransferencia, TestarLed, Numero1, Numero2, Numero3, Numero4, Numero5 };
+    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar, Acoes, LimparTransferencia, TestarLed, Zerar, ReiniciarCiclo, Configurar, Numero1, Numero2, Numero3, Numero4, Numero5 };
     constexpr const char* nomes[] = {
         "Apps", "Módulos", "Ferramentas", "Arquivo", "Configurações"
     };
     constexpr size_t quantidade = sizeof(nomes) / sizeof(nomes[0]);
 
-    constexpr const char* itens[][7] = {
+    constexpr size_t linhaDiagnostico = 10;
+    constexpr size_t maxItens = linhaDiagnostico + 1;
+    constexpr const char* itens[][maxItens] = {
         {"Voltar", "Instalados", "Gerenciar"},
-        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "GPIO / Expansão", "USB", "Áudio"},
-        {"Voltar", "Redes Wi-Fi", "Dispositivos BLE", "Controle IR", "Terminal", "Teste de áudio", "Diagnóstico"},
+        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "GPIO / Expansão", "USB", "Áudio", "Periféricos externos"},
+        {"Voltar", "BadUSB", "Terminal", "Relógio", "Bloco de notas", "Calculadora",
+         "Conversores", "Geradores", "QR Code", "Utilitários de rede", "Diagnóstico"},
         {"Voltar", "Cartão SD", "Interno"},
         {"Voltar", "Tela", "Áudio", "Energia", "Conectividade", "Sistema", "Sobre"}
     };
@@ -28,6 +31,12 @@ namespace Menu {
         size_t anterior() const { return (categoria() + quantidade - 1) % quantidade; }
         size_t proxima() const { return (categoria() + 1) % quantidade; }
 
+        bool relogioSelecionado() const {
+            return noSubmenu() && categoria() == 2 && linha() == 3;
+        }
+        bool diagnosticoSelecionado() const {
+            return noSubmenu() && categoria() == 2 && linha() == linhaDiagnostico;
+        }
         bool internoSelecionado() const {
             return noSubmenu() && categoria() == 3 && linha() == 2;
         }

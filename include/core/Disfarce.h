@@ -2,7 +2,7 @@
 #include "Passeio.h"
 
 namespace Bloqueio {
-    enum class Evento { Menu, Entrar, Animar, Sair, Aguardar };
+    enum class Evento { Menu, Entrar, Animar, Sair, Aguardar, Aviso };
 
     class Controle {
         bool ativo = false;
@@ -11,9 +11,15 @@ namespace Bloqueio {
         uint32_t tempo = 0;
 
     public:
+        bool bloqueado() const { return ativo; }
         uint32_t instante() const { return tempo; }
 
-        Evento atualizar(uint32_t agora, bool pressionouG0, bool teclado) {
+        Evento atualizar(uint32_t agora, bool pressionouG0, bool teclado, bool aviso = false) {
+            // O alerta cobre o disfarce sem liberar o menu nem aceitar G0.
+            if (aviso) {
+                anterior = agora;
+                return Evento::Aviso;
+            }
             if (pressionouG0) {
                 ativo = !ativo;
                 anterior = agora;

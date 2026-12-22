@@ -1,4 +1,5 @@
 #include <core/Navegacao.h>
+#include <core/Diagnostico.h>
 #include <core/AcoesSD.h>
 #include <core/TransferenciaSD.h>
 #include <core/EntradaTexto.h>
@@ -81,7 +82,7 @@ void teste_atalho_voltar_preserva_categoria() {
 
 void teste_listas_circulares() {
     Menu::Estado menu;
-    const size_t totais[] = {3, 7, 7, 3, 7};
+    const size_t totais[] = {3, 8, 11, 3, 7};
     for (size_t i = 0; i < Menu::quantidade; ++i) {
         menu.aplicar(Menu::Acao::Confirmar);
         TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
@@ -599,8 +600,101 @@ void teste_nomes_sd() {
     TEST_ASSERT_NULL(Cartao::erroNome("notas.txt", pasta, false));
 }
 
+void teste_modulos_e_ferramentas() {
+    using namespace Menu;
+    Estado menu;
+    menu.aplicar(Acao::Numero2);
+    menu.aplicar(Acao::Cima);
+    TEST_ASSERT_EQUAL_STRING("Periféricos externos", itens[menu.categoria()][menu.linha()]);
+    menu.aplicar(Acao::Voltar);
+    menu.aplicar(Acao::Numero3);
+    const char* ferramentas[] = {"Voltar", "BadUSB", "Terminal", "Relógio", "Bloco de notas",
+        "Calculadora", "Conversores", "Geradores", "QR Code", "Utilitários de rede", "Diagnóstico"};
+    for (auto nome : ferramentas) {
+        TEST_ASSERT_EQUAL_STRING(nome, itens[menu.categoria()][menu.linha()]);
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Diagnóstico"), menu.diagnosticoSelecionado());
+        menu.aplicar(Acao::Baixo);
+    }
+    TEST_ASSERT_EQUAL_UINT(0, menu.linha());
+}
+
+void teste_diagnostico_navegacao_e_consulta() {
+    using Menu::Acao;
+    using namespace Diagnostico;
+    Menu::Estado menu;
+    menu.aplicar(Acao::Numero3);
+    menu.aplicar(Acao::Cima);
+    TEST_ASSERT_TRUE(menu.diagnosticoSelecionado());
+    Estado d;
+    d.abrir();
+    TEST_ASSERT_EQUAL_INT(Teclado, d.item);
+    d.aplicar(Acao::Cima);
+    TEST_ASSERT_EQUAL_INT(Radios, d.item);
+    d.aplicar(Acao::Direita);
+    TEST_ASSERT_EQUAL_INT(Armazenamento, d.item);
+    TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar) == AcaoTeste::Consultar);
+    TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar, true) == AcaoTeste::Nenhuma);
+    TEST_ASSERT_TRUE(d.aplicar(Acao::Voltar, true) == AcaoTeste::Nenhuma);
+    TEST_ASSERT_TRUE(d.aberto);
+    TEST_ASSERT_FALSE(d.detalhe);
+    d.aplicar(Acao::Baixo);
+    TEST_ASSERT_EQUAL_INT(Tela, d.item);
+    d.aplicar(Acao::Esquerda);
+    TEST_ASSERT_EQUAL_INT(Teclado, d.item);
+    d.aplicar(Acao::Voltar);
+    TEST_ASSERT_FALSE(d.aberto);
+    TEST_ASSERT_TRUE(menu.diagnosticoSelecionado());
+}
+
+void teste_diagnostico_teclado() {
+    using namespace Diagnostico;
+    Estado d;
+    d.abrir();
+    d.item = Teclado;
+    d.aplicar(Menu::Acao::Confirmar);
+    const uint64_t enter = uint64_t(1) << 41;
+    const uint64_t espaco = uint64_t(1) << 55;
+    TEST_ASSERT_FALSE(d.teclado(enter));
+    TEST_ASSERT_FALSE(d.teclado(0));
+    TEST_ASSERT_TRUE(d.teclado(enter | espaco));
+    TEST_ASSERT_FALSE(d.teclado(enter | espaco));
+    TEST_ASSERT_TRUE(d.teclado(1));
+    TEST_ASSERT_TRUE(d.vistas == (enter | espaco));
+    TEST_ASSERT_TRUE(d.pressionadas == 0);
+    d.aplicar(Menu::Acao::Voltar);
+    d.aplicar(Menu::Acao::Confirmar);
+    TEST_ASSERT_TRUE(d.vistas == 0);
+}
+
+void teste_diagnostico_cores_som_e_led() {
+    using namespace Diagnostico;
+    using Menu::Acao;
+    Estado d;
+    d.abrir();
+    d.item = Tela;
+    d.aplicar(Acao::Confirmar);
+    d.aplicar(Acao::Esquerda);
+    TEST_ASSERT_EQUAL_UINT(6, d.cor);
+    d.aplicar(Acao::Direita);
+    TEST_ASSERT_EQUAL_UINT(0, d.cor);
+    d.aplicar(Acao::Confirmar);
+    TEST_ASSERT_EQUAL_UINT(1, d.cor);
+    d.aplicar(Acao::Voltar);
+    TEST_ASSERT_EQUAL_INT(Tela, d.item);
+    d.item = Audio;
+    TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar) == AcaoTeste::Som);
+    TEST_ASSERT_FALSE(d.detalhe);
+    d.aplicar(Acao::Direita);
+    TEST_ASSERT_EQUAL_INT(EnergiaLed, d.item);
+    TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar) == AcaoTeste::Led);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_modulos_e_ferramentas);
+    RUN_TEST(teste_diagnostico_navegacao_e_consulta);
+    RUN_TEST(teste_diagnostico_teclado);
+    RUN_TEST(teste_diagnostico_cores_som_e_led);
     RUN_TEST(teste_acoes_dependem_da_selecao);
     RUN_TEST(teste_transferencia_selecao_e_cancelamento);
     RUN_TEST(teste_entrada_edita_sem_quebrar_utf8);
