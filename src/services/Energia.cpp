@@ -105,10 +105,10 @@ namespace Energia {
         return ok;
     }
 
-    bool permitirEntrada() {
+    bool permitirEntrada(bool atividadeG0) {
         auto& tela = M5Cardputer.Display;
         using Evento = Inatividade::Evento;
-        switch (tempo.atualizar(millis(), M5Cardputer.Keyboard.isPressed() != 0)) {
+        switch (tempo.atualizar(millis(), atividadeG0 || M5Cardputer.Keyboard.isPressed() != 0)) {
             case Evento::Apagar:
                 brilhoAnterior = tela.getBrightness();
                 tela.setBrightness(0);

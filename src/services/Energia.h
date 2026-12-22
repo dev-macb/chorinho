@@ -16,5 +16,5 @@ namespace Energia {
     extern Inatividade tempo;
     void iniciar();
     bool salvar();
-    bool permitirEntrada();
+    bool permitirEntrada(bool atividadeG0 = false);
 }

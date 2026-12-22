@@ -316,7 +316,7 @@ namespace Explorador {
     void desenhar() {
         if (tela == Tela::Lendo) {
             cabecalho("Cartão SD");
-            leitura.animando = Cachorro::iniciar(false);
+            if (!leitura.animando) leitura.animando = Cachorro::iniciar(false);
             if (leitura.animando) Cachorro::atualizar(0, 72);
             else escrever("Animação indisponível", 120, 62, 224, Tema::perigo, 1.25f);
             dica(leitura.executar == Cartao::formatar ? "Formatando... Não remova o cartão" :

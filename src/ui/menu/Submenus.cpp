@@ -11,15 +11,19 @@ namespace Menu {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
         constexpr Icones::Simbolo iconesRede[] = {Icones::Voltar, Icones::Wifi, Icones::Bluetooth};
-        constexpr const char* opcoes[] = {"Voltar", "Reiniciar", "Restaurar padrões", "Salvar no SD", "Ler do SD"};
-        constexpr Icones::Simbolo simbolos[] = {Icones::Voltar, Icones::Energia, Icones::Sistema,
-                                               Icones::Salvar, Icones::Carregar};
-        static_assert(sizeof opcoes / sizeof *opcoes == Sistema::quantidade, "Opções de sistema");
-        static_assert(sizeof simbolos / sizeof *simbolos == Sistema::quantidade, "Ícones de sistema");
+        constexpr const char* opcoes[][Sistema::quantidade] = {
+            {"Voltar", "Reiniciar", "Data e Hora", "Definições"},
+            {"Voltar", "Restaurar padrões", "Salvar no SD", "Ler do SD"}
+        };
+        constexpr Icones::Simbolo simbolos[][Sistema::quantidade] = {
+            {Icones::Voltar, Icones::Energia, Icones::Relogio, Icones::Sistema},
+            {Icones::Voltar, Icones::Sistema, Icones::Salvar, Icones::Carregar}
+        };
+        const bool definicoes = sistema.emDefinicoes();
         auto& tela = M5Cardputer.Display;
-        cabecalho(emConectividade ? "Conectividade" : emSistema ? "Sistema" : nomes[estado.categoria()]);
+        cabecalho(emConectividade ? "Conectividade" : definicoes ? "Definições" : emSistema ? "Sistema" : nomes[estado.categoria()]);
         if (sistema.fase() == Sistema::Fase::Ocupado) {
-            escrever(sistema.linha() == 3 ? "Salvando no SD..." : "Lendo do SD...", 120, 56, 224, Tema::texto, 1.5f);
+            escrever(sistema.pedido() == Sistema::Pedido::Exportar ? "Salvando no SD..." : "Lendo do SD...", 120, 56, 224, Tema::texto, 1.5f);
             dica("Não remova o cartão");
             return;
         }
@@ -31,7 +35,7 @@ namespace Menu {
         }
         if (sistema.fase() == Sistema::Fase::Confirmacao) {
             const bool sim = sistema.confirma();
-            switch (static_cast<Sistema::Pedido>(sistema.linha())) {
+            switch (sistema.pedido()) {
                 case Sistema::Pedido::Reiniciar:
                     confirmar("Reiniciar agora?", "Mantém os ajustes salvos.", "Reiniciar", sim);
                     break;
@@ -53,8 +57,8 @@ namespace Menu {
         const size_t total = emConectividade ? 3 : emSistema ? Sistema::quantidade : estado.total();
         const size_t inicio = atual < visiveis ? 0 : atual - visiveis + 1;
         for (size_t i = inicio; i < total && i < inicio + visiveis; ++i) {
-            const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[i] : Icones::submenus[estado.categoria()][i];
-            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[i] : itens[estado.categoria()][i];
+            const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[definicoes][i] : Icones::submenus[estado.categoria()][i];
+            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[definicoes][i] : itens[estado.categoria()][i];
             const bool radio = emConectividade && i > 0;
             const bool ligado = radio && Conectividade::ativo(radios[i - 1]);
             const char* status = radio ? (ligado ? "Ligado" : "Desligado") : nullptr;
@@ -66,6 +70,9 @@ namespace Menu {
         }
         if (!atual) dica("Enter / Esc: voltar");
         else if (emConectividade) dica(Conectividade::aviso(radios[atual - 1]));
+        else if (definicoes) dica("Enter: selecionar   Esc: voltar");
+        else if (emSistema && atual == Sistema::linhaDefinicoes) dica("Enter: abrir definições");
+        else if (emSistema && atual == Sistema::linhaDataHora) dica("Enter: ajustar data e hora");
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");
         else if (estado.sistemaSelecionado()) dica("Enter: abrir sistema");
@@ -105,6 +112,26 @@ namespace Menu {
         if (erroAoSalvar) escrever("Falha ao salvar", 120, 99, 224, Tema::titulo);
         else if (Energia::testandoLed()) escrever("Teste do LED verde", 120, 101, 224, Tema::ativo);
         else escrever("L: testar LED", 120, 101, 224, Tema::secundario);
+        dica("Enter: salvar   Esc: cancelar");
+    }
+
+    void desenharRelogio(const Relogio::Edicao& r, bool erro) {
+        cabecalho("Data e Hora");
+        auto campo = [&](int indice, int valor, int x, int y, float escala) {
+            char texto[12];
+            snprintf(texto, sizeof texto, "%02d", valor);
+            escrever(texto, x, y, 52, indice == r.campo ? Tema::destaque : Tema::texto, escala);
+        };
+        campo(0, r.hora, 90, 26, 3);
+        escrever(":", 120, 26, 16, Tema::secundario, 3);
+        campo(1, r.minuto, 150, 26, 3);
+        campo(2, r.dia, 60, 66, 2);
+        escrever("/", 84, 66, 12, Tema::secundario, 2);
+        campo(3, r.mes, 108, 66, 2);
+        escrever("/", 132, 66, 12, Tema::secundario, 2);
+        campo(4, r.ano, 168, 66, 2);
+        escrever(erro ? "Erro ao ajustar relógio" : "Esq/Dir: campo   Cima/Baixo: ajustar",
+                 120, 100, 224, erro ? Tema::perigo : Tema::secundario);
         dica("Enter: salvar   Esc: cancelar");
     }
 

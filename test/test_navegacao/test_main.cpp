@@ -1,6 +1,7 @@
 #include <core/Navegacao.h>
 #include <core/MenuPrincipal.h>
 #include <unity.h>
+#include <core/Relogio.h>
 #include <core/OrdemSD.h>
 #include <core/Leitor.h>
 #include <core/ControleSD.h>
@@ -116,8 +117,16 @@ void teste_sistema_confirmacoes() {
     Sistema sistema;
     sistema.abrir();
     TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
-    for (int i = 1; i <= 2; ++i) {
+    for (auto esperado : {Pedido::Reiniciar, Pedido::Restaurar}) {
         sistema.aplicar(Acao::Baixo);
+        if (esperado == Pedido::Restaurar) {
+            sistema.aplicar(Acao::Baixo);
+            sistema.aplicar(Acao::Confirmar);
+            TEST_ASSERT_TRUE(sistema.emDefinicoes());
+            TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
+            sistema.aplicar(Acao::Baixo);
+        }
+        TEST_ASSERT_TRUE(sistema.pedido() == esperado);
         TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Pedido::Nenhum);
         TEST_ASSERT_FALSE(sistema.confirma());
         TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Pedido::Nenhum);
@@ -125,11 +134,10 @@ void teste_sistema_confirmacoes() {
         sistema.aplicar(Acao::Confirmar);
         sistema.aplicar(Acao::Direita);
         TEST_ASSERT_TRUE(sistema.aplicar(Acao::Voltar) == Pedido::Nenhum);
-        TEST_ASSERT_EQUAL_UINT(i, sistema.linha());
+        TEST_ASSERT_EQUAL_UINT(1, sistema.linha());
         sistema.aplicar(Acao::Confirmar);
         TEST_ASSERT_FALSE(sistema.confirma());
         sistema.aplicar(Acao::Direita);
-        const auto esperado = i == 1 ? Pedido::Reiniciar : Pedido::Restaurar;
         TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == esperado);
     }
 }
@@ -139,12 +147,21 @@ void teste_sistema_erro_e_retorno() {
     Sistema sistema;
     sistema.abrir();
     sistema.aplicar(Acao::Cima);
-    sistema.falha();
-    TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Sistema::Pedido::Nenhum);
-    TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Lista);
+    sistema.aplicar(Acao::Confirmar);
     sistema.aplicar(Acao::Baixo);
+    sistema.falha();
+    sistema.aplicar(Acao::Confirmar);
+    TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Lista);
+    TEST_ASSERT_TRUE(sistema.pedido() == Sistema::Pedido::Restaurar);
+    sistema.aplicar(Acao::Voltar);
+    TEST_ASSERT_FALSE(sistema.emDefinicoes());
+    TEST_ASSERT_EQUAL_UINT(Sistema::linhaDefinicoes, sistema.linha());
+    sistema.aplicar(Acao::Confirmar);
     TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
     sistema.aplicar(Acao::Confirmar);
+    TEST_ASSERT_FALSE(sistema.emDefinicoes());
+    TEST_ASSERT_EQUAL_UINT(Sistema::linhaDefinicoes, sistema.linha());
+    sistema.aplicar(Acao::Voltar);
     TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Fechado);
 }
 
@@ -287,6 +304,9 @@ void teste_sistema_sd() {
     Sistema s;
     s.abrir();
     s.aplicar(Acao::Cima);
+    s.aplicar(Acao::Confirmar);
+    TEST_ASSERT_TRUE(s.emDefinicoes());
+    s.aplicar(Acao::Cima);
     for (auto pedido : {Sistema::Pedido::Importar, Sistema::Pedido::Exportar}) {
         s.aplicar(Acao::Confirmar);
         TEST_ASSERT_FALSE(s.confirma());
@@ -298,6 +318,8 @@ void teste_sistema_sd() {
         TEST_ASSERT_TRUE(s.aplicar(Acao::Confirmar) == Sistema::Pedido::Nenhum);
         s.concluir(true, "OK");
         s.aplicar(Acao::Voltar);
+        TEST_ASSERT_TRUE(s.emDefinicoes());
+        TEST_ASSERT_TRUE(s.pedido() == pedido);
         s.aplicar(Acao::Cima);
     }
 }
@@ -408,8 +430,67 @@ void teste_texto_binario() {
     fclose(f);
 }
 
+void teste_relogio_campos_circulares() {
+    Menu::Estado menu;
+    menu.aplicar(Menu::Acao::Numero5);
+    menu.aplicar(Menu::Acao::Cima);
+    menu.aplicar(Menu::Acao::Cima);
+    TEST_ASSERT_TRUE(menu.sistemaSelecionado());
+    Menu::Sistema sistema;
+    sistema.abrir();
+    sistema.aplicar(Menu::Acao::Baixo);
+    sistema.aplicar(Menu::Acao::Baixo);
+    for (auto saida : {Menu::Acao::Confirmar, Menu::Acao::Voltar}) {
+        TEST_ASSERT_TRUE(sistema.aplicar(Menu::Acao::Confirmar) == Menu::Sistema::Pedido::Nenhum);
+        TEST_ASSERT_TRUE(sistema.fase() == Menu::Sistema::Fase::DataHora);
+        TEST_ASSERT_TRUE(sistema.aplicar(saida) == Menu::Sistema::Pedido::Nenhum);
+        TEST_ASSERT_TRUE(sistema.fase() == Menu::Sistema::Fase::Lista);
+        TEST_ASSERT_EQUAL_UINT(Menu::Sistema::linhaDataHora, sistema.linha());
+    }
+    tm local = {};
+    local.tm_year = 124;
+    local.tm_mday = 1;
+    local.tm_hour = 23;
+    Relogio::Edicao r(local);
+    r.ajustar(1);
+    TEST_ASSERT_EQUAL_INT(0, r.hora);
+    r.selecionar(1);
+    r.ajustar(-1);
+    TEST_ASSERT_EQUAL_INT(59, r.minuto);
+    r.selecionar(-1);
+    r.selecionar(-1);
+    TEST_ASSERT_EQUAL_INT(4, r.campo);
+    r.selecionar(1);
+    TEST_ASSERT_EQUAL_INT(0, r.campo);
+}
+
+void teste_relogio_calendario() {
+    tm local = {};
+    local.tm_year = 124;
+    local.tm_mday = 31;
+    local.tm_hour = 14;
+    local.tm_min = 25;
+    Relogio::Edicao r(local);
+    r.campo = 3;
+    r.ajustar(1);
+    TEST_ASSERT_EQUAL_INT(29, r.dia);
+    r.selecionar(1);
+    r.ajustar(1);
+    TEST_ASSERT_EQUAL_INT(28, r.dia);
+    const auto instante = r.instante();
+    const auto salvo = *localtime(&instante);
+    TEST_ASSERT_EQUAL_INT(125, salvo.tm_year);
+    TEST_ASSERT_EQUAL_INT(1, salvo.tm_mon);
+    TEST_ASSERT_EQUAL_INT(28, salvo.tm_mday);
+    TEST_ASSERT_EQUAL_INT(14, salvo.tm_hour);
+    TEST_ASSERT_EQUAL_INT(25, salvo.tm_min);
+    TEST_ASSERT_EQUAL_INT(0, salvo.tm_sec);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_relogio_campos_circulares);
+    RUN_TEST(teste_relogio_calendario);
     RUN_TEST(teste_extensoes);
     RUN_TEST(teste_limites_bmp);
     RUN_TEST(teste_paginas_texto);

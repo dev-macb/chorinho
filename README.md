@@ -11,10 +11,21 @@ Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu h
 | `,` e `/` (setas esquerda e direita) | Percorrer Apps, Módulos, Ferramentas, Arquivo e Configurações, com retorno circular |
 | `;` e `.` (cima e baixo) | Percorrer as opções do submenu |
 | `1` a `5` | Abrir Apps, Módulos, Ferramentas, Arquivo ou Configurações diretamente no menu principal |
+| G0 | Mostrar o disfarce ou voltar à tela anterior |
 | Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
 | Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
 
-O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Sistema → Data e Hora**. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+
+## Data e Hora
+
+Em **Configurações → Sistema → Data e Hora**, use esquerda e direita para selecionar hora, minuto, dia, mês ou ano. Cima e baixo alteram o campo em azul. Enter aplica a hora local no formato de 24 horas e zera os segundos. Esc cancela.
+
+O menu e o disfarce usam o relógio do sistema. Sem hora válida, o editor começa à meia-noite da data de compilação. Após perda de alimentação, confira a hora e reajuste se necessário. Não há sincronização automática pela rede.
+
+## Disfarce
+
+Nos menus, pressione G0 para mostrar o cachorro caminhando e farejando em um ciclo de 64 segundos. O cabeçalho mostra a hora e a bateria como no menu principal. O teclado fica bloqueado e a tela permanece acesa. Pressione G0 novamente para retomar a seleção ou o ajuste em andamento. O disfarce não exige senha.
 
 ## Arquivo → Cartão SD
 
@@ -72,13 +83,13 @@ Para testar na placa, ligue apenas o Wi-Fi, reinicie e confira os dois estados. 
 
 ## Sistema
 
-Em **Configurações → Sistema**, escolha **Reiniciar** para manter as preferências ou **Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
+Em **Configurações → Sistema**, escolha **Reiniciar** para manter as preferências. Abra **Definições → Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
 
 A confirmação começa em **Cancelar**. Use a seta direita e Enter para executar. Esc ou Backspace cancela mesmo com a ação selecionada. Se a limpeza falhar, o dispositivo exibe um erro e não reinicia.
 
 ### Configurações no cartão SD
 
-Em **Configurações → Sistema**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
+Em **Configurações → Sistema → Definições**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
 
 O [exemplo de fábrica](docs/chorinho.json) pode ser copiado para a raiz do cartão. A inicialização normal usa a NVS e independe do cartão. O firmware lê as chaves das versões anteriores até salvar o novo perfil. Restaurar padrões também redefine os extras e preserva o arquivo do cartão.
 

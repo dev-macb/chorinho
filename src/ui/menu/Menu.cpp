@@ -1,4 +1,6 @@
 #include "Menu.h"
+#include <core/Disfarce.h>
+#include "ui/bloqueio/Bloqueio.h"
 #include "config/Preferencias.h"
 #include "config/Arquivo.h"
 #include "Explorador.h"
@@ -12,7 +14,7 @@
 #include <core/MenuPrincipal.h>
 #include <core/Sistema.h>
 #include <M5Cardputer.h>
-#include <ctime>
+#include "services/Relogio.h"
 
 namespace {
     using namespace Menu;
@@ -20,11 +22,13 @@ namespace {
                   "Cada categoria precisa de um ícone");
 
     Estado estado;
+    Bloqueio::Controle disfarce;
     Sistema sistema;
     bool emConectividade = false;
     size_t linhaRadio = 0;
     Ajuste* edicao = nullptr;
     bool emEnergia = false;
+    Relogio::Edicao relogio(tm{});
     bool erroPrevia = false;
     bool erroAoSalvar = false;
     Acao anterior = Acao::Nenhuma;
@@ -103,6 +107,22 @@ namespace {
             Explorador::abrir();
             return true;
         }
+        if (sistema.fase() == Sistema::Fase::DataHora) {
+            erroAoSalvar = false;
+            switch (acao) {
+                case Acao::Voltar: sistema.aplicar(acao); break;
+                case Acao::Confirmar:
+                    erroAoSalvar = !Relogio::salvar(relogio);
+                    if (!erroAoSalvar) sistema.aplicar(acao);
+                    break;
+                case Acao::Esquerda: relogio.selecionar(-1); break;
+                case Acao::Direita: relogio.selecionar(1); break;
+                case Acao::Cima: relogio.ajustar(1); break;
+                case Acao::Baixo: relogio.ajustar(-1); break;
+                default: return false;
+            }
+            return true;
+        }
         if (emConectividade) {
             if (acao == Acao::Voltar || (acao == Acao::Confirmar && !linhaRadio))
                 emConectividade = false;
@@ -115,6 +135,11 @@ namespace {
         if (sistema.fase() != Sistema::Fase::Fechado) {
             if (sistema.fase() == Sistema::Fase::Ocupado) return false;
             const auto pedido = sistema.aplicar(acao);
+            if (sistema.fase() == Sistema::Fase::DataHora) {
+                relogio = Relogio::abrir();
+                erroAoSalvar = false;
+                return true;
+            }
             if (pedido == Sistema::Pedido::Exportar || pedido == Sistema::Pedido::Importar) {
                 Config::transferir(pedido == Sistema::Pedido::Importar);
                 return true;
@@ -176,6 +201,7 @@ namespace {
         tela.startWrite();
         tela.fillRect(0, 21, tela.width(), tela.height() - 21, Tema::fundo);
         if (Explorador::aberto()) Explorador::desenhar();
+        else if (sistema.fase() == Sistema::Fase::DataHora) desenharRelogio(relogio, erroAoSalvar);
         else if (emEnergia) desenharEnergia(erroAoSalvar);
         else if (edicao) desenharAjuste(edicao, erroAoSalvar, erroPrevia);
         else if (estado.emSobre()) desenharSobre();
@@ -186,11 +212,9 @@ namespace {
 
     void atualizarStatus() {
         auto& tela = M5Cardputer.Display;
-        const time_t agora = time(nullptr);
         tm horario = {};
-        localtime_r(&agora, &horario);
         char hora[6] = "--:--";
-        if (horario.tm_year + 1900 >= 2020) strftime(hora, sizeof(hora), "%H:%M", &horario);
+        if (Relogio::ler(horario)) strftime(hora, sizeof(hora), "%H:%M", &horario);
 
         const auto bateria = Energia::lerBateria();
         const int nivel = bateria.nivel;
@@ -208,17 +232,32 @@ namespace {
         if (carga > 0) tela.fillRect(212, 7, carga, 6, Energia::indicadorVerde() ? Tema::ativo : Tema::destaque);
         tela.endWrite();
     }
+    bool renovarStatus(bool mudouCarga) {
+        const uint32_t agora = millis();
+        if (!mudouCarga && agora - ultimaConsulta < 5000) return false;
+        ultimaConsulta = agora;
+        return true;
+    }
+
+    void prepararTela(bool mostrarStatus) {
+        auto& tela = M5Cardputer.Display;
+        tela.fillScreen(Tema::fundo);
+        tela.drawFastHLine(8, 20, 224, Tema::secundario);
+        if (mostrarStatus) atualizarStatus();
+        ultimaConsulta = millis();
+    }
+
+    // Recompõe a tela sem reiniciar a navegação nem os ajustes em edição.
+    void restaurarTela() {
+        prepararTela(!estado.noSubmenu());
+        anterior = lerTeclado();
+        desenharConteudo();
+    }
 }
 
 void Menu::iniciar() {
     Energia::iniciar();
-    auto& tela = M5Cardputer.Display;
-    tela.fillScreen(Tema::fundo);
-    tela.drawFastHLine(8, 20, 224, Tema::secundario);
-    atualizarStatus();
-    ultimaConsulta = millis();
-    anterior = lerTeclado();
-    desenharConteudo();
+    restaurarTela();
 }
 
 void Menu::atualizar() {
@@ -226,6 +265,26 @@ void Menu::atualizar() {
     const bool anteriorCarga = Energia::indicadorVerde();
     Energia::atualizarCarga();
     const bool mudouCarga = anteriorCarga != Energia::indicadorVerde();
+    using Bloqueio::Evento;
+    const auto evento = disfarce.atualizar(millis(), M5Cardputer.BtnA.wasPressed(),
+                                           M5Cardputer.Keyboard.isPressed() != 0);
+    switch (evento) {
+        case Evento::Entrar:
+            Energia::permitirEntrada(true);
+            prepararTela(true);
+            Bloqueio::iniciar();
+            return;
+        case Evento::Animar:
+            if (renovarStatus(mudouCarga)) atualizarStatus();
+            Bloqueio::atualizar(disfarce.instante());
+            return;
+        case Evento::Sair:
+            Energia::permitirEntrada(true);
+            restaurarTela();
+            return;
+        case Evento::Aguardar: return;
+        case Evento::Menu: break;
+    }
     if (sistema.fase() == Sistema::Fase::Ocupado) {
         const auto fim = Config::resultado();
         if (fim == Config::Resultado::Importado) ESP.restart();
@@ -252,9 +311,7 @@ void Menu::atualizar() {
     }
     anterior = acao;
 
-    const uint32_t agora = millis();
-    if ((!estado.noSubmenu() || emEnergia) && (mudouCarga || agora - ultimaConsulta >= 5000)) {
-        ultimaConsulta = agora;
+    if ((!estado.noSubmenu() || emEnergia) && renovarStatus(mudouCarga)) {
         if (emEnergia) desenharBateria();
         else atualizarStatus();
     }

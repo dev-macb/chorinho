@@ -1,6 +1,7 @@
 #pragma once
 #include <core/Sistema.h>
 #include <core/Ajuste.h>
+#include <core/Relogio.h>
 #include <services/Conectividade.h>
 
 namespace Menu {
@@ -11,5 +12,6 @@ namespace Menu {
     void desenharBateria();
     void desenharEnergia(bool erroAoSalvar);
     void desenharAjuste(const Ajuste* edicao, bool erroAoSalvar, bool erroPrevia);
+    void desenharRelogio(const Relogio::Edicao& r, bool erro);
     void desenharSobre();
 }
