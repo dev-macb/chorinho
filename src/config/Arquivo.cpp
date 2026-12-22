@@ -2,6 +2,7 @@
 #include "Preferencias.h"
 #include <config/PerfilJson.h>
 #include "services/Cartao.h"
+#include "services/TarefaSD.h"
 #include <Arduino.h>
 #include <atomic>
 #include <sys/stat.h>
@@ -72,13 +73,13 @@ namespace Config {
         if (Cartao::montar()) fim = lerArquivo ? importar() : exportar();
         Cartao::fechar();
         estado.store(fim);
-        vTaskDelete(nullptr);
     }
 
     void transferir(bool lerArquivo) {
         estado.store(Resultado::Pendente);
-        if (xTaskCreate(lerArquivo ? executar<true> : executar<false>, "perfilSD", 10240, nullptr,
-                        1, nullptr) != pdPASS) estado.store(Resultado::SemMemoria);
+        const bool iniciou = lerArquivo ? Cartao::executarEmSegundoPlano<executar<true>>("perfilSD")
+                                        : Cartao::executarEmSegundoPlano<executar<false>>("perfilSD");
+        if (!iniciou) estado.store(Resultado::SemMemoria);
     }
 
     Resultado resultado() { return estado.load(); }

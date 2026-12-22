@@ -6,6 +6,10 @@
 #include <core/EntradaTexto.h>
 #include <core/MenuPrincipal.h>
 #include <unity.h>
+#include "test_desenho.h"
+#include "test_explorador.h"
+#include "test_operacao_sd.h"
+#include "test_metricas_ui.h"
 #include <core/Relogio.h>
 #include <core/OrdemSD.h>
 #include <core/Leitor.h>
@@ -925,8 +929,46 @@ void teste_teclado_sessao() {
     TEST_ASSERT_TRUE(s.estado == Estado::Falha);
 }
 
+static void teste_rolagem_parcial() {
+    Rolagem::Rotulo r;
+    TEST_ASSERT_TRUE(r.parado());
+    r.preparar(100, -15);
+    TEST_ASSERT_TRUE(r.mudou(100, 20));
+    TEST_ASSERT_EQUAL_INT(-7, r.deslocamentoX());
+    TEST_ASSERT_TRUE(r.parado());
+    TEST_ASSERT_FALSE(r.mudou(500, 20));
+
+    const uint32_t inicio = UINT32_MAX - 500;
+    r.preparar(inicio, 20);
+    TEST_ASSERT_TRUE(r.mudou(inicio, 20));
+    TEST_ASSERT_FALSE(r.mudou(inicio + 1200, 20));
+    TEST_ASSERT_TRUE(r.mudou(inicio + 1300, 20));
+    TEST_ASSERT_EQUAL_INT(5, r.deslocamentoX());
+    TEST_ASSERT_FALSE(r.mudou(inicio + 1319, 20));
+    r.preparar(inicio, 20);
+    TEST_ASSERT_TRUE(r.mudou(inicio + 1319, 20));
+    r.parar();
+    TEST_ASSERT_TRUE(r.parado());
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_metricas_custo);
+    RUN_TEST(teste_metricas_aninhadas);
+    RUN_TEST(teste_metricas_janela_e_estouro);
+    RUN_TEST(teste_layout_regioes);
+    RUN_TEST(teste_layout_mudanca_de_foco);
+    RUN_TEST(teste_sd_indicador);
+    RUN_TEST(teste_sd_montagem_e_cancelamento);
+    RUN_TEST(teste_sd_proteger_escritas);
+    RUN_TEST(teste_explorador_retorno);
+    RUN_TEST(teste_explorador_paginacao);
+    RUN_TEST(teste_explorador_modos);
+    RUN_TEST(teste_explorador_previa);
+    RUN_TEST(teste_explorador_telas);
+    RUN_TEST(teste_rolagem_parcial);
+    RUN_TEST(teste_icones);
+    RUN_TEST(teste_barras);
     RUN_TEST(teste_teclado_sessao);
     RUN_TEST(teste_gravador);
     RUN_TEST(teste_raiz_audio);

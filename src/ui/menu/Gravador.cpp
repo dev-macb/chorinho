@@ -1,7 +1,9 @@
+#include "ui/Desempenho.h"
 #include "Gravador.h"
 #include "services/Cartao.h"
 #include "ui/componentes/Texto.h"
 #include <core/Captura.h>
+#include <core/Desenho.h>
 #include <cerrno>
 #include <fcntl.h>
 #include <unistd.h>
@@ -96,20 +98,39 @@ namespace Gravador {
         return true;
     }
 
-    static void painel() {
+    static void painel(bool telaLimpa = false) {
+        static uint8_t alturas[bandas];
+        static unsigned ultimoSegundo;
+#ifdef CHORINHO_MEDIR_UI
+        if (!telaLimpa && bytes / (2 * hz) == ultimoSegundo &&
+            !memcmp(alturas, espectro.barras, sizeof alturas)) return;
+#endif
+        UI_PARCIAL();
         auto& lcd = M5Cardputer.Display;
         lcd.startWrite();
         for (unsigned i = 0; i < bandas; ++i) {
-            const int x = 9 + 8 * i, h = espectro.barras[i];
-            if (h < 46) lcd.fillRect(x, 57, 6, 46 - h, Tema::fundo);
-            if (h) lcd.fillRect(x, 105 - h, 6, h, Tema::destaque);
-            lcd.fillRect(x, 103 - h, 6, 2, Tema::titulo);
+            const int h = espectro.barras[i];
+            if (telaLimpa) {
+                // O fundo ja foi limpo pelo menu. Falta a marca mesmo em silencio.
+                if (h) lcd.fillRect(9 + 8 * i, 105 - h, 6, h, Tema::destaque);
+                lcd.fillRect(9 + 8 * i, 103 - h, 6, 2, Tema::titulo);
+            } else {
+                Desenho::atualizarBarra(alturas[i], h, [i](int base, int altura, Desenho::Faixa faixa) {
+                    const auto cor = faixa == Desenho::Faixa::Marca ? Tema::titulo :
+                                     faixa == Desenho::Faixa::Corpo ? Tema::destaque : Tema::fundo;
+                    M5Cardputer.Display.fillRect(9 + 8 * i, 105 - base - altura, 6, altura, cor);
+                });
+            }
+            alturas[i] = h;
         }
-        char tempo[24];
         const unsigned seg = bytes / (2 * hz);
-        snprintf(tempo, sizeof tempo, "%02u:%02u", seg / 60, seg % 60);
-        lcd.fillRect(136, 26, 100, 25, Tema::fundo);
-        escrever(tempo, 186, 28, 96, Tema::texto, 1.5f);
+        if (telaLimpa || seg != ultimoSegundo) {
+            char tempo[24];
+            snprintf(tempo, sizeof tempo, "%02u:%02u", seg / 60, seg % 60);
+            if (!telaLimpa) lcd.fillRect(136, 26, 100, 25, Tema::fundo);
+            escrever(tempo, 186, 28, 96, Tema::texto, Layout::Fonte::destaque);
+            ultimoSegundo = seg;
+        }
         lcd.endWrite();
     }
 
@@ -156,19 +177,21 @@ namespace Gravador {
     }
 
     void desenhar() {
+        UI_TELA(estado == Estado::Gravando ? "gravando" : estado == Estado::Pausado ? "gravador_pausa" :
+                estado == Estado::Monitor ? "microfone" : "gravador_resultado");
         Menu::cabecalho("Gravador");
         if (!monitorando()) {
             const bool salvo = estado == Estado::Salvo;
-            escrever(salvo ? "Gravação salva" : aviso, 120, 43, 224, salvo ? Tema::ativo : Tema::perigo, 1.35f);
-            if (salvo) escrever(caminho + 3, 120, 76, 224, Tema::texto);
+            Menu::centralizar(salvo ? "Gravação salva" : aviso, 43, salvo ? Tema::ativo : Tema::perigo, 1.35f);
+            if (salvo) Menu::centralizar(caminho + 3, 76, Tema::texto);
             dica(salvo ? "Enter: nova   Esc: voltar" : "Enter: tentar de novo   Esc: voltar");
             return;
         }
         const bool gravando = estado == Estado::Gravando;
         const bool pausa = estado == Estado::Pausado;
         escrever(gravando ? "Gravando" : pausa ? "Pausado" : "Microfone", 68, 30, 120,
-                 gravando ? Tema::perigo : Tema::texto, 1.25f);
-        painel();
+                 gravando ? Tema::perigo : Tema::texto, Layout::Fonte::titulo);
+        painel(true);
         dica(gravando ? "Enter: pausar   Esc: salvar" : pausa ? "Enter: retomar   Esc: salvar" :
              "Enter: gravar   Esc: voltar");
     }

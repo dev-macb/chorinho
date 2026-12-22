@@ -11,6 +11,16 @@ namespace Passeio {
         static constexpr int largura = 120, altura = 67;
         uint8_t mapa[altura][largura / 8];
 
+        struct Trecho { int inicio, fim; };
+
+        // Limites em pixels, arredondados para bytes inteiros. Fim exclusivo.
+        Trecho alteracao(int y, const Cena& anterior) const {
+            int inicio = 0, fim = largura / 8;
+            while (inicio < fim && mapa[y][inicio] == anterior.mapa[y][inicio]) ++inicio;
+            while (fim > inicio && mapa[y][fim-1] == anterior.mapa[y][fim-1]) --fim;
+            return {inicio * 8, fim * 8};
+        }
+
         bool aceso(int x, int y) const {
             return mapa[y][x / 8] & (1 << (x % 8));
         }

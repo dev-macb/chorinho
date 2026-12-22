@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include "TecladoFisico.h"
 #include "services/TecladoUsb.h"
 #include "services/TecladoBle.h"
@@ -53,6 +54,7 @@ namespace TecladoFisico {
 
     void desenhar() {
         const bool ble = bluetooth();
+        UI_TELA(ble ? "teclado_ble" : "teclado_usb");
         const bool falha = sessao.estado == Estado::Falha;
         const bool aguardando = sessao.estado == Estado::AguardandoSoltar;
         const bool conectado = aguardando || sessao.estado == Estado::Ativo;
@@ -62,12 +64,10 @@ namespace TecladoFisico {
         snprintf(pin, sizeof pin, "%06lu", (unsigned long)codigo);
         const char* espera = falha ? "Bluetooth indisponível" : codigo ? pin :
                              ble ? "Chorinho" : "Aguardando USB";
-        escrever(!conectado ? espera : aguardando ? "Solte as teclas" : "Teclado ativo",
-                 120, 38, 224, conectado && !aguardando ? Tema::ativo : Tema::titulo, 1.5f);
-        escrever(conectado ? "Fn + setas para navegar" : falha ? "Saia e tente novamente" :
+        Menu::centralizar(!conectado ? espera : aguardando ? "Solte as teclas" : "Teclado ativo", 38, conectado && !aguardando ? Tema::ativo : Tema::titulo, Layout::Fonte::destaque);
+        Menu::centralizar(conectado ? "Fn + setas para navegar" : falha ? "Saia e tente novamente" :
                  codigo ? "Digite o código no dispositivo" :
-                 ble ? "Pareie pelo Bluetooth" : "Conecte um cabo de dados",
-                 120, 74, 224, Tema::secundario);
+                 ble ? "Pareie pelo Bluetooth" : "Conecte um cabo de dados", 74, Tema::secundario);
         dica("Fn + Backspace: voltar");
     }
 }

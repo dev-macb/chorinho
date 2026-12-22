@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include <config/Firmware.h>
 #include "Submenus.h"
 #include "ui/componentes/Confirmacao.h"
@@ -7,14 +8,34 @@
 #include <cstdio>
 
 namespace Menu {
-    void desenharSubmenu(const Estado& estado, const Sistema& sistema, bool emConectividade, size_t linhaRadio) {
+    void desenharConfirmacao(const Sistema& sistema, bool parcial) {
+        UI_PARCIAL();
+        const bool sim = sistema.confirma();
+        switch (sistema.pedido()) {
+            case Sistema::Pedido::Reiniciar:
+                confirmar("Reiniciar agora?", "Mantém os ajustes salvos.", "Reiniciar", sim, false, parcial);
+                break;
+            case Sistema::Pedido::Restaurar:
+                confirmar("Restaurar padrões?", "Apaga os ajustes e reinicia.", "Restaurar", sim, true, parcial);
+                break;
+            case Sistema::Pedido::Exportar:
+                confirmar("Salvar no SD?", "Substitui /chorinho.json no cartão.", "Salvar", sim, false, parcial);
+                break;
+            case Sistema::Pedido::Importar:
+                confirmar("Ler do SD?", "Substitui os ajustes e reinicia.", "Importar", sim, false, parcial);
+                break;
+            default: break;
+        }
+    }
+
+    void desenharSubmenu(const Estado& estado, const Sistema& sistema, bool emConectividade, size_t linhaRadio, Linhas linhas) {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
         if (estado.emUsb() || estado.emBluetooth()) {
             const bool ble = estado.emBluetooth();
             constexpr Icones::Simbolo usb[] = {Icones::Voltar, Icones::Teclado, Icones::BadUsb};
-            cabecalho(ble ? "Bluetooth" : "USB");
+            if (linhas.completa()) cabecalho(ble ? "Bluetooth" : "USB");
             for (size_t i = 0; i < estado.total(); ++i)
-                linhaLista(i, estado.linha() == i, usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
+                if (linhas.inclui(i)) linhaLista(i, estado.linha() == i, usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
             dica(estado.tecladoBluetoothSelecionado() ? "Enter: usar teclado Bluetooth" :
                  estado.tecladoUsbSelecionado() ? "Enter: usar teclado USB" :
                  estado.badUsbSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
@@ -31,41 +52,26 @@ namespace Menu {
             {Icones::Voltar, Icones::Carregar, Icones::Salvar, Icones::Sistema, Icones::Cartao}
         };
         const bool armazenamento = sistema.emArmazenamento();
-        cabecalho(emConectividade ? "Conectividade" : armazenamento ? "Armazenamento" : emSistema ? "Energia" : nomes[estado.categoria()]);
+        if (linhas.completa()) cabecalho(emConectividade ? "Conectividade" : armazenamento ? "Armazenamento" : emSistema ? "Energia" : nomes[estado.categoria()]);
         if (sistema.fase() == Sistema::Fase::Ocupado) {
-            escrever(sistema.pedido() == Sistema::Pedido::Exportar ? "Salvando no SD..." : "Lendo do SD...", 120, 56, 224, Tema::texto, 1.5f);
+            Menu::centralizar(sistema.pedido() == Sistema::Pedido::Exportar ? "Salvando no SD..." : "Lendo do SD...", 56, Tema::texto, Layout::Fonte::destaque);
             dica("Não remova o cartão");
             return;
         }
         if (sistema.fase() == Sistema::Fase::Erro || sistema.fase() == Sistema::Fase::Sucesso) {
-            escrever(sistema.mensagem(), 120, 56, 224,
-                     sistema.fase() == Sistema::Fase::Erro ? Tema::perigo : Tema::ativo, 1.5f);
+            Menu::centralizar(sistema.mensagem(), 56, sistema.fase() == Sistema::Fase::Erro ? Tema::perigo : Tema::ativo, Layout::Fonte::destaque);
             dica("Enter / Esc: voltar");
             return;
         }
         if (sistema.fase() == Sistema::Fase::Confirmacao) {
-            const bool sim = sistema.confirma();
-            switch (sistema.pedido()) {
-                case Sistema::Pedido::Reiniciar:
-                    confirmar("Reiniciar agora?", "Mantém os ajustes salvos.", "Reiniciar", sim);
-                    break;
-                case Sistema::Pedido::Restaurar:
-                    confirmar("Restaurar padrões?", "Apaga os ajustes e reinicia.", "Restaurar", sim, true);
-                    break;
-                case Sistema::Pedido::Exportar:
-                    confirmar("Salvar no SD?", "Substitui /chorinho.json no cartão.", "Salvar", sim);
-                    break;
-                case Sistema::Pedido::Importar:
-                    confirmar("Ler do SD?", "Substitui os ajustes e reinicia.", "Importar", sim);
-                    break;
-                default: break;
-            }
+            desenharConfirmacao(sistema, false);
             return;
         }
         const size_t atual = emConectividade ? linhaRadio : emSistema ? sistema.linha() : estado.linha();
         const size_t total = emConectividade ? 3 : emSistema ? sistema.quantidade() : estado.total();
         const size_t inicio = inicioLista(atual);
         for (size_t i = inicio; i < total && i < inicio + linhasVisiveis; ++i) {
+            if (!linhas.inclui(i - inicio)) continue;
             const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[armazenamento][i] : Icones::submenus[estado.categoria()][i];
             const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[armazenamento][i] : itens[estado.categoria()][i];
             const bool radio = emConectividade && i > 0;
@@ -73,7 +79,7 @@ namespace Menu {
             const char* status = radio ? (ligado ? "Ligado" : "Desligado") : nullptr;
             linhaLista(i - inicio, i == atual, simbolo, nome, status, ligado);
         }
-        rolagemLista(inicio, total);
+        if (linhas.completa()) rolagemLista(inicio, total);
         if (!atual) dica("Enter / Esc: voltar");
         else if (emConectividade) dica(Conectividade::aviso(radios[atual - 1]));
         else if (armazenamento && sistema.pedido() == Sistema::Pedido::PrepararFormato) dica("Enter: revisar formatação");
@@ -96,39 +102,58 @@ namespace Menu {
         else dica("Em desenvolvimento");
     }
 
-    void desenharBateria() {
-        cabecalho("Consultar Bateria");
+    void desenharBateria(bool completa) {
+        if (completa) cabecalho("Consultar Bateria");
         const auto bateria = Energia::lerBateria();
-        M5Cardputer.Display.fillRect(0, 22, 240, 94, Tema::fundo);
-        if (bateria.valida()) {
+        const bool carga = Energia::indicadorVerde();
+        const char* estado = carga ? Energia::estadoCarga() : "Sem indicação de carga";
+        static Energia::Bateria anterior;
+        static const char* ultimoEstado;
+        const bool leitura = completa || anterior.nivel != bateria.nivel || anterior.mv != bateria.mv;
+        const bool mudouEstado = completa || estado != ultimoEstado;
+        anterior = bateria;
+        ultimoEstado = estado;
+        if (!leitura && !mudouEstado) return;
+        UI_PARCIAL();
+        if (!completa && leitura) limparFaixa(42, 25);
+        if (!completa && mudouEstado) limparFaixa(82, 14);
+        if (leitura && bateria.valida()) {
             char info[32];
             snprintf(info, sizeof info, "%d%%    %d mV", bateria.nivel, bateria.mv);
-            escrever(info, 120, 42, 224, Tema::texto, 2.0f);
-        } else escrever("Bateria indisponível", 120, 45, 224, Tema::texto, 1.25f);
-        const bool carga = Energia::indicadorVerde();
-        escrever(carga ? Energia::estadoCarga() : "Sem indicação de carga",
-                 120, 82, 224, carga ? Tema::ativo : Tema::secundario);
-        dica("Enter / Esc: voltar");
+            Menu::centralizar(info, 42, Tema::texto, Layout::Fonte::grande);
+        } else if (leitura) Menu::centralizar("Bateria indisponível", 45, Tema::texto, Layout::Fonte::titulo);
+        if (mudouEstado) Menu::centralizar(estado, 82, carga ? Tema::ativo : Tema::secundario);
+        if (completa) dica("Enter / Esc: voltar");
     }
 
-    void desenharRelogio(const Relogio::Edicao& r, bool erro) {
-        cabecalho("Data e Hora");
+    void desenharRelogio(const Relogio::Edicao& r, bool erro, int anterior, bool mudouErro) {
+        UI_PARCIAL();
+        const bool completa = anterior < 0;
+        if (completa) cabecalho("Data e Hora");
         auto campo = [&](int indice, int valor, int x, int y, float escala) {
             char texto[12];
             snprintf(texto, sizeof texto, "%02d", valor);
             escrever(texto, x, y, 52, indice == r.campo ? Tema::destaque : Tema::texto, escala);
         };
-        campo(0, r.hora, 90, 26, 3);
-        escrever(":", 120, 26, 16, Tema::secundario, 3);
-        campo(1, r.minuto, 150, 26, 3);
-        campo(2, r.dia, 60, 66, 2);
-        escrever("/", 84, 66, 12, Tema::secundario, 2);
-        campo(3, r.mes, 108, 66, 2);
-        escrever("/", 132, 66, 12, Tema::secundario, 2);
-        campo(4, r.ano, 168, 66, 2);
-        escrever(erro ? "Erro ao ajustar relógio" : "Esq/Dir: campo   Cima/Baixo: ajustar",
-                 120, 100, 224, erro ? Tema::perigo : Tema::secundario);
-        dica("Enter: salvar   Esc: cancelar");
+        if (completa || anterior < 2 || r.campo < 2) {
+            if (!completa) limparFaixa(26, 38);
+            campo(0, r.hora, 90, 26, 3);
+            escrever(":", 120, 26, 16, Tema::secundario, 3);
+            campo(1, r.minuto, 150, 26, 3);
+        }
+        if (completa || anterior >= 2 || r.campo >= 2) {
+            if (!completa) limparFaixa(66, 26);
+            campo(2, r.dia, 60, 66, 2);
+            escrever("/", 84, 66, 12, Tema::secundario, 2);
+            campo(3, r.mes, 108, 66, 2);
+            escrever("/", 132, 66, 12, Tema::secundario, 2);
+            campo(4, r.ano, 168, 66, 2);
+        }
+        if (completa || mudouErro) {
+            if (!completa) limparFaixa(100, 14);
+            Menu::centralizar(erro ? "Erro ao ajustar relógio" : "Esq/Dir: campo   Cima/Baixo: ajustar", 100, erro ? Tema::perigo : Tema::secundario);
+        }
+        if (completa) dica("Enter: salvar   Esc: cancelar");
     }
 
     void desenharSobre() {
@@ -156,8 +181,8 @@ namespace Menu {
         dica("Enter / Esc: voltar");
     }
 
-    void desenharTela(PainelTela::Item linha, bool bloqueio, bool erro, bool erroPrevia) {
-        cabecalho("Tela e Notificação");
+    void desenharTela(PainelTela::Item linha, bool bloqueio, bool erro, bool erroPrevia, Linhas linhas) {
+        if (linhas.completa()) cabecalho("Tela e Notificação");
         char brilho[8], volume[8];
         snprintf(brilho, sizeof brilho, "%d%%", Ajustes::brilho.percentual());
         snprintf(volume, sizeof volume, "%d%%", Ajustes::volume.percentual());
@@ -167,9 +192,10 @@ namespace Menu {
         const char* valores[] = {nullptr, brilho, volume, Energia::tempo.valor().nome, bloqueio ? "Sim" : "Não"};
         const unsigned inicio = inicioLista(linha);
         for (unsigned i = inicio; i < PainelTela::Total && i < inicio + linhasVisiveis; ++i) {
+            if (!linhas.inclui(i - inicio)) continue;
             linhaLista(i - inicio, i == linha, icones[i], PainelTela::nomes[i], valores[i]);
         }
-        rolagemLista(inicio, PainelTela::Total);
+        if (linhas.completa()) rolagemLista(inicio, PainelTela::Total);
         dica(erro ? "Falha ao salvar. Enter: tentar de novo" :
              erroPrevia ? "Prévia indisponível   Esc: cancelar" :
              linha ? "< > ajustar  Enter: OK  Esc: cancelar" : "Enter / Esc: cancelar");

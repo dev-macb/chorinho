@@ -1,21 +1,18 @@
 #pragma once
 
-#include "Icones.h"
+#include "ui/Desempenho.h"
+#include "DesenhoIcone.h"
 #include "Texto.h"
 #include <cstring>
 
 namespace Menu {
-    constexpr unsigned linhasVisiveis = 4;
-
-    inline unsigned inicioLista(unsigned atual) {
-        return atual < linhasVisiveis ? 0 : atual + 1 - linhasVisiveis;
-    }
-
     inline void rolagemLista(unsigned inicio, unsigned total) {
         if (total <= linhasVisiveis) return;
         auto& lcd = M5Cardputer.Display;
-        lcd.drawFastVLine(231, 23, 94, Tema::secundario);
-        lcd.fillRect(230, 23 + inicio * 94 / total, 3, linhasVisiveis * 94 / total, Tema::destaque);
+        using namespace Layout::Lista;
+        lcd.drawFastVLine(trilho + 1, topo, comprimento, Tema::secundario);
+        lcd.fillRect(trilho, topo + inicio * comprimento / total, 3,
+                     linhasVisiveis * comprimento / total, Tema::destaque);
     }
 
     // Mede com a fonte ativa e corta somente entre caracteres UTF-8.
@@ -38,49 +35,56 @@ namespace Menu {
         tela.drawString(n ? rotulo : "...", x, y);
     }
 
-    inline void desenharIcone(Icones::Simbolo simbolo, int esquerda, int topo, uint16_t cor) {
-        auto& tela = M5Cardputer.Display;
-        const auto& icone = Icones::simbolos[simbolo];
-        for (int l = 0; l < 8; ++l) {
-            for (int x = 0; x < 8; ++x) {
-                if (icone[l] & (0x80 >> x))
-                    tela.fillRect(esquerda + 2 * x, topo + 2 * l, 2, 2, cor);
-            }
-        }
-    }
-
     void pararRolagemLista();
     void atualizarRolagemLista();
     void iniciarRolagemLista(const char* nome, int y, int largura, int excesso, bool documento);
 
+    // O chamador garante que a página não mudou. O rodapé acompanha a seleção.
+    template<class Desenhar>
+    void atualizarLinhas(Linhas linhas, Desenhar desenhar) {
+        UI_PARCIAL();
+        auto& tela = M5Cardputer.Display;
+        pararRolagemLista();
+        tela.startWrite();
+        for (unsigned i = 0; i < linhasVisiveis; ++i) {
+            if (linhas.inclui(i))
+                tela.fillRect(Layout::margem, Layout::Lista::y(i), Layout::Lista::largura,
+                              Layout::Lista::altura, Tema::fundo);
+        }
+        limparRodape();
+        desenhar(linhas);
+        tela.endWrite();
+    }
+
     inline void linhaLista(unsigned linha, bool foco, Icones::Simbolo simbolo,
                            const char* nome, const char* status = nullptr, bool ativo = false) {
         auto& tela = M5Cardputer.Display;
-        const int y = 23 + 24 * linha;
-        if (foco) tela.drawRoundRect(8, y, 218, 22, 3, Tema::destaque);
+        const int y = Layout::Lista::y(linha);
+        if (foco) tela.drawRoundRect(Layout::margem, y, Layout::Lista::largura, Layout::Lista::altura, Layout::raio, Tema::destaque);
         const auto corIcone = foco ? Tema::titulo : Tema::secundario;
-        desenharIcone(simbolo, 15, y + 3, corIcone);
+        desenharIcone(simbolo, Layout::Lista::icone, y + 3, corIcone);
         const auto corTexto = foco ? Tema::destaque : Tema::secundario;
-        tela.setFont(simbolo == Icones::Documento ? &fonts::efontJA_12 : &fonts::efontJA_12_b);
-        int direita = 218;
+        fonte(status ? Layout::Fonte::normal : Layout::Fonte::destaque, simbolo == Icones::Documento);
+        int direita = Layout::Lista::direita;
         if (status) {
-            tela.setTextSize(1);
             tela.setTextColor(ativo ? Tema::ativo : corTexto);
             direita -= tela.textWidth(status);
             tela.drawString(status, direita, y + 5);
-            direita -= 6;
+            direita -= Layout::espaco;
+            tela.setTextSize(Layout::Fonte::destaque);
         }
-        tela.setTextSize(1.5f);
         tela.setTextColor(corTexto);
-        const int largura = direita - 39;
-        if (foco) {
-            pararRolagemLista();
-            const int excesso = tela.textWidth(nome) - largura;
-            if (excesso > 0 && largura > 0) {
-                iniciarRolagemLista(nome, y + 2, largura, excesso, simbolo == Icones::Documento);
-                return;
-            }
+        const int largura = direita - Layout::Lista::texto;
+        if (foco) pararRolagemLista();
+        if (largura <= 0) return;
+        if (!foco) {
+            nomeLimitado(nome, Layout::Lista::texto, y + 2, largura);
+            return;
         }
-        nomeLimitado(nome, 39, y + 2, largura);
+        const int excesso = tela.textWidth(nome) - largura;
+        if (excesso > 0)
+            iniciarRolagemLista(nome, y + 2, largura, excesso, simbolo == Icones::Documento);
+        else
+            tela.drawString(nome, Layout::Lista::texto, y + 2);
     }
 }

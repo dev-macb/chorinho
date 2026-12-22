@@ -1,5 +1,6 @@
 #include "Diagnostico.h"
 #include "Cartao.h"
+#include "TarefaSD.h"
 #include "Interno.h"
 #include <M5Cardputer.h>
 #include <atomic>
@@ -18,13 +19,12 @@ namespace Diagnostico {
         }
         Cartao::fechar();
         ocupado.store(false);
-        vTaskDelete(nullptr);
     }
 
     void consultarDiscos() {
         if (ocupado.exchange(true)) return;
         resultado = {};
-        if (xTaskCreate(consultar, "diagSD", 10240, nullptr, 1, nullptr) != pdPASS) {
+        if (!Cartao::executarEmSegundoPlano<consultar>("diagSD")) {
             resultado.falhaTarefa = true;
             ocupado.store(false);
         }

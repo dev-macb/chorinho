@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include "Cachorro.h"
 #include "ui/Tema.h"
 #include <core/SequenciaAbertura.h>
@@ -78,6 +79,7 @@ bool Cachorro::iniciar(bool limparTela) {
 
 void Cachorro::atualizar(uint32_t tempoCorrida, int centroY, float escala) {
     if (tempoCorrida < proximoQuadro) return;
+    UI_PARCIAL();
     proximoQuadro = tempoCorrida + intervaloQuadro;
 
     const uint32_t tempoNaVolta = tempoCorrida % Abertura::tempoVolta;

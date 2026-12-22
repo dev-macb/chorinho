@@ -203,7 +203,8 @@ No PowerShell, na raiz do projeto:
 .\chorinho.cmd portas
 ```
 
-- **testar** executa quatro testes simulados do backup, três da sequência de abertura, 12 de brilho, volume, energia e conectividade e 26 de navegação, armazenamento e perfis.
+- **testar** verifica o backup, o relatório de desempenho e as suítes nativas de abertura, ajustes, navegação e tempo.
+- **medir** gera a [variante com métricas da interface](docs/desempenho.md) em `.pio/build/cardputer_metricas/firmware.bin`. A coleta fica desativada na compilação normal.
 - **compilar** gera `.pio/build/cardputer/firmware.bin`. Esse arquivo contém somente a aplicação.
 - **portas** lista os dispositivos seriais.
 
@@ -254,12 +255,24 @@ A lógica independente do Cardputer fica em `include/core/` e é usada nos teste
 | [SequenciaAbertura.h](include/core/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
 | [Abertura.cpp](src/ui/abertura/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
 | [Cachorro.cpp](src/ui/abertura/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
-| [Menu.cpp](src/ui/menu/Menu.cpp) | Teclado, status, carrossel e navegação |
+| [Menu.cpp](src/ui/menu/Menu.cpp) | Teclado, navegação e coordenação das telas |
+| [Configuracoes.cpp](src/ui/menu/Configuracoes.cpp) | Edição dos ajustes e acompanhamento das operações do sistema |
+| [NavegacaoExplorador.h](include/core/NavegacaoExplorador.h) | Regras de navegação do cartão, áudio, prévia e armazenamento interno |
+| [Explorador.cpp](src/ui/menu/Explorador.cpp) | Execução de comandos e transições do explorador |
+| [VistaExplorador.cpp](src/ui/menu/VistaExplorador.cpp) | Telas, rolagem e progresso das operações no cartão |
+| [OperacaoSD.h](include/core/OperacaoSD.h) | Publicação do resultado, espera e cancelamento de leituras |
+| [TarefaSD.cpp](src/services/TarefaSD.cpp) | Criação e encerramento de tarefas do SD no FreeRTOS |
+| [EventosGlobais.cpp](src/ui/menu/EventosGlobais.cpp) | Bloqueio, avisos, energia e atualização do cabeçalho |
+| [Carrossel.cpp](src/ui/menu/Carrossel.cpp) | Categorias e paginação do menu principal |
+| [BarraStatus.cpp](src/ui/componentes/BarraStatus.cpp) | Atualização independente da hora, do ícone e da bateria |
+| [Desenho.h](include/core/Desenho.h) | Trechos de ícones e atualização parcial das barras do gravador |
 | [Submenus.cpp](src/ui/menu/Submenus.cpp) | Desenho das listas e telas de Configurações |
+| [Layout.h](src/ui/Layout.h) | Dimensões, espaçamentos, escalas de texto e linhas afetadas pela seleção |
+| [Lista.h](src/ui/componentes/Lista.h) | Foco, valores, rolagem e redesenho parcial de listas |
 | [Texto.h](src/ui/componentes/Texto.h) | Cabeçalhos, texto centralizado e dicas brancas na borda inferior |
 | [Icones.h](src/ui/componentes/Icones.h) | Ícones do carrossel e dos submenus |
 | [MenuPrincipal.h](include/core/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/core/Navegacao.h) |
 
-Consulte os [testes do menu](test/test_navegacao/test_main.cpp) e a [especificação](docs/especificacao.md) do escopo futuro.
+Consulte o [guia da interface](docs/interface.md), os [testes do menu](test/test_navegacao/test_main.cpp) e a [especificação](docs/especificacao.md) do escopo futuro.
 
 Use português em nomes próprios do projeto, comentários e mensagens. Preserve os identificadores exigidos pelas bibliotecas e ferramentas.

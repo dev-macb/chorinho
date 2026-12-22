@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include "Diagnostico.h"
 #include "services/Diagnostico.h"
 #include "services/Ajustes.h"
@@ -44,8 +45,13 @@ namespace Diagnostico {
     }
     bool aberto() { return estado.aberto; }
 
+    static void painel(unsigned alterados = (1u << Total) - 1);
+    static unsigned mascaraItem(Item item) { return 1u << item; }
+
     bool tratar(Acao acao) {
         if (estado.testando(Teclado) && !M5Cardputer.Keyboard.isKeyPressed('`')) return false;
+        const auto anterior = estado.item;
+        const bool detalhe = estado.detalhe;
         const auto pedido = estado.aplicar(acao, lendo);
         if (pedido == AcaoTeste::Nenhuma) return false;
         if (estado.item != Audio || !aberto()) {
@@ -59,36 +65,51 @@ namespace Diagnostico {
             retornoSom = !Ajustes::volume.percentual() ? "Volume zero" :
                          falhaSom ? "Falha no som" : "Tom de 880 Hz";
         }
+        if (!detalhe && !estado.detalhe && aberto()) {
+            painel(mascaraItem(anterior) | mascaraItem(estado.item));
+            return false;
+        }
         return true;
     }
 
+    static void teclado(uint64_t alteradas = UINT64_MAX);
+    static void dadosBateria(bool parcial);
+
     bool verificar() {
         if (!aberto()) return false;
-        bool mudou = false;
+        unsigned alterados = 0;
         if (lendo && !consultando()) {
             lendo = false;
-            mudou = true;
+            alterados |= mascaraItem(Armazenamento);
         }
         const auto agora = millis();
         if (retornoSom && agora - inicioSom >= 1500) {
             retornoSom = nullptr;
             pararSom();
-            mudou = true;
+            alterados |= mascaraItem(Audio);
         }
         if (estado.testando(Teclado)) {
             uint64_t mapa = 0;
             for (auto p : M5Cardputer.Keyboard.keyList())
                 if (unsigned(p.y) < Estado::linhas && unsigned(p.x) < Estado::colunas)
                     mapa |= uint64_t(1) << (p.y * Estado::colunas + p.x);
-            return estado.teclado(mapa);
+            const auto antes = estado.pressionadas;
+            if (estado.teclado(mapa)) {
+                UI_PARCIAL();
+                M5Cardputer.Display.startWrite();
+                teclado(antes ^ estado.pressionadas);
+                M5Cardputer.Display.endWrite();
+            }
+            return false;
         }
         if (estado.detalhe) return false;
         if (agora - ultima >= 2000) {
             ultima = agora;
             bateria = Energia::lerBateria();
-            mudou = true;
+            dadosBateria(true);
         }
-        return mudou;
+        if (alterados) painel(alterados);
+        return false;
     }
 
     static void tela() {
@@ -113,10 +134,11 @@ namespace Diagnostico {
         }
     }
 
-    static void teclado() {
+    static void teclado(uint64_t alteradas) {
         auto& lcd = M5Cardputer.Display;
         for (unsigned i = 0; i < Estado::linhas * Estado::colunas; ++i) {
             const auto bit = uint64_t(1) << i;
+            if (!(alteradas & bit)) continue;
             const int x = 9 + 16*(i % Estado::colunas), y = 27 + 16*(i / Estado::colunas);
             if (!i) { escrever("Esc", x+7, y+1, 14, Tema::secundario); continue; }
             if (estado.vistas & bit)
@@ -125,19 +147,19 @@ namespace Diagnostico {
         }
         char texto[48];
         snprintf(texto, sizeof texto, "%d de 55 teclas detectadas", __builtin_popcountll(estado.vistas));
-        escrever(texto,120,97,224,Tema::texto);
-        dica("Pressione as teclas   Esc: voltar");
+        if (alteradas != UINT64_MAX) Menu::limparFaixa(97, 14);
+        Menu::centralizar(texto, 97, Tema::texto);
+        if (alteradas == UINT64_MAX) dica("Pressione as teclas   Esc: voltar");
     }
 
     static void bloco(Item item, const char* valor, uint16_t cor = Tema::texto) {
         auto& lcd = M5Cardputer.Display;
-        const int x = 6 + 116 * (item % 2), y = 23 + 33 * (item / 2);
+        const int x = Layout::Grade::x(item), y = Layout::Grade::y(item);
         const bool foco = estado.item == item;
         const auto& opcao = opcoes[item];
-        if (foco) lcd.drawRoundRect(x,y,112,31,4,Tema::destaque);
+        if (foco) lcd.drawRoundRect(x,y,Layout::Grade::largura,Layout::Grade::altura,4,Tema::destaque);
         Menu::desenharIcone(opcao.icone,x+5,y+7,foco ? Tema::titulo : Tema::secundario);
-        lcd.setFont(&fonts::efontJA_12_b);
-        lcd.setTextSize(1);
+        Menu::fonte();
         lcd.setTextColor(foco ? Tema::destaque : Tema::secundario);
         lcd.drawString(opcao.nome,x+26,y+2);
         const int largura = lcd.textWidth(valor);
@@ -147,38 +169,74 @@ namespace Diagnostico {
         lcd.setTextSize(1);
     }
 
-    static void painel() {
+    static void limparBloco(Item item) {
+        M5Cardputer.Display.fillRect(Layout::Grade::x(item), Layout::Grade::y(item),
+                                    Layout::Grade::largura, Layout::Grade::altura, Tema::fundo);
+    }
+
+    static void dadosBateria(bool parcial) {
+        UI_PARCIAL();
         char texto[48];
+        auto& lcd = M5Cardputer.Display;
+        if (parcial) {
+            lcd.startWrite();
+            lcd.fillRect(136, 0, 100, Layout::cabecalho, Tema::fundo);
+            limparBloco(Bateria);
+        }
         if (bateria.valida()) snprintf(texto,sizeof texto,"%d%%  %d mV",bateria.nivel,bateria.mv);
         escrever(bateria.valida() ? texto : "Bateria N/D",185,4,96,
                  Energia::indicadorVerde() ? Tema::ativo : Tema::texto);
-        const int teclas = __builtin_popcountll(estado.vistas);
-        snprintf(texto,sizeof texto,"%d / 55 teclas",teclas);
-        bloco(Teclado,texto,teclas == 55 ? Tema::ativo : Tema::texto);
-        auto& lcd = M5Cardputer.Display;
-        snprintf(texto,sizeof texto,"%dx%d  %d%%",lcd.width(),lcd.height(),Ajustes::brilho.percentual());
-        bloco(Tela,texto);
-        const bool som = M5Cardputer.Speaker.isEnabled();
-        const bool mic = M5Cardputer.Mic.isEnabled();
-        snprintf(texto,sizeof texto,"%d%%  Mic %s",Ajustes::volume.percentual(),mic ? "disp." : "N/D");
-        bloco(Audio,retornoSom ? retornoSom : som ? texto : "Saída N/D",
-              retornoSom ? (falhaSom ? Tema::perigo : Tema::destaque) : som && mic ? Tema::texto : Tema::perigo);
         bloco(Bateria, Energia::indicadorVerde() ? Energia::estadoCarga() : "Sem indicação",
               Energia::indicadorVerde() ? Tema::ativo : Tema::texto);
-        const bool wifi = Conectividade::ativo(Conectividade::Radio::Wifi);
-        const bool ble = Conectividade::ativo(Conectividade::Radio::Ble);
-        bloco(Radios,wifi ? (ble ? "Wi-Fi + BLE" : "Wi-Fi ligado") : ble ? "BLE ligado" : "Desligados",
-              wifi || ble ? Tema::ativo : Tema::texto);
-        if (lendo) bloco(Armazenamento,"Lendo...",Tema::destaque);
-        else {
-            const auto& d = discos();
-            const bool interno = d.interno.valido();
-            char uso[8], sd[8];
-            snprintf(uso,sizeof uso,"%u%%",d.interno.percentual());
-            snprintf(sd,sizeof sd,"%u%%",d.sd.percentual());
-            snprintf(texto,sizeof texto,"Int %s SD %s",interno ? uso : "--",d.raiz ? sd : "--");
-            bloco(Armazenamento,d.falhaTarefa ? "Erro de teste" : texto,
-                  interno && d.raiz ? Tema::ativo : Tema::perigo);
+        if (parcial) lcd.endWrite();
+    }
+
+    static void painel(unsigned alterados) {
+        UI_PARCIAL();
+        const bool parcial = alterados != (1u << Total) - 1;
+        auto& lcd = M5Cardputer.Display;
+        if (parcial) {
+            lcd.startWrite();
+            for (unsigned i = 0; i < Total; ++i)
+                if (alterados & mascaraItem(Item(i))) limparBloco(Item(i));
+            Menu::limparRodape();
+        }
+        char texto[48];
+        if (alterados & mascaraItem(Bateria)) dadosBateria(false);
+        if (alterados & mascaraItem(Teclado)) {
+            const int teclas = __builtin_popcountll(estado.vistas);
+            snprintf(texto,sizeof texto,"%d / 55 teclas",teclas);
+            bloco(Teclado,texto,teclas == 55 ? Tema::ativo : Tema::texto);
+        }
+        if (alterados & mascaraItem(Tela)) {
+            snprintf(texto,sizeof texto,"%dx%d  %d%%",lcd.width(),lcd.height(),Ajustes::brilho.percentual());
+            bloco(Tela,texto);
+        }
+        if (alterados & mascaraItem(Audio)) {
+            const bool som = M5Cardputer.Speaker.isEnabled();
+            const bool mic = M5Cardputer.Mic.isEnabled();
+            snprintf(texto,sizeof texto,"%d%%  Mic %s",Ajustes::volume.percentual(),mic ? "disp." : "N/D");
+            bloco(Audio,retornoSom ? retornoSom : som ? texto : "Saída N/D",
+                  retornoSom ? (falhaSom ? Tema::perigo : Tema::destaque) : som && mic ? Tema::texto : Tema::perigo);
+        }
+        if (alterados & mascaraItem(Radios)) {
+            const bool wifi = Conectividade::ativo(Conectividade::Radio::Wifi);
+            const bool ble = Conectividade::ativo(Conectividade::Radio::Ble);
+            bloco(Radios,wifi ? (ble ? "Wi-Fi + BLE" : "Wi-Fi ligado") : ble ? "BLE ligado" : "Desligados",
+                  wifi || ble ? Tema::ativo : Tema::texto);
+        }
+        if (alterados & mascaraItem(Armazenamento)) {
+            if (lendo) bloco(Armazenamento,"Lendo...",Tema::destaque);
+            else {
+                const auto& d = discos();
+                const bool interno = d.interno.valido();
+                char uso[8], sd[8];
+                snprintf(uso,sizeof uso,"%u%%",d.interno.percentual());
+                snprintf(sd,sizeof sd,"%u%%",d.sd.percentual());
+                snprintf(texto,sizeof texto,"Int %s SD %s",interno ? uso : "--",d.raiz ? sd : "--");
+                bloco(Armazenamento,d.falhaTarefa ? "Erro de teste" : texto,
+                      interno && d.raiz ? Tema::ativo : Tema::perigo);
+            }
         }
         const char* ajuda = opcoes[estado.item].ajuda;
         if (estado.item == Armazenamento && !lendo) {
@@ -190,13 +248,15 @@ namespace Diagnostico {
             else ajuda = "Espaço usado   Enter: atualizar";
         }
         dica(lendo ? "Lendo SD... Não remova o cartão" : ajuda);
+        if (parcial) lcd.endWrite();
     }
 
     void desenhar() {
+        UI_TELA(estado.testando(Teclado) ? "teste_teclado" : estado.testando(Tela) ? "teste_tela" : "diagnostico");
         if (estado.testando(Tela) && estado.cor) return tela();
         auto& lcd = M5Cardputer.Display;
-        lcd.drawFastHLine(0,20,lcd.width(),Tema::fundo);
-        lcd.drawFastHLine(8,20,224,Tema::secundario);
+        lcd.drawFastHLine(0,Layout::cabecalho,lcd.width(),Tema::fundo);
+        lcd.drawFastHLine(Layout::margem,Layout::cabecalho,Layout::util,Tema::secundario);
         cabecalho(estado.detalhe ? opcoes[estado.item].nome : "Diagnóstico");
         if (estado.testando(Teclado)) teclado();
         else if (estado.testando(Tela)) tela();

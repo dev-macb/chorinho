@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include "Bloqueio.h"
 #include "Cena.h"
 #include "ui/Tema.h"
@@ -16,19 +17,23 @@ namespace Bloqueio {
     void atualizar(uint32_t tempo) {
         if ((tempo + Passeio::periodo - ultimo) % Passeio::periodo < 40) return;
         ultimo = tempo;
+        UI_PARCIAL();
         cena.desenhar(tempo);
         auto& lcd = M5Cardputer.Display;
-        // Envia somente as linhas alteradas, ampliadas 2x sem interpolação.
-        static lgfx::rgb565_t faixa[2][240];
+        static lgfx::rgb565_t faixa[4 * Passeio::Cena::largura];
         lcd.startWrite();
         for (int y = 11; y < Passeio::Cena::altura; ++y) {
-            if (!memcmp(cena.mapa[y], anterior.mapa[y], sizeof cena.mapa[y])) continue;
-            for (int x = 0; x < Passeio::Cena::largura; ++x) {
+            const auto trecho = cena.alteracao(y, anterior);
+            const int largura = 2 * (trecho.fim - trecho.inicio);
+            if (!largura) continue;
+            for (int x = trecho.inicio; x < trecho.fim; ++x) {
                 const auto cor = cena.aceso(x,y) ? Tema::destaque : Tema::fundo;
-                faixa[0][2*x] = faixa[0][2*x+1] = lgfx::rgb565_t(cor);
+                const int i = 2 * (x - trecho.inicio);
+                faixa[i] = faixa[i+1] = lgfx::rgb565_t(cor);
             }
-            memcpy(faixa[1], faixa[0], sizeof faixa[0]);
-            lcd.pushImage(0, y*2, 240, 2, &faixa[0][0]);
+            // pushImage espera as duas linhas ampliadas contíguas.
+            memcpy(faixa + largura, faixa, largura * sizeof faixa[0]);
+            lcd.pushImage(2 * trecho.inicio, y*2, largura, 2, faixa);
         }
         lcd.endWrite();
         anterior = cena;

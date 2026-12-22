@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include "Visualizador.h"
 #include "services/Cartao.h"
 #include "ui/componentes/Lista.h"
@@ -56,15 +57,15 @@ namespace Visualizador {
                 !bmpCompativel(cabecalho) || fseek(f, 0, SEEK_SET)) return false;
         }
         imagem.setColorDepth(8);
-        if (!imagem.createSprite(224, 96)) return false;
+        if (!imagem.createSprite(Layout::util, Layout::Previa::altura)) return false;
         imagem.fillScreen(Tema::fundo);
         lgfx::DataWrapperT<FILE> dados(f);
         dados.need_transaction = false;
         constexpr auto centro = lgfx::datum_t::middle_center;
         switch (tipo()) {
-            case Formato::Jpeg: return imagem.drawJpg(&dados, 0, 0, 224, 96, 0, 0, 0, 0, centro);
-            case Formato::Png: return imagem.drawPng(&dados, 0, 0, 224, 96, 0, 0, 0, 0, centro);
-            case Formato::Bmp: return imagem.drawBmp(&dados, 0, 0, 224, 96, 0, 0, 0, 0, centro);
+            case Formato::Jpeg: return imagem.drawJpg(&dados, 0, 0, Layout::util, Layout::Previa::altura, 0, 0, 0, 0, centro);
+            case Formato::Png: return imagem.drawPng(&dados, 0, 0, Layout::util, Layout::Previa::altura, 0, 0, 0, 0, centro);
+            case Formato::Bmp: return imagem.drawBmp(&dados, 0, 0, Layout::util, Layout::Previa::altura, 0, 0, 0, 0, centro);
             default: return false;
         }
     }
@@ -100,13 +101,32 @@ namespace Visualizador {
         return true;
     }
 
+    static void desenharLinha(unsigned i) {
+        auto& lcd = M5Cardputer.Display;
+        const int y = Layout::Previa::topo + 1 + Layout::Previa::linha * i;
+        const bool atual = simulando() && destaque.linha == i;
+        if (atual) lcd.fillRoundRect(4, y - 1, Layout::largura - 8, Layout::Previa::linha, Layout::raio, Tema::destaque);
+        Menu::fonte(Layout::Fonte::normal, true);
+        lcd.setTextColor(atual ? Tema::fundo : Tema::texto);
+        lcd.drawString(pagina.texto[i], Layout::margem, y);
+    }
+
     bool atualizarSimulacao() {
         if (!destaque.avancar(millis())) return false;
         if (destaque.linha >= pagina.usadas) {
             if (!mover(true) || !carregar() || erro) pararSimulacao();
             else destaque.iniciar(millis());
+            return true;
         }
-        return true;
+        UI_PARCIAL();
+        auto& lcd = M5Cardputer.Display;
+        lcd.startWrite();
+        const unsigned anterior = destaque.linha - 1;
+        Menu::limparFaixa(Layout::Previa::topo + Layout::Previa::linha * anterior, Layout::Previa::linha);
+        desenharLinha(anterior);
+        desenharLinha(destaque.linha);
+        lcd.endWrite();
+        return false;
     }
 
     void desenhar() {
@@ -114,25 +134,17 @@ namespace Visualizador {
         auto& lcd = M5Cardputer.Display;
         cabecalho("");
         const bool texto = tipo() == Formato::Texto;
-        nomeLimitado(Cartao::dados().atual().nome, 8, 2, texto ? 175 : 224);
+        UI_TELA(script ? (simulando() ? "simulacao" : "previa_script") : texto ? "previa_texto" : "previa_imagem");
+        nomeLimitado(Cartao::dados().atual().nome, Layout::margem, 2, texto ? 175 : Layout::util);
         if (texto) {
             char pos[12];
             snprintf(pos, sizeof pos, "P. %u", indice + 1);
             escrever(pos, 209, 4, 46, Tema::secundario);
         }
-        if (erro) escrever(erro, 120, 60, 224, Tema::titulo, 1.25f);
+        if (erro) Menu::centralizar(erro, 60, Tema::titulo, Layout::Fonte::titulo);
         else if (texto) {
-            lcd.setFont(&fonts::efontJA_12);
-            lcd.setTextSize(1);
-            lcd.setTextColor(Tema::texto);
-            for (unsigned i = 0; i < linhas; ++i) {
-                const int y = 24 + 14 * i;
-                const bool atual = simulando() && destaque.linha == i;
-                if (atual) lcd.fillRoundRect(4, y - 1, 232, 14, 3, Tema::destaque);
-                lcd.setTextColor(atual ? Tema::fundo : Tema::texto);
-                lcd.drawString(pagina.texto[i], 8, y);
-            }
-        } else imagem.pushSprite(&lcd, 8, 23);
+            for (unsigned i = 0; i < linhas; ++i) desenharLinha(i);
+        } else imagem.pushSprite(&lcd, Layout::margem, Layout::Previa::topo);
         if (script) {
             if (simulando()) dica("Simulação local   Enter/Esc: parar");
             else if (erro) dica("Esc: voltar");

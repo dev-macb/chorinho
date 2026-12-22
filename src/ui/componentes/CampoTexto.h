@@ -48,16 +48,17 @@ namespace Menu {
 
         void desenhar(int y) const {
             auto& lcd = M5Cardputer.Display;
-            lcd.drawRoundRect(8, y, 224, 29, 3, Tema::destaque);
-            lcd.setFont(&fonts::efontJA_12);
-            lcd.setTextSize(1.5f);
+            lcd.drawRoundRect(Layout::margem, y, Layout::util, Layout::Campo::altura, Layout::raio, Tema::destaque);
+            fonte(Layout::Fonte::destaque, true);
             lcd.setTextColor(Tema::texto);
             char prefixo[N + 1];
             memcpy(prefixo, entrada.texto(), entrada.cursor());
             prefixo[entrada.cursor()] = 0;
             const int largura = lcd.textWidth(prefixo);
-            const int x = largura > 196 ? 211 - largura : 15;
-            lcd.setClipRect(14, y + 2, 212, 25);
+            constexpr int inicio = Layout::margem + Layout::espaco + 1;
+            constexpr int limite = Layout::largura - inicio - 14;
+            const int x = largura > limite - inicio ? limite - largura : inicio;
+            lcd.setClipRect(inicio - 1, y + 2, Layout::util - 2 * Layout::espaco, Layout::Campo::altura - 4);
             lcd.drawString(entrada.texto(), x, y + 5);
             lcd.fillRect(x + largura, y + 4, 2, 21, Tema::titulo);
             lcd.clearClipRect();

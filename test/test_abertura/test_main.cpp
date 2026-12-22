@@ -1,3 +1,4 @@
+#include "../../src/ui/bloqueio/Cena.h"
 #include <core/SequenciaAbertura.h>
 #include <unity.h>
 #include <core/Disfarce.h>
@@ -56,6 +57,22 @@ void teste_passeio_repete_mesmo_com_estouro_do_relogio() {
     TEST_ASSERT_TRUE(Passeio::pose(5100).farejo > 0.9f);
 }
 
+void teste_aviso_preserva_bloqueio() {
+    using Bloqueio::Evento;
+    Bloqueio::Controle controle;
+    controle.iniciar(100, true);
+    TEST_ASSERT_TRUE(controle.atualizar(150, false, false) == Evento::Animar);
+    TEST_ASSERT_TRUE(controle.atualizar(200, true, true, true) == Evento::Aviso);
+    TEST_ASSERT_TRUE(controle.atualizar(1200, false, true, true) == Evento::Aviso);
+    TEST_ASSERT_TRUE(controle.bloqueado());
+    TEST_ASSERT_EQUAL_UINT32(50, controle.instante());
+    TEST_ASSERT_TRUE(controle.atualizar(1210, false, false) == Evento::Animar);
+    TEST_ASSERT_EQUAL_UINT32(60, controle.instante());
+    TEST_ASSERT_TRUE(controle.atualizar(1220, true, true) == Evento::Sair);
+    TEST_ASSERT_TRUE(controle.atualizar(1230, false, true) == Evento::Aguardar);
+    TEST_ASSERT_TRUE(controle.atualizar(1240, false, false) == Evento::Menu);
+}
+
 void teste_bloqueio_inicial() {
     using Bloqueio::Evento;
     Bloqueio::Controle controle;
@@ -69,9 +86,28 @@ void teste_bloqueio_inicial() {
     TEST_ASSERT_TRUE(controle.atualizar(9020, true, false) == Evento::Entrar);
 }
 
+void teste_trechos_reconstroem_passeio() {
+    Passeio::Cena atual{}, exibida{};
+    for (uint32_t t = 0; t <= Passeio::periodo; t += 40) {
+        atual.desenhar(t);
+        for (int y = 11; y < Passeio::Cena::altura; ++y) {
+            const auto trecho = atual.alteracao(y, exibida);
+            TEST_ASSERT_TRUE(0 <= trecho.inicio && trecho.inicio <= trecho.fim);
+            TEST_ASSERT_TRUE(trecho.fim <= Passeio::Cena::largura);
+            for (int x = trecho.inicio; x < trecho.fim; ++x)
+                exibida.ponto(x, y, atual.aceso(x, y));
+            TEST_ASSERT_EQUAL_MEMORY(atual.mapa[y], exibida.mapa[y], sizeof atual.mapa[y]);
+            const auto igual = atual.alteracao(y, exibida);
+            TEST_ASSERT_EQUAL_INT(igual.inicio, igual.fim);
+        }
+    }
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_trechos_reconstroem_passeio);
     RUN_TEST(teste_bloqueio_inicial);
+    RUN_TEST(teste_aviso_preserva_bloqueio);
     RUN_TEST(teste_disfarce_bloqueia_teclas_ate_soltar);
     RUN_TEST(teste_passeio_repete_mesmo_com_estouro_do_relogio);
     RUN_TEST(teste_banner_inverte_uma_vez_por_130_ms);

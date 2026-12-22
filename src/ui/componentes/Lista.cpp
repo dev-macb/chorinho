@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include "Lista.h"
 #include "config/Preferencias.h"
 #include <core/Rolagem.h>
@@ -6,42 +7,38 @@ namespace Menu {
     // O rótulo pode vir de uma variável local ou de uma página do cartão SD.
     static struct {
         char nome[256];
-        int y, largura, excesso, anterior;
-        uint32_t inicio;
+        int y, largura;
+        Rolagem::Rotulo movimento;
         bool documento;
     } rotulo;
 
     void pararRolagemLista() {
-        rotulo.excesso = 0;
+        rotulo.movimento.parar();
     }
 
     void iniciarRolagemLista(const char* nome, int y, int largura, int excesso, bool documento) {
         snprintf(rotulo.nome, sizeof rotulo.nome, "%s", nome);
         rotulo.y = y;
         rotulo.largura = largura;
-        rotulo.excesso = excesso;
         rotulo.documento = documento;
-        rotulo.inicio = millis();
-        rotulo.anterior = -1;
+        rotulo.movimento.preparar(millis(), excesso);
         atualizarRolagemLista();
     }
 
     void atualizarRolagemLista() {
-        if (!rotulo.excesso) return;
-        const int x = Rolagem::deslocamento(millis() - rotulo.inicio, rotulo.excesso, Config::atual().passoMs);
-        if (x == rotulo.anterior) return;
-        rotulo.anterior = x;
+        auto& movimento = rotulo.movimento;
+        if (movimento.parado() || !movimento.mudou(millis(), Config::atual().passoMs)) return;
+        const int x = movimento.deslocamentoX();
+        UI_PARCIAL();
 
         auto& tela = M5Cardputer.Display;
         tela.startWrite();
-        tela.setClipRect(39, rotulo.y, rotulo.largura, 18);
-        tela.setFont(rotulo.documento ? &fonts::efontJA_12 : &fonts::efontJA_12_b);
-        tela.setTextSize(1.5f);
+        tela.setClipRect(Layout::Lista::texto, rotulo.y, rotulo.largura, Layout::Fonte::alturaDestaque);
+        fonte(Layout::Fonte::destaque, rotulo.documento);
         tela.setTextColor(Tema::destaque, Tema::fundo);
-        tela.drawString(rotulo.nome, 39 - x, rotulo.y);
+        tela.drawString(rotulo.nome, Layout::Lista::texto - x, rotulo.y);
         tela.clearClipRect();
-        tela.setFont(&fonts::efontJA_12_b);
-        tela.setTextSize(1);
+        fonte();
         tela.setTextColor(Tema::dica);
         tela.endWrite();
     }

@@ -1,3 +1,4 @@
+#include "ui/Desempenho.h"
 #include <config/Firmware.h>
 #include "Abertura.h"
 #include "Cachorro.h"
@@ -47,6 +48,8 @@ bool Abertura::atualizar(uint32_t tempoDecorrido) {
     }
 
     if (atual != anterior) {
+        UI_COMPLETA();
+        UI_TELA(atual == Etapa::Cachorro ? "abertura_animacao" : "abertura_banner");
         if (atual == Etapa::Banner) {
             desenharBanner(Tema::destaque, Tema::fundo);
         } else if (atual == Etapa::Invertido) {

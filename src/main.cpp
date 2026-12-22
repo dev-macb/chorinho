@@ -2,6 +2,7 @@
 #include <M5Cardputer.h>
 #include "ui/abertura/Abertura.h"
 #include "ui/menu/Menu.h"
+#include "ui/Desempenho.h"
 #include "services/TecladoUsb.h"
 #include "config/Preferencias.h"
 #include "services/Ajustes.h"
@@ -42,5 +43,8 @@ void loop() {
         Menu::atualizar();
     }
 
+#ifdef CHORINHO_MEDIR_UI
+    MetricasUI::atualizar();
+#endif
     delay(5);
 }
