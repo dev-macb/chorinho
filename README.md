@@ -13,7 +13,7 @@ Na versão `0.2.0-dev`, após o banner e a animação do cachorro, o aparelho ab
 | `1` a `5` | Abrir Apps, Módulos, Ferramentas, Arquivo ou Configurações diretamente no menu principal |
 | G0 | Mostrar o disfarce ou voltar à tela anterior |
 | Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
-| Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
+| Esc (tecla de crase) ou Backspace | Voltar um nível mantendo a seleção |
 
 O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. Quando o texto do item selecionado ultrapassa o espaço disponível, ele desliza com pausas no início e no fim. O ícone e o valor ficam fixos. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Data e Hora**. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
 
@@ -136,7 +136,7 @@ Em **Configurações → Tela e Notificação**, use cima e baixo para seleciona
 
 - **Brilho** varia de 5% a 100% em passos de 5 pontos percentuais, com prévia imediata. O padrão é 80%.
 - **Áudio** ajusta o volume de 0% a 100% em passos de 5 pontos percentuais. Cada mudança produz um bip curto, exceto em 0% (mudo). O padrão é 30%.
-- **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade desliga apenas a iluminação. A primeira tecla reacende a tela sem executar ações.
+- **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade desliga apenas a iluminação. O prazo não corre no disfarce, no modo teclado USB ou Bluetooth, com o microfone do gravador aberto, durante a reprodução de áudio nem na simulação de scripts. A primeira tecla reacende a tela sem executar ações.
 - **Iniciar na tela de bloqueio** começa em Não. Escolha Sim para abrir a tela de bloqueio após a animação. G0 continua disponível nos dois modos.
 
 Para verificar na placa, salve 40%, reinicie e confira o valor. Ajuste para 60%, cancele e confirme que o brilho voltou a 40%.
@@ -153,7 +153,7 @@ O LED e a barra ficam verdes quando há atividade USB do computador ou indícios
 
 ## Conectividade
 
-Em **Configurações → Conectividade**, use as setas verticais para escolher Wi-Fi ou Bluetooth e Enter para ligar ou desligar. Voltar e Esc retornam a Configurações. A tela indica o estado de cada rádio. Cada alteração é salva separadamente na NVS e aplicada no próximo boot. Ambos começam desligados.
+Em **Configurações → Conectividade**, use as setas verticais para escolher Wi-Fi ou Bluetooth e Enter para ligar ou desligar. Voltar e Esc retornam a Configurações. A tela indica o estado de cada rádio. A mudança vale na hora e é salva na NVS para ser reaplicada nos próximos boots. Ambos começam desligados.
 
 O Wi-Fi funciona em modo estação. Bluetooth ativa o controlador BLE do ESP32-S3. Ligar um rádio não inicia conexão, anúncio, busca ou pareamento. Se a gravação falhar, o firmware tenta desfazer a mudança e exibe um aviso.
 
@@ -163,7 +163,7 @@ Para testar na placa, ligue apenas o Wi-Fi, reinicie e confira os dois estados. 
 
 Em **Configurações → Armazenamento → Formatar cartão SD**, o firmware verifica a leitura do cartão e abre a confirmação com **Cancelar** selecionado. Esc ou Enter em Cancelar retorna a Armazenamento. Seta direita e Enter em **Formatar** apagam todos os dados e recriam o volume FAT/FAT32. Faça backup antes. Não remova o cartão nem desligue o aparelho durante a operação.
 
-Abra **Configurações → Armazenamento → Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
+Abra **Configurações → Armazenamento → Restaurar padrões** para limpar as preferências do Chorinho, inclusive os alarmes e a duração do Pomodoro, e reiniciar com brilho de 80%, volume de 30%, tempo de inatividade em Nunca, início no menu e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
 
 A confirmação começa em **Cancelar**. Use a seta direita e Enter para executar. Esc ou Backspace cancela mesmo com a ação selecionada. Se a limpeza falhar, o dispositivo exibe um erro e não reinicia.
 
@@ -200,6 +200,7 @@ No PowerShell, na raiz do projeto:
 ```powershell
 .\chorinho.cmd testar
 .\chorinho.cmd compilar
+.\chorinho.cmd medir
 .\chorinho.cmd portas
 ```
 
@@ -243,7 +244,7 @@ Após reiniciar, confira o banner e a animação. Se o bloqueio estiver ativo, p
 
 ## Organização do código
 
-Os arquivos de `include/config/` definem o perfil, o formato JSON e a identificação do firmware. Os serviços em `src/config/` cuidam da NVS e das transferências para o SD. Os componentes reutilizáveis de texto, lista, ícones e confirmação ficam em `src/ui/componentes/`.
+Os arquivos de `include/config/` definem o perfil, o formato JSON e a identificação do firmware. Em `src/config/` ficam a gravação do perfil na NVS e a transferência dele para o SD. O acesso ao hardware fica em `src/services/`, incluindo os alarmes e a duração do Pomodoro na NVS. Os componentes reutilizáveis de texto, lista, ícones e confirmação ficam em `src/ui/componentes/`.
 
 A lógica independente do Cardputer fica em `include/core/` e é usada nos testes nativos. Em `src/ui/`, cada tela agrupa sua implementação e seus recursos. O tema é compartilhado entre as telas.
 

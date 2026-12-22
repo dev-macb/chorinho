@@ -2,7 +2,9 @@
 
 **Alvo:** Cardputer v1.1, tela horizontal de 240 × 135 px.
 
-O diagnóstico de hardware está disponível em **Ferramentas → Diagnóstico**. As seções seguintes descrevem o escopo planejado. Consulte o [README](../README.md) para compilar e testar.
+O diagnóstico de hardware está disponível em **Ferramentas → Diagnóstico**. As seções seguintes reúnem o escopo planejado e as decisões de interface já aplicadas. Consulte o [README](../README.md) para o comportamento atual e para compilar e testar.
+
+**Situação na versão 0.2.0-dev.** Além do escopo original, o firmware já tem relógio, reprodutor de MP3 e WAV, gravador e teclado HID por USB e Bluetooth. Ainda não foram implementados os aplicativos, a busca e a conexão Wi-Fi, a busca BLE, a transmissão IR, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI.
 
 ## 1. Visão e objetivo
 
@@ -48,7 +50,7 @@ Disponibilizar um firmware compilável e testável no Cardputer, com inicializa�
 - Funcionalidades avançadas de segurança, interferência de rádio, interceptação de tráfego ou testes em alvos não autorizados.
 - Bootloader, RTOS e drivers próprios para recursos já atendidos pelas bibliotecas.
 - Atualização OTA, interface web, serviços remotos e suporte a vários modelos.
-- Editor de texto completo, gravação/reprodução geral de áudio e temas customizáveis.
+- Editor de texto completo e temas customizáveis.
 
 Não apresentar telas ou funcionalidades fictícias como operacionais.
 
@@ -121,69 +123,74 @@ Apps externos / Ferramentas nativas
 - Falhas de módulos opcionais não impedem o boot.
 - Evitar containers de injeção, microserviços, banco de dados e hierarquias extensas.
 
-### Estrutura sugerida
+### Estrutura
 
 ```text
 chorinho/
 ├── src/
 │   ├── main.cpp
-│   ├── core/
-│   ├── drivers/
-│   ├── modules/
+│   ├── config/
 │   ├── services/
-│   ├── apps/
-│   ├── tools/
 │   └── ui/
 │       ├── abertura/
+│       ├── bloqueio/
+│       ├── componentes/
 │       ├── menu/
+│       ├── Layout.h
 │       └── Tema.h
 ├── include/
-│   └── core/
+│   ├── config/
+│   ├── core/
+│   └── third_party/
 ├── test/
-├── data/apps/demo/manifest.json
-├── docs/testes-hardware.md
-├── .github/workflows/
+├── scripts/
+├── docs/
+├── chorinho.cmd
+├── requirements-dev.txt
 ├── .gitignore
 ├── platformio.ini
 └── README.md
 ```
 
-Criar diretórios apenas quando houver implementação real. Os dados de demonstração devem ser copiados para o SD; gravar a flash não transfere automaticamente arquivos para o cartão.
+Ainda não existem o manifesto de demonstração (`data/apps/demo/manifest.json`), o roteiro de testes na placa (`docs/testes-hardware.md`) e os workflows de CI (`.github/workflows/`). Criar diretórios apenas quando houver implementação real. Os dados de demonstração devem ser copiados para o SD; gravar a flash não transfere automaticamente arquivos para o cartão.
 
 ## 5. Interface
 
 ### Identidade visual
 
-Design original, minimalista e escuro. Alto contraste, ícones próprios de 24 × 24 px, texto curto e destaque inequívoco de seleção.
+Design original, minimalista e escuro. Alto contraste, ícones próprios (mapas de 16 × 16 nas categorias, ampliados para 64 px na seleção e 32 px nas vizinhas, e de 8 × 8 nas listas, ampliados para 16 px), texto curto e destaque inequívoco de seleção.
 
-| Elemento | Cor |
-|---|---|
-| Fundo | #0D1117 |
-| Superfície | #161B22 |
-| Texto | #E6EDF3 |
-| Texto secundário | #8B949E |
-| Seleção | #38BDF8 |
-| Sucesso | #22C55E |
-| Aviso | #F59E0B |
-| Erro | #EF4444 |
+As cores ficam em `src/ui/Tema.h` no formato RGB565. Os valores hexadecimais são aproximados.
+
+| Elemento | Constante | RGB565 | Cor |
+|---|---|---|---|
+| Fundo | `fundo` | 0x0882 | #0D1117 |
+| Texto | `texto` | 0xE77E | #E6EDF3 |
+| Texto secundário | `secundario` | 0x8CB3 | #8B949E |
+| Seleção | `destaque` | 0x3DFF | #38BDF8 |
+| Título e atenção | `titulo` | 0xFD20 | #FFA600 |
+| Dica do rodapé | `dica` | 0xFFFF | #FFFFFF |
+| Ativo e sucesso | `ativo` | 0x47EC | #42FF63 |
+| Erro e ação destrutiva | `perigo` | 0xF986 | #FF3031 |
 
 Evitar efeitos pesados e uso desnecessário de buffer de tela inteira. Verificar acentos do português e legibilidade no visor real.
 
 ### Layout 240 × 135
 
-| Região | Altura |
-|---|---:|
-| Cabeçalho: título e status | 16 px |
-| Conteúdo | 105 px |
-| Comandos contextuais | 14 px |
+| Região | Posição |
+|---|---|
+| Cabeçalho: título e status | Linhas 0 a 19 |
+| Separador | Linha 20 |
+| Conteúdo | A partir da linha 21 |
+| Comandos contextuais | Uma linha de texto na borda inferior |
 
-Listas com quatro a cinco linhas visíveis, rolagem vertical, texto truncado ou quebrado de forma legível. Não exibir valores fictícios de bateria. O rodapé pode ser ocultado quando não informa uma ação útil.
+As medidas ficam em `src/ui/Layout.h` e são detalhadas no [guia da interface](interface.md). Listas com quatro linhas visíveis, rolagem vertical, texto truncado ou quebrado de forma legível. Não exibir valores fictícios de bateria. O rodapé pode ser ocultado quando não informa uma ação útil.
 
 ### Menu principal
 
-Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones azuis pixelados e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
+Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones pixelados (azul na seleção, cinza nas vizinhas) e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
 
-Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela e Notificação, as setas verticais selecionam o ajuste e as horizontais alteram o brilho (5% a 100%), o volume (0% a 100%), o prazo de inatividade ou o início na tela de bloqueio (Não por padrão). O áudio tem prévia sonora, exceto em 0%. Enter salva os quatro valores na NVS e Esc cancela. G0 alterna o bloqueio. Rótulos longos deslizam somente quando selecionados, mantendo ícone e valor fixos. Configurações → Energia reúne Reiniciar e Consultar Bateria. A consulta mostra apenas a carga estimada, a tensão e o estado de carga. A primeira tecla restaura a iluminação sem executar ações. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com preferências independentes na NVS e ambos desligados por padrão. Configurações → Data e Hora permite ajustar o relógio. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
+Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela e Notificação, as setas verticais selecionam o ajuste e as horizontais alteram o brilho (5% a 100%), o volume (0% a 100%), o prazo de inatividade ou o início na tela de bloqueio (Não por padrão). O áudio tem prévia sonora, exceto em 0%. Enter salva os quatro valores na NVS e Esc cancela. G0 alterna o bloqueio. Rótulos longos deslizam somente quando selecionados, mantendo ícone e valor fixos. Configurações → Energia reúne Reiniciar e Consultar Bateria. A consulta mostra apenas a carga estimada, a tensão e o estado de carga. A primeira tecla restaura a iluminação sem executar ações. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com efeito imediato, preferências independentes na NVS e ambos desligados por padrão. Configurações → Data e Hora permite ajustar o relógio. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
 
 ### Hierarquia
 
@@ -283,7 +290,7 @@ Cabeçalho, grade de apps, lista rolável, painel de detalhes, diálogo de confi
 
 ### Limites funcionais
 
-Ponto de acesso Wi-Fi, conexão/GATT BLE, comunicação UDP/TCP/HTTP, PWM, I2C/SPI/UART completos, HID, gravação/reprodução ampla de áudio e editor de texto são evoluções posteriores. GPIO/expansão é diagnóstico e integração preparada no MVP; leitura/escrita efetiva requer pinagem e dispositivo confirmados. Não criar comandos que retornem sucesso fictício.
+Ponto de acesso Wi-Fi, GATT BLE além do teclado HID, comunicação UDP/TCP/HTTP, PWM, I2C/SPI/UART completos e editor de texto são evoluções posteriores. GPIO/expansão é diagnóstico e integração preparada no MVP; leitura/escrita efetiva requer pinagem e dispositivo confirmados. Não criar comandos que retornem sucesso fictício.
 
 ## 7. Extensibilidade: aplicativos
 
@@ -476,9 +483,9 @@ Sem autorização ou dispositivo disponível, limitar ao build/testes locais e f
 
 - Runtime interpretado (avaliar Lua ou alternativa leve).
 - API de permissões, limites de execução, pacotes e atualização de apps.
-- Wi-Fi AP, serviços GATT, comunicação de dados e periféricos próprios.
-- Editor de texto, gravação/reprodução de áudio.
-- GPIO, PWM, I2C, SPI, UART e USB HID validados.
+- Wi-Fi AP, outros serviços GATT, comunicação de dados e periféricos próprios.
+- Editor de texto.
+- GPIO, PWM, I2C, SPI e UART validados.
 - Receptor IR, NFC/RFID, Sub-GHz, LoRa e GPS mediante hardware adequado.
 - Temas, OTA, suporte a outras placas e distribuição de apps.
 - Otimizações de energia, RAM e flash orientadas por medições.
