@@ -29,6 +29,7 @@ namespace Energia {
     constexpr uint8_t pinoRGB = 21;
     static uint32_t inicioTeste;
     static bool teste = false;
+    static bool simulando;
     static CorLed corTeste = CorLed::Verde;
 
     bool testandoLed() { return teste; }
@@ -39,15 +40,21 @@ namespace Energia {
         static uint8_t anterior = 0;
         const uint32_t agora = millis();
         if (teste && agora - inicioTeste >= 3000) teste = false;
-        const bool azul = testandoAzul();
-        const bool verde = !azul && (teste || indicadorVerde());
-        const uint8_t cor = azul ? 2 : verde ? 1 : 0;
+        const bool azul = !simulando && testandoAzul();
+        const bool verde = !simulando && !azul && (teste || indicadorVerde());
+        const uint8_t cor = simulando ? 3 : azul ? 2 : verde ? 1 : 0;
         // O LED da v1.1 compartilha a alimentação da iluminação da tela.
         if (!M5Cardputer.Display.getBrightness()) return;
         if (!forcar && anterior == cor && (!cor || agora - envio < 250)) return;
-        neopixelWrite(pinoRGB, 0, verde ? 64 : 0, azul ? 64 : 0);
+        neopixelWrite(pinoRGB, simulando ? 64 : 0, verde ? 64 : 0, azul ? 64 : 0);
         envio = agora;
         anterior = cor;
+    }
+
+    void indicarSimulacao(bool ativa) {
+        if (simulando == ativa) return;
+        simulando = ativa;
+        atualizarLed(true);
     }
 
     void testarLed(CorLed cor) {

@@ -10,6 +10,7 @@ class Navegacao {
     size_t nivel = 0;
 
 public:
+    size_t nivelAtual() const { return nivel; }
     bool naRaiz() const { return nivel == 0; }
     size_t selecaoRaiz() const { return selecoes[0]; }
     size_t selecionado() const { return selecoes[nivel]; }

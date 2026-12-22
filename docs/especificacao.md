@@ -198,10 +198,10 @@ Menu principal
 │   ├── Infravermelho
 │   ├── GPIO / Expansão
 │   ├── USB
+│   │   └── BadUSB (prévia e simulação local de texto em /scripts)
 │   ├── Áudio
 │   └── Periféricos externos
 ├── Ferramentas
-│   ├── BadUSB
 │   ├── Terminal
 │   ├── Relógio (alarmes, cronômetro, temporizador e Pomodoro)
 │   ├── Bloco de notas

@@ -8,6 +8,7 @@
 #include <core/Relogio.h>
 #include <core/OrdemSD.h>
 #include <core/Leitor.h>
+#include <core/Simulacao.h>
 #include <core/ControleSD.h>
 #include <core/Espaco.h>
 #include <core/Sistema.h>
@@ -82,7 +83,7 @@ void teste_atalho_voltar_preserva_categoria() {
 
 void teste_listas_circulares() {
     Menu::Estado menu;
-    const size_t totais[] = {3, 8, 11, 3, 7};
+    const size_t totais[] = {3, 8, 10, 3, 7};
     for (size_t i = 0; i < Menu::quantidade; ++i) {
         menu.aplicar(Menu::Acao::Confirmar);
         TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
@@ -423,7 +424,9 @@ void teste_paginas_texto() {
     TEST_ASSERT_EQUAL_STRING("Ação", p.texto[0]);
     TEST_ASSERT_EQUAL_STRING("3", p.texto[2]);
     TEST_ASSERT_EQUAL_STRING("ã", p.texto[6] + colunas - 1);
+    TEST_ASSERT_EQUAL_UINT(7, p.usadas);
     TEST_ASSERT_TRUE(lerPagina(f, p.proxima, p));
+    TEST_ASSERT_EQUAL_UINT(1, p.usadas);
     TEST_ASSERT_TRUE(p.fim);
     TEST_ASSERT_EQUAL_STRING("çFim", p.texto[0]);
     TEST_ASSERT_TRUE(lerPagina(f, 0, p));
@@ -606,9 +609,23 @@ void teste_modulos_e_ferramentas() {
     menu.aplicar(Acao::Numero2);
     menu.aplicar(Acao::Cima);
     TEST_ASSERT_EQUAL_STRING("Periféricos externos", itens[menu.categoria()][menu.linha()]);
+    menu.aplicar(Acao::Cima);
+    menu.aplicar(Acao::Cima);
+    TEST_ASSERT_TRUE(menu.usbSelecionado());
+    menu.aplicar(Acao::Confirmar);
+    TEST_ASSERT_TRUE(menu.emUsb());
+    TEST_ASSERT_EQUAL_UINT(2, menu.total());
+    TEST_ASSERT_EQUAL_STRING("Voltar", itensUsb[menu.linha()]);
+    menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.badUsbSelecionado());
+    menu.aplicar(Acao::Voltar);
+    TEST_ASSERT_TRUE(menu.usbSelecionado());
+    menu.aplicar(Acao::Confirmar);
+    menu.aplicar(Acao::Confirmar);
+    TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Voltar);
     menu.aplicar(Acao::Numero3);
-    const char* ferramentas[] = {"Voltar", "BadUSB", "Terminal", "Relógio", "Bloco de notas",
+    const char* ferramentas[] = {"Voltar", "Terminal", "Relógio", "Bloco de notas",
         "Calculadora", "Conversores", "Geradores", "QR Code", "Utilitários de rede", "Diagnóstico"};
     for (auto nome : ferramentas) {
         TEST_ASSERT_EQUAL_STRING(nome, itens[menu.categoria()][menu.linha()]);
@@ -689,8 +706,25 @@ void teste_diagnostico_cores_som_e_led() {
     TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar) == AcaoTeste::Led);
 }
 
+void teste_simulacao_local() {
+    TEST_ASSERT_TRUE(Simulacao::aceita("demo.TXT"));
+    TEST_ASSERT_TRUE(Simulacao::aceita("demo.duck"));
+    TEST_ASSERT_TRUE(Simulacao::aceita("demo.Ducky"));
+    TEST_ASSERT_FALSE(Simulacao::aceita("demo.txt.png"));
+    TEST_ASSERT_FALSE(Simulacao::aceita("demo"));
+    Simulacao::Destaque d;
+    TEST_ASSERT_FALSE(d.avancar(1000));
+    d.iniciar(1000);
+    TEST_ASSERT_FALSE(d.avancar(1899));
+    TEST_ASSERT_TRUE(d.avancar(1900));
+    TEST_ASSERT_EQUAL_UINT(1, d.linha);
+    d.iniciar(2000);
+    TEST_ASSERT_EQUAL_UINT(0, d.linha);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_simulacao_local);
     RUN_TEST(teste_modulos_e_ferramentas);
     RUN_TEST(teste_diagnostico_navegacao_e_consulta);
     RUN_TEST(teste_diagnostico_teclado);

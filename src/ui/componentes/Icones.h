@@ -84,7 +84,7 @@ namespace Icones {
     constexpr Simbolo submenus[][Menu::maxItens] = {
         {Voltar, Instalados, Gerenciar},
         {Voltar, Wifi, Bluetooth, Infravermelho, Chip, Usb, Audio, Perifericos},
-        {Voltar, BadUsb, Terminal, Relogio, Notas, Calculadora, Conversores, Geradores,
+        {Voltar, Terminal, Relogio, Notas, Calculadora, Conversores, Geradores,
          QrCode, Rede, Diagnostico},
         {Voltar, Cartao, Interno},
         {Voltar, Tela, Audio, Energia, Conectividade, Sistema, Sobre}

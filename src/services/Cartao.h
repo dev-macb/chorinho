@@ -19,6 +19,7 @@ namespace Cartao {
     bool presente();
     void fechar();
     bool listar();
+    bool montarScripts();
     // Falhas recuperáveis mantêm o editor aberto com um aviso.
     bool gravarNome(const char* nome, bool novaPasta, const char*& aviso);
     bool colar(Transferencia& t);

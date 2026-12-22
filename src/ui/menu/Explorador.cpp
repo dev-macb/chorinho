@@ -25,6 +25,7 @@ namespace Explorador {
     static const char* avisoNome = nullptr;
     static Interno::Consulta interno;
     static Tela tela = Tela::Fechada;
+    static bool scripts;
     static bool formatacao = false;
     static bool afetaOrigem = false;
     static uint32_t consulta;
@@ -101,7 +102,18 @@ namespace Explorador {
         return imediato;
     }
 
+    bool simulando() { return Visualizador::simulando(); }
+    void pararSimulacao() { Visualizador::pararSimulacao(); }
+
+    void abrirScripts() {
+        scripts = true;
+        formatacao = false;
+        transferencia.limpar();
+        iniciarLeitura(Cartao::montarScripts, Tela::Lista, true);
+    }
+
     void abrirFormatacao() {
+        scripts = false;
         formatacao = true;
         confirmacao = {};
         transferencia.limpar();
@@ -109,6 +121,7 @@ namespace Explorador {
     }
 
     void abrir() {
+        scripts = false;
         formatacao = false;
         transferencia.limpar();
         iniciarLeitura(Cartao::montar, Tela::Resumo, true);
@@ -211,7 +224,7 @@ namespace Explorador {
             if (ultimoProgresso == Cartao::Transferencia::concluida &&
                 (tempo < 550 || millis() - fimTransferencia < 220)) return false;
         }
-        if (leitura.pronta.load() && (leitura.cancelar || leitura.executar != Cartao::montar ||
+        if (leitura.pronta.load() && (leitura.cancelar || (leitura.executar != Cartao::montar && leitura.executar != Cartao::montarScripts) ||
                                       tempo >= uint32_t(Config::atual().leituraMs))) {
             if (leitura.animando) Cachorro::finalizar();
             if (leitura.cancelar) {
@@ -248,6 +261,7 @@ namespace Explorador {
     }
 
     void abrirInterno() {
+        scripts = false;
         formatacao = false;
         interno = Interno::consultar();
         tela = Tela::Interno;
@@ -255,6 +269,7 @@ namespace Explorador {
 
     bool verificar() {
         if (tela == Tela::Lendo) return atualizarLeitura();
+        if (tela == Tela::Previa && Visualizador::atualizarSimulacao()) return true;
         if (tela == Tela::Interno || tela == Tela::ErroFormato) return false;
         if (exibeOrigem() || tela == Tela::ConfirmarExclusao) textoDeslizante();
         if (!aberto() || tela == Tela::Erro || millis() - consulta < 2000) return false;
@@ -286,7 +301,7 @@ namespace Explorador {
             transferencia.limpar();
             return true;
         }
-        if (tela == Tela::Lista && acao == Acao::Acoes) {
+        if (!scripts && tela == Tela::Lista && acao == Acao::Acoes) {
             acoes.abrir(sd.pasta.linha != 0);
             tela = Tela::Acoes;
             return true;
@@ -362,12 +377,18 @@ namespace Explorador {
                 tela = Tela::Fechada;
             } else if (!enter) return false;
             else if (formatacao) abrirFormatacao();
+            else if (scripts) abrirScripts();
             else if (tela == Tela::Erro) abrir();
             else return iniciarLeitura([] { return Cartao::presente() && Cartao::listar(); }, Tela::Lista);
         } else if (tela == Tela::Previa) {
-            if (voltar || enter) {
+            if (simulando()) {
+                if (!enter && !voltar) return false;
+                pararSimulacao();
+            } else if (scripts && enter) {
+                Visualizador::iniciarSimulacao();
+            } else if (voltar || enter) {
                 Visualizador::liberar();
-                tela = Tela::Arquivo;
+                tela = scripts ? Tela::Lista : Tela::Arquivo;
             } else {
                 const bool avancar = acao == Acao::Direita || acao == Acao::Baixo;
                 if (!avancar && acao != Acao::Esquerda && acao != Acao::Cima) return false;
@@ -384,7 +405,10 @@ namespace Explorador {
             else if (acao == Acao::Esquerda && paginaNome) --paginaNome;
             else return false;
         } else if (voltar || (enter && !sd.pasta.linha)) {
-            if (!sd.pasta.nivel) tela = Tela::Resumo;
+            if (scripts) {
+                Cartao::fechar();
+                tela = Tela::Fechada;
+            } else if (!sd.pasta.nivel) tela = Tela::Resumo;
             else return iniciarLeitura(Cartao::subir, Tela::Lista);
         } else if (acao == Acao::Cima || acao == Acao::Baixo) {
             const bool abaixo = acao == Acao::Baixo;
@@ -394,6 +418,13 @@ namespace Explorador {
                 return iniciarLeitura([] { return Cartao::mover(false); }, Tela::Lista);
             if (!Cartao::mover(abaixo)) falha();
         } else if (enter) {
+            if (scripts) {
+                return iniciarLeitura([] {
+                    if (!Cartao::metadados(arquivo)) return false;
+                    Visualizador::iniciar(arquivo.bytes, true);
+                    return Visualizador::carregar();
+                }, Tela::Previa);
+            }
             if (sd.atual().diretorio)
                 return iniciarLeitura([] { return Cartao::presente() && Cartao::entrar(); }, Tela::Lista);
             paginaNome = 0;
@@ -439,7 +470,8 @@ namespace Explorador {
     static void lista() {
         const auto& sd = Cartao::dados();
         auto& lcd = M5Cardputer.Display;
-        if (sd.pasta.nivel) {
+        if (scripts) cabecalho("Simulação local");
+        else if (sd.pasta.nivel) {
             cabecalho("SD /");
             nomeLimitado(strrchr(sd.pasta.caminho, '/') + 1, 44, 2, 188);
         } else cabecalho("Cartão SD");
@@ -453,9 +485,13 @@ namespace Explorador {
         // O total de entradas é desconhecido até a última página.
         if (sd.pasta.inicio()) lcd.fillTriangle(229, 30, 235, 30, 232, 25, Tema::destaque);
         if (sd.mais) lcd.fillTriangle(229, 110, 235, 110, 232, 115, Tema::destaque);
-        if (!sd.pasta.inicio() && sd.quantidade == 1) escrever("Pasta vazia", 120, 70, 224, Tema::texto);
+        if (!sd.pasta.inicio() && sd.quantidade == 1) escrever(scripts ? "Sem scripts em /scripts" : "Pasta vazia", 120, 70, 224, Tema::texto);
         if (transferencia.pendente()) {
             dica(transferencia.mover ? "Mover: A > Colar   X: cancelar" : "Copiar: A > Colar   X: cancelar");
+            return;
+        }
+        if (scripts) {
+            dica(sd.pasta.linha ? "Enter: prévia   Esc: voltar" : "Enter / Esc: voltar");
             return;
         }
         dica(!sd.pasta.linha ? "A: ações   Enter / Esc: voltar" :
@@ -609,8 +645,8 @@ namespace Explorador {
             escrever("Cartão formatado", 120, 58, 224, Tema::ativo, 1.5f);
             dica("Enter / Esc: voltar");
         } else if (tela == Tela::Erro || tela == Tela::ErroFormato) {
-            escrever(tela == Tela::ErroFormato ? "Falha ao formatar" : "Cartão indisponível", 120, 40, 224, Tema::perigo, 1.5f);
-            escrever("Verifique o cartão SD e a leitura", 120, 75, 224, Tema::secundario);
+            escrever(tela == Tela::ErroFormato ? "Falha ao formatar" : scripts ? "Scripts indisponíveis" : "Cartão indisponível", 120, 40, 224, Tema::perigo, 1.5f);
+            escrever(scripts ? "Verifique o SD e a pasta /scripts" : "Verifique o cartão SD e a leitura", 120, 75, 224, Tema::secundario);
             dica(tela == Tela::ErroFormato ? "Enter / Esc: voltar" : "Enter: tentar de novo   Esc: voltar");
         } else if (tela == Tela::Resumo) {
             resumo({sd.total, sd.usado});

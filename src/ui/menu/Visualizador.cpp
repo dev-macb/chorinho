@@ -2,6 +2,8 @@
 #include "services/Cartao.h"
 #include "ui/componentes/Lista.h"
 #include <core/Leitor.h>
+#include <core/Simulacao.h>
+#include "services/Energia.h"
 
 namespace Visualizador {
     using namespace Leitor;
@@ -12,11 +14,26 @@ namespace Visualizador {
     static uint64_t bytes;
     static const char* erro;
 
-    static Formato tipo() { return formato(Cartao::dados().atual().nome); }
-    bool suportado() { return tipo() != Formato::Desconhecido; }
-    void liberar() { imagem.deleteSprite(); }
+    static bool script;
+    static Simulacao::Destaque destaque;
 
-    void iniciar(uint64_t tamanho) {
+    static Formato tipo() { return script ? Formato::Texto : formato(Cartao::dados().atual().nome); }
+    bool suportado() { return tipo() != Formato::Desconhecido; }
+    bool simulando() { return destaque.ativo; }
+
+    void pararSimulacao() {
+        destaque.ativo = false;
+        Energia::indicarSimulacao(false);
+    }
+
+    void liberar() {
+        pararSimulacao();
+        script = false;
+        imagem.deleteSprite();
+    }
+
+    void iniciar(uint64_t tamanho, bool local) {
+        script = local;
         bytes = tamanho;
         indice = 0;
         inicio[0] = 0;
@@ -54,7 +71,10 @@ namespace Visualizador {
 
     bool carregar() {
         erro = nullptr;
-        if (!Cartao::presente()) return false;
+        if (!Cartao::presente()) {
+            erro = "Cartão indisponível";
+            return false;
+        }
         if (!bytes) erro = "Arquivo vazio";
         else if (tipo() != Formato::Texto && bytes > 2 * 1024 * 1024) erro = "Imagem acima de 2 MiB";
         if (erro) return true;
@@ -63,11 +83,30 @@ namespace Visualizador {
         else {
             if (tipo() == Formato::Texto) {
                 if (!lerPagina(f, inicio[indice], pagina)) erro = "Texto inválido ou ilegível";
+                else if (script && !pagina.usadas) erro = "Arquivo vazio";
             } else if (!decodificar(f)) erro = "Imagem não suportada";
             if (ferror(f)) erro = "Falha na leitura";
             fclose(f);
         }
         return !erro || Cartao::presente();
+    }
+
+    bool iniciarSimulacao() {
+        if (!script || erro) return false;
+        indice = 0;
+        if (!carregar() || erro) return false;
+        destaque.iniciar(millis());
+        Energia::indicarSimulacao(true);
+        return true;
+    }
+
+    bool atualizarSimulacao() {
+        if (!destaque.avancar(millis())) return false;
+        if (destaque.linha >= pagina.usadas) {
+            if (!mover(true) || !carregar() || erro) pararSimulacao();
+            else destaque.iniciar(millis());
+        }
+        return true;
     }
 
     void desenhar() {
@@ -86,9 +125,21 @@ namespace Visualizador {
             lcd.setFont(&fonts::efontJA_12);
             lcd.setTextSize(1);
             lcd.setTextColor(Tema::texto);
-            for (unsigned i = 0; i < linhas; ++i)
-                lcd.drawString(pagina.texto[i], 8, 24 + 14 * i);
+            for (unsigned i = 0; i < linhas; ++i) {
+                const int y = 24 + 14 * i;
+                const bool atual = simulando() && destaque.linha == i;
+                if (atual) lcd.fillRoundRect(4, y - 1, 232, 14, 3, Tema::destaque);
+                lcd.setTextColor(atual ? Tema::fundo : Tema::texto);
+                lcd.drawString(pagina.texto[i], 8, y);
+            }
         } else imagem.pushSprite(&lcd, 8, 23);
+        if (script) {
+            if (simulando()) dica("Simulação local   Enter/Esc: parar");
+            else if (erro) dica("Esc: voltar");
+            else if (!pagina.fim && indice + 1 == maxPaginas) dica("Limite da prévia   Esc: voltar");
+            else dica("< > pág.  Enter: iniciar  Esc: voltar");
+            return;
+        }
         if (!texto || !bytes || (erro && !indice)) dica("Enter / Esc: voltar");
         else if (erro || pagina.fim || indice + 1 == maxPaginas)
             dica(!erro && !pagina.fim ? "Limite da prévia   Esc: voltar" :

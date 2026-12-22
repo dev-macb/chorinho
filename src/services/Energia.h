@@ -10,6 +10,7 @@ namespace Energia {
     Bateria lerBateria();
     void atualizarCarga();
     enum class CorLed { Verde, Azul };
+    void indicarSimulacao(bool ativa);
     void testarLed(CorLed cor = CorLed::Verde);
     bool testandoLed();
     bool testandoAzul();

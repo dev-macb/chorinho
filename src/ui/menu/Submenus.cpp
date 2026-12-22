@@ -9,6 +9,13 @@
 namespace Menu {
     void desenharSubmenu(const Estado& estado, const Sistema& sistema, bool emConectividade, size_t linhaRadio) {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
+        if (estado.emUsb()) {
+            cabecalho("USB");
+            for (size_t i = 0; i < estado.total(); ++i)
+                linhaLista(i, estado.linha() == i, i ? Icones::BadUsb : Icones::Voltar, itensUsb[i]);
+            dica(estado.badUsbSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
+            return;
+        }
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
         constexpr Icones::Simbolo iconesRede[] = {Icones::Voltar, Icones::Wifi, Icones::Bluetooth};
         constexpr const char* opcoes[][Sistema::itensArmazenamento] = {
@@ -70,6 +77,7 @@ namespace Menu {
         else if (emSistema && atual == Sistema::linhaArmazenamento) dica("Enter: abrir armazenamento");
         else if (emSistema && atual == Sistema::linhaDataHora) dica("Enter: ajustar data e hora");
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
+        else if (estado.usbSelecionado()) dica("Enter: abrir USB");
         else if (estado.relogioSelecionado()) dica("Enter: abrir relógio");
         else if (estado.diagnosticoSelecionado()) dica("Enter: testar componentes");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");

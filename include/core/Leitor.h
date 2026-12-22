@@ -45,6 +45,7 @@ namespace Leitor {
     constexpr unsigned linhas = 7, colunas = 37, maxPaginas = 256;
     struct Pagina {
         char texto[linhas][colunas * 4 + 1];
+        unsigned usadas;
         long proxima;
         bool fim;
     };
@@ -91,6 +92,7 @@ namespace Leitor {
                 }
                 coluna += largura;
             }
+            if (coluna || !feof(f)) ++pagina.usadas;
             if (feof(f)) break;
         }
         pagina.proxima = ftell(f);

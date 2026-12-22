@@ -1,6 +1,7 @@
 #include "Cartao.h"
 #include "TransferenciaSD.h"
 #include <core/AcoesSD.h>
+#include <core/Simulacao.h>
 #include <SPI.h>
 #include <SD.h>
 #include <vfs_api.h>
@@ -11,6 +12,7 @@
 #include <unistd.h>
 
 namespace Cartao {
+    static bool somenteScripts;
     // A unidade FAT é atribuída pelo driver ao montar, nunca presumida como 0.
     class UnidadeSD : public fs::SDFS {
     public:
@@ -39,6 +41,7 @@ namespace Cartao {
     }
 
     bool montar() {
+        somenteScripts = false;
         fechar();
         sd.pasta = Pasta{};
         constexpr int cs = 12;
@@ -76,6 +79,7 @@ namespace Cartao {
             const char* nome = item->d_name;
             if (!strcmp(nome, ".") || !strcmp(nome, "..")) continue;
             if (item->d_type != DT_REG && item->d_type != DT_DIR) continue;
+            if (somenteScripts && (item->d_type != DT_REG || !Simulacao::aceita(nome))) continue;
             Entrada entrada{};
             if (strlen(nome) >= sizeof entrada.nome) { ok = false; break; }
             strcpy(entrada.nome, nome);
@@ -90,6 +94,12 @@ namespace Cartao {
         sd.quantidade = voltar + antes.quantidade + depois.quantidade;
         sd.mais = sd.pasta.inicio() + sd.quantidade < total + 1;
         return ok && antes.quantidade == anteriores && sd.pasta.indice() < sd.quantidade && presente();
+    }
+
+    bool montarScripts() {
+        if (!montar()) return false;
+        somenteScripts = true;
+        return sd.pasta.entrar("scripts") && listar();
     }
 
     bool listar() {

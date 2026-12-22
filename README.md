@@ -31,7 +31,11 @@ Nos menus, pressione G0 para mostrar o cachorro caminhando e farejando em um cic
 
 **Módulos** (tecla 2) reúne Wi-Fi, Bluetooth, infravermelho, GPIO / Expansão, USB, áudio e periféricos externos.
 
-**Ferramentas** (tecla 3) reúne BadUSB, Terminal, Relógio, Bloco de notas, Calculadora, Conversores, Geradores, QR Code, Utilitários de rede e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico. Relógio e Diagnóstico estão disponíveis. As demais ferramentas aparecem como “Em desenvolvimento”.
+**Ferramentas** (tecla 3) reúne Terminal, Relógio, Bloco de notas, Calculadora, Conversores, Geradores, QR Code, Utilitários de rede e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico. Relógio e Diagnóstico estão disponíveis. As demais ferramentas aparecem como “Em desenvolvimento”.
+
+**Módulos → USB → BadUSB** faz uma simulação visual local. Crie a pasta `/scripts` na raiz do SD e coloque nela arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página.
+
+Enter inicia o destaque desde o começo, uma linha de tela a cada 900 ms, até o limite de 256 páginas. O LED fica vermelho durante a simulação. Enter ou Esc interrompe e mantém a página atual. Na prévia, Esc volta à lista. O firmware não interpreta comandos nem envia teclas por USB.
 
 ## Ferramentas → Relógio
 

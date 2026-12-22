@@ -119,6 +119,10 @@ namespace {
             return true;
         }
         if (Explorador::aberto()) return Explorador::tratar(acao);
+        if (acao == Acao::Confirmar && estado.badUsbSelecionado()) {
+            Explorador::abrirScripts();
+            return true;
+        }
         if (acao == Acao::Confirmar && estado.internoSelecionado()) {
             Explorador::abrirInterno();
             return true;
@@ -303,6 +307,7 @@ void Menu::atualizar() {
                                            M5Cardputer.Keyboard.isPressed() != 0, aviso != Tempo::Nenhum);
     switch (evento) {
         case Evento::Entrar:
+            Explorador::pararSimulacao();
             avisoVisivel = Tempo::Nenhum;
             Energia::permitirEntrada(true);
             prepararTela(true);
@@ -324,6 +329,7 @@ void Menu::atualizar() {
         Energia::permitirEntrada(true);
         const auto acao = lerTeclado();
         if (avisoVisivel != aviso) {
+            Explorador::pararSimulacao();
             avisoVisivel = aviso;
             inicioAviso = millis();
             prepararTela(false);
@@ -352,7 +358,7 @@ void Menu::atualizar() {
         }
         return;
     }
-    if (!Energia::permitirEntrada()) return;
+    if (!Energia::permitirEntrada(Explorador::simulando())) return;
     if (emEnergia && testeAnterior != Energia::testandoLed()) desenharConteudo();
     FerramentaRelogio::atualizar();
     if (Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
