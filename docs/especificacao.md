@@ -179,7 +179,7 @@ Listas com quatro a cinco linhas visíveis, rolagem vertical, texto truncado ou 
 
 Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones azuis pixelados e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
 
-Na versão 0.2.0-dev, cada submenu contém somente **Voltar**. A hierarquia a seguir descreve as próximas etapas.
+Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Na versão 0.2.0-dev, as demais opções podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
 
 ### Hierarquia
 

@@ -9,10 +9,11 @@ Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu h
 | Tecla | Ação |
 |---|---|
 | `,` e `/` (setas esquerda e direita) | Percorrer Apps, Módulos, Ferramentas, Arquivo e Configurações, com retorno circular |
+| `;` e `.` (cima e baixo) | Percorrer as opções do submenu |
 | Enter | Abrir a categoria ou confirmar **Voltar** |
 | Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
 
-Cada submenu contém apenas a opção **Voltar**. O cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As outras opções mostram “Em desenvolvimento” e ainda não executam ações. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
 
 ## Uso diário
 
@@ -24,7 +25,7 @@ No PowerShell, na raiz do projeto:
 .\chorinho.cmd portas
 ```
 
-- **testar** executa quatro testes simulados do backup, três da sequência de abertura e três de navegação.
+- **testar** executa quatro testes simulados do backup, três da sequência de abertura e sete de navegação.
 - **compilar** gera `.pio/build/cardputer/firmware.bin`. Esse arquivo contém somente a aplicação.
 - **portas** lista os dispositivos seriais.
 

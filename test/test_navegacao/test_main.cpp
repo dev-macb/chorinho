@@ -69,8 +69,26 @@ void teste_atalho_voltar_preserva_categoria() {
     TEST_ASSERT_EQUAL_STRING("Módulos", Menu::nomes[menu.categoria()]);
 }
 
+void teste_listas_circulares() {
+    Menu::Estado menu;
+    const size_t totais[] = {3, 7, 7, 3, 7};
+    for (size_t i = 0; i < Menu::quantidade; ++i) {
+        menu.aplicar(Menu::Acao::Confirmar);
+        TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
+        TEST_ASSERT_EQUAL_STRING("Voltar", Menu::itens[i][menu.linha()]);
+        menu.aplicar(Menu::Acao::Cima);
+        TEST_ASSERT_EQUAL_UINT(totais[i] - 1, menu.linha());
+        TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Confirmar));
+        menu.aplicar(Menu::Acao::Baixo);
+        TEST_ASSERT_EQUAL_UINT(0, menu.linha());
+        menu.aplicar(Menu::Acao::Voltar);
+        menu.aplicar(Menu::Acao::Direita);
+    }
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_listas_circulares);
     RUN_TEST(teste_carrossel_circular);
     RUN_TEST(teste_enter_abre_e_volta_em_cada_categoria);
     RUN_TEST(teste_atalho_voltar_preserva_categoria);

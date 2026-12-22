@@ -21,6 +21,8 @@ namespace {
         if (teclas.enter) return Acao::Confirmar;
         if (teclado.isKeyPressed(',')) return Acao::Esquerda;
         if (teclado.isKeyPressed('/')) return Acao::Direita;
+        if (teclado.isKeyPressed(';')) return Acao::Cima;
+        if (teclado.isKeyPressed('.')) return Acao::Baixo;
         return Acao::Nenhuma;
     }
 
@@ -50,7 +52,7 @@ namespace {
             }
         }
         if (selecionada) {
-            escrever(nomes[indice], centro, 92, 100, Tema::texto, 1.25f);
+            escrever(nomes[indice], centro, 92, 100, Tema::titulo, 1.25f);
         } else {
             escrever(nomes[indice], centro, 94, 64, Tema::secundario);
         }
@@ -80,12 +82,36 @@ namespace {
 
     void desenharSubmenu() {
         auto& tela = M5Cardputer.Display;
-        escrever(nomes[estado.categoria()], 120, 36, 220, Tema::texto);
-        tela.drawRoundRect(12, 60, 216, 29, 4, Tema::destaque);
-        tela.drawFastHLine(24, 74, 12, Tema::destaque);
-        tela.drawLine(24, 74, 29, 69, Tema::destaque);
-        tela.drawLine(24, 74, 29, 79, Tema::destaque);
-        escrever("Voltar", 120, 68, 160, Tema::destaque);
+        tela.fillRect(0, 0, tela.width(), 20, Tema::fundo);
+        tela.setFont(&fonts::efontJA_12_b);
+        tela.setTextSize(1.25f);
+        tela.setTextColor(Tema::titulo);
+        tela.drawString(nomes[estado.categoria()], 8, 2);
+        constexpr size_t visiveis = 4;
+        const size_t atual = estado.linha();
+        const size_t total = estado.total();
+        const size_t inicio = atual < visiveis ? 0 : atual - visiveis + 1;
+        tela.setTextSize(1.5f);
+        for (size_t i = inicio; i < total && i < inicio + visiveis; ++i) {
+            const int y = 23 + 24 * (i - inicio);
+            if (i == atual) tela.drawRoundRect(8, y, 218, 22, 3, Tema::destaque);
+            const auto corIcone = i == atual ? Tema::titulo : Tema::secundario;
+            const auto& icone = Icones::simbolos[Icones::submenus[estado.categoria()][i]];
+            for (int linha = 0; linha < 8; ++linha) {
+                for (int x = 0; x < 8; ++x) {
+                    if (icone[linha] & (0x80 >> x)) {
+                        tela.fillRect(15 + 2 * x, y + 3 + 2 * linha, 2, 2, corIcone);
+                    }
+                }
+            }
+            tela.setTextColor(i == atual ? Tema::destaque : Tema::secundario);
+            tela.drawString(itens[estado.categoria()][i], 39, y + 2);
+        }
+        if (total > visiveis) {
+            tela.drawFastVLine(231, 23, 94, Tema::secundario);
+            tela.fillRect(230, 23 + inicio * 94 / total, 3, visiveis * 94 / total, Tema::destaque);
+        }
+        if (atual != 0) escrever("Em desenvolvimento", 120, 120, 220, Tema::secundario);
     }
 
     void desenharConteudo() {
@@ -137,11 +163,20 @@ void Menu::iniciar() {
 
 void Menu::atualizar() {
     const Acao acao = lerTeclado();
-    if (acao != anterior && estado.aplicar(acao)) desenharConteudo();
+    const bool estavaNoSubmenu = estado.noSubmenu();
+    if (acao != anterior && estado.aplicar(acao)) {
+        if (estavaNoSubmenu && !estado.noSubmenu()) {
+            auto& tela = M5Cardputer.Display;
+            tela.fillRect(0, 0, tela.width(), 20, Tema::fundo);
+            atualizarStatus();
+            ultimaConsulta = millis();
+        }
+        desenharConteudo();
+    }
     anterior = acao;
 
     const uint32_t agora = millis();
-    if (agora - ultimaConsulta >= 5000) {
+    if (!estado.noSubmenu() && agora - ultimaConsulta >= 5000) {
         ultimaConsulta = agora;
         atualizarStatus();
     }

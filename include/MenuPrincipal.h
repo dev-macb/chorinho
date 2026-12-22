@@ -3,11 +3,20 @@
 #include "Navegacao.h"
 
 namespace Menu {
-    enum class Acao { Nenhuma, Esquerda, Direita, Confirmar, Voltar };
+    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar };
     constexpr const char* nomes[] = {
         "Apps", "Módulos", "Ferramentas", "Arquivo", "Configurações"
     };
     constexpr size_t quantidade = sizeof(nomes) / sizeof(nomes[0]);
+
+    constexpr const char* itens[][7] = {
+        {"Voltar", "Instalados", "Gerenciar"},
+        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "GPIO / Expansão", "USB", "Áudio"},
+        {"Voltar", "Redes Wi-Fi", "Dispositivos BLE", "Controle IR", "Terminal", "Teste de áudio", "Diagnóstico"},
+        {"Voltar", "Cartão SD", "Interno"},
+        {"Voltar", "Tela", "Áudio", "Energia", "Conectividade", "Sistema", "Sobre"}
+    };
+    static_assert(sizeof(itens) / sizeof(itens[0]) == quantidade, "Falta submenu");
 
     class Estado {
         Navegacao<2> navegacao;
@@ -18,13 +27,27 @@ namespace Menu {
         size_t anterior() const { return (categoria() + quantidade - 1) % quantidade; }
         size_t proxima() const { return (categoria() + 1) % quantidade; }
 
+        size_t linha() const { return navegacao.selecionado(); }
+        size_t total() const {
+            const auto& lista = itens[categoria()];
+            size_t n = 0;
+            while (n < sizeof(lista) / sizeof(lista[0]) && lista[n]) ++n;
+            return n;
+        }
+
         bool aplicar(Acao acao) {
             if (acao == Acao::Voltar) return navegacao.voltar();
             if (acao == Acao::Confirmar) {
-                // A única opção dos submenus é Voltar.
-                return noSubmenu() ? navegacao.voltar() : navegacao.entrar();
+                if (!noSubmenu()) return navegacao.entrar();
+                return linha() == 0 && navegacao.voltar();
             }
-            if (noSubmenu() || acao == Acao::Nenhuma) return false;
+            if (noSubmenu()) {
+                if (acao != Acao::Cima && acao != Acao::Baixo) return false;
+                const size_t n = total();
+                navegacao.selecionar((linha() + (acao == Acao::Cima ? n - 1 : 1)) % n);
+                return true;
+            }
+            if (acao != Acao::Esquerda && acao != Acao::Direita) return false;
             navegacao.selecionar(acao == Acao::Esquerda ? anterior() : proxima());
             return true;
         }

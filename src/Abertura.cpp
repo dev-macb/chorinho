@@ -17,13 +17,14 @@ namespace {
         const int yVersao = tela.height() - espaco - margemInferior;
 
         // As maiúsculas da Font0 ocupam 7 das 8 linhas da fonte.
-        const int alturaTitulo = yVersao - 2 * espaco;
+        const int alturaTitulo = yVersao - espaco;
         tela.fillRect(0, 0, tela.width(), espaco, fundo);
         tela.setTextSize(5, (alturaTitulo + 0.5f) / 7);
         tela.drawString("CHORINHO", 0, espaco);
 
         tela.setTextSize(1);
         tela.fillRect(0, yVersao, tela.width(), tela.height() - yVersao, fundo);
+        tela.setTextColor(Tema::titulo, fundo);
         tela.drawString(Tema::versao, xVersao, yVersao);
         tela.endWrite();
     }
