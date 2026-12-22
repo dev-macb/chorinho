@@ -1,6 +1,7 @@
+#include <config/Firmware.h>
 #include "Submenus.h"
-#include "Texto.h"
-#include "Lista.h"
+#include "ui/componentes/Confirmacao.h"
+#include "ui/componentes/Lista.h"
 #include "services/Ajustes.h"
 #include "services/Energia.h"
 #include <cstdio>
@@ -10,32 +11,46 @@ namespace Menu {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
         constexpr Icones::Simbolo iconesRede[] = {Icones::Voltar, Icones::Wifi, Icones::Bluetooth};
-        constexpr const char* opcoes[] = {"Voltar", "Reiniciar", "Restaurar padrões"};
-        constexpr Icones::Simbolo simbolos[] = {Icones::Voltar, Icones::Energia, Icones::Sistema};
+        constexpr const char* opcoes[] = {"Voltar", "Reiniciar", "Restaurar padrões", "Salvar no SD", "Ler do SD"};
+        constexpr Icones::Simbolo simbolos[] = {Icones::Voltar, Icones::Energia, Icones::Sistema,
+                                               Icones::Salvar, Icones::Carregar};
+        static_assert(sizeof opcoes / sizeof *opcoes == Sistema::quantidade, "Opções de sistema");
+        static_assert(sizeof simbolos / sizeof *simbolos == Sistema::quantidade, "Ícones de sistema");
         auto& tela = M5Cardputer.Display;
         cabecalho(emConectividade ? "Conectividade" : emSistema ? "Sistema" : nomes[estado.categoria()]);
-        if (sistema.fase() == Sistema::Fase::Erro) {
-            escrever("Falha ao restaurar", 120, 45, 224, Tema::titulo, 1.5f);
+        if (sistema.fase() == Sistema::Fase::Ocupado) {
+            escrever(sistema.linha() == 3 ? "Salvando no SD..." : "Lendo do SD...", 120, 56, 224, Tema::texto, 1.5f);
+            dica("Não remova o cartão");
+            return;
+        }
+        if (sistema.fase() == Sistema::Fase::Erro || sistema.fase() == Sistema::Fase::Sucesso) {
+            escrever(sistema.mensagem(), 120, 56, 224,
+                     sistema.fase() == Sistema::Fase::Erro ? Tema::perigo : Tema::ativo, 1.5f);
             dica("Enter / Esc: voltar");
             return;
         }
         if (sistema.fase() == Sistema::Fase::Confirmacao) {
-            const bool restaurar = sistema.linha() == 2;
-            escrever(restaurar ? "Restaurar padrões?" : "Reiniciar agora?",
-                     120, 28, 224, Tema::texto, 1.5f);
-            escrever(restaurar ? "Apaga os ajustes e reinicia." : "Mantém os ajustes salvos.",
-                     120, 52, 224, Tema::texto);
             const bool sim = sistema.confirma();
-            tela.drawRoundRect(sim ? 124 : 8, 75, 108, 27, 4, sim && restaurar ? Tema::perigo : Tema::destaque);
-            escrever("Cancelar", 62, 81, 100, sim ? Tema::secundario : Tema::destaque, 1.25f);
-            escrever(restaurar ? "Restaurar" : "Reiniciar", 178, 81, 100,
-                     restaurar ? Tema::perigo : sim ? Tema::titulo : Tema::secundario, 1.25f);
-            dica("< > escolher  Enter: OK  Esc: voltar");
+            switch (static_cast<Sistema::Pedido>(sistema.linha())) {
+                case Sistema::Pedido::Reiniciar:
+                    confirmar("Reiniciar agora?", "Mantém os ajustes salvos.", "Reiniciar", sim);
+                    break;
+                case Sistema::Pedido::Restaurar:
+                    confirmar("Restaurar padrões?", "Apaga os ajustes e reinicia.", "Restaurar", sim, true);
+                    break;
+                case Sistema::Pedido::Exportar:
+                    confirmar("Salvar no SD?", "Substitui /chorinho.json no cartão.", "Salvar", sim);
+                    break;
+                case Sistema::Pedido::Importar:
+                    confirmar("Ler do SD?", "Substitui os ajustes e reinicia.", "Importar", sim);
+                    break;
+                default: break;
+            }
             return;
         }
         constexpr size_t visiveis = 4;
         const size_t atual = emConectividade ? linhaRadio : emSistema ? sistema.linha() : estado.linha();
-        const size_t total = (emConectividade || emSistema) ? 3 : estado.total();
+        const size_t total = emConectividade ? 3 : emSistema ? Sistema::quantidade : estado.total();
         const size_t inicio = atual < visiveis ? 0 : atual - visiveis + 1;
         for (size_t i = inicio; i < total && i < inicio + visiveis; ++i) {
             const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[i] : Icones::submenus[estado.categoria()][i];
@@ -66,6 +81,8 @@ namespace Menu {
     void desenharBateria() {
         auto& tela = M5Cardputer.Display;
         const auto bateria = Energia::lerBateria();
+        tela.fillRect(92, 0, 148, 20, Tema::fundo);
+        if (Energia::indicadorVerde()) escrever(Energia::estadoCarga(), 166, 4, 140, Tema::ativo);
         tela.fillRect(0, 22, tela.width(), 29, Tema::fundo);
         if (!bateria.valida()) {
             escrever("Bateria indisponível", 120, 29, 224, Tema::texto, 1.25f);
@@ -86,6 +103,8 @@ namespace Menu {
         escrever(Energia::tempo.valor().nome, 120, 72, 110, Tema::destaque, 1.5f);
         escrever(">", 186, 72, 16, Tema::titulo, 1.5f);
         if (erroAoSalvar) escrever("Falha ao salvar", 120, 99, 224, Tema::titulo);
+        else if (Energia::testandoLed()) escrever("Teste do LED verde", 120, 101, 224, Tema::ativo);
+        else escrever("L: testar LED", 120, 101, 224, Tema::secundario);
         dica("Enter: salvar   Esc: cancelar");
     }
 
@@ -100,7 +119,7 @@ namespace Menu {
             tela.drawString(valor, 232 - tela.textWidth(valor), y);
         };
         char valor[40];
-        snprintf(valor, sizeof(valor), "Chorinho %s", Tema::versao);
+        snprintf(valor, sizeof(valor), "Chorinho %s", Firmware::versao);
         linha(26, "Firmware", valor);
         snprintf(valor, sizeof(valor), "%s  %u MHz", ESP.getChipModel(), unsigned(ESP.getCpuFreqMHz()));
         linha(45, "CPU", valor);

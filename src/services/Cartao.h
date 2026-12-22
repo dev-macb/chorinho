@@ -1,11 +1,9 @@
 #pragma once
-#include <core/Pasta.h>
+#include <core/OrdemSD.h>
+#include <cstdio>
+#include <ctime>
 
 namespace Cartao {
-    struct Entrada {
-        char nome[256];
-        bool diretorio;
-    };
     struct Dados {
         uint64_t total, usado;
         Pasta pasta;
@@ -16,11 +14,17 @@ namespace Cartao {
     };
     const Dados& dados();
     bool montar();
+    bool formatar();
     bool presente();
     void fechar();
     bool listar();
     bool mover(bool abaixo);
-    bool tamanho(uint64_t& bytes);
+    FILE* abrirLeitura();
+    struct Metadados {
+        uint64_t bytes;
+        time_t alterado;
+    };
+    bool metadados(Metadados& arquivo);
     bool entrar();
     bool subir();
 }

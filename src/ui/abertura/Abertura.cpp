@@ -1,3 +1,4 @@
+#include <config/Firmware.h>
 #include "Abertura.h"
 #include "Cachorro.h"
 #include "ui/Tema.h"
@@ -11,11 +12,11 @@ namespace {
         auto& tela = M5Cardputer.Display;
         tela.setFont(&fonts::Font0);
         tela.setTextSize(1);
-        const int xVersao = (tela.width() - tela.textWidth(Tema::versao)) / 2;
+        const int xVersao = (tela.width() - tela.textWidth(Firmware::versao)) / 2;
         const int yVersao = tela.height() - tela.fontHeight() - margemInferior;
         tela.fillRect(0, yVersao, tela.width(), tela.height() - yVersao, fundo);
         tela.setTextColor(Tema::titulo, fundo);
-        tela.drawString(Tema::versao, xVersao, yVersao);
+        tela.drawString(Firmware::versao, xVersao, yVersao);
     }
 
     void desenharBanner(uint16_t texto, uint16_t fundo) {

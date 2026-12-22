@@ -3,7 +3,7 @@
 #include "Navegacao.h"
 
 namespace Menu {
-    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar };
+    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar, Formatar, TestarLed, Numero1, Numero2, Numero3, Numero4, Numero5 };
     constexpr const char* nomes[] = {
         "Apps", "Módulos", "Ferramentas", "Arquivo", "Configurações"
     };
@@ -62,6 +62,11 @@ namespace Menu {
         }
 
         bool aplicar(Acao acao) {
+            if (acao >= Acao::Numero1 && acao <= Acao::Numero5) {
+                if (noSubmenu()) return false;
+                navegacao.selecionar(int(acao) - int(Acao::Numero1));
+                return navegacao.entrar();
+            }
             if (sobre) {
                 if (acao != Acao::Voltar && acao != Acao::Confirmar) return false;
                 sobre = false;

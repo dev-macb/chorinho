@@ -1,7 +1,8 @@
+#include <config/Firmware.h>
 #include <M5Cardputer.h>
 #include "ui/abertura/Abertura.h"
 #include "ui/menu/Menu.h"
-#include "ui/Tema.h"
+#include "config/Preferencias.h"
 #include "services/Ajustes.h"
 #include "services/Conectividade.h"
 
@@ -18,9 +19,10 @@ void setup() {
     tela.setRotation(rotacaoHorizontal);
 
     Serial.begin(115200);
+    Config::iniciar();
     Ajustes::iniciar();
     Conectividade::iniciar();
-    Serial.printf("Chorinho %s | %s\n", Tema::versao, Tema::placa);
+    Serial.printf("Chorinho %s | %s\n", Firmware::versao, Firmware::placa);
     Serial.printf("Tela: %d x %d\n", tela.width(), tela.height());
     inicioAbertura = millis();
 }

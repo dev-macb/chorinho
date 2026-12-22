@@ -10,6 +10,7 @@ Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu h
 |---|---|
 | `,` e `/` (setas esquerda e direita) | Percorrer Apps, Módulos, Ferramentas, Arquivo e Configurações, com retorno circular |
 | `;` e `.` (cima e baixo) | Percorrer as opções do submenu |
+| `1` a `5` | Abrir Apps, Módulos, Ferramentas, Arquivo ou Configurações diretamente no menu principal |
 | Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
 | Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
 
@@ -17,9 +18,19 @@ O título da categoria ativa aparece em laranja no carrossel e à esquerda no ca
 
 ## Arquivo → Cartão SD
 
-Ao abrir, o Chorinho tenta montar o microSD sem formatar e mostra espaço total, usado e livre do sistema de arquivos em unidades decimais (1 GB = 1.000 MB). O cachorro gira durante a montagem e nas leituras que levam mais de 120 ms. Esc solicita a saída assim que a leitura terminar. A barra indica a porcentagem usada. Enter abre a raiz. Use cima e baixo para percorrer a lista em páginas de quatro linhas. As setas na lateral indicam páginas disponíveis. A lista usa os mesmos ícones de seleção e cores dos submenus e abrevia nomes longos com reticências. Enter abre pastas ou mostra o tamanho de um arquivo em bytes. As setas laterais percorrem nomes longos nos detalhes. Esc ou Backspace sobe um nível mantendo o foco. Saia do resumo para desmontar o cartão antes de removê-lo.
+Ao abrir, o Chorinho tenta montar o microSD sem formatar e mostra espaço total, usado e livre do sistema de arquivos em unidades decimais (1 GB = 1.000 MB). O cachorro gira por pelo menos um segundo na montagem e nas novas tentativas. Nas pastas, a animação aparece se a leitura passar de 120 ms. Esc solicita a saída assim que a leitura terminar. A barra indica a porcentagem usada. Enter abre a raiz. Após Voltar, aparecem as pastas em ordem alfabética e depois os arquivos, também em ordem alfabética, com fonte regular. O explorador relê o diretório a cada troca de página para manter o consumo de memória limitado. Use cima e baixo para percorrer a lista em páginas de quatro linhas. As setas na lateral indicam páginas disponíveis. A lista usa os mesmos ícones de seleção e cores dos submenus e abrevia nomes longos com reticências. Enter abre pastas ou mostra os detalhes do arquivo. A tela apresenta extensão, tamanho decimal, bytes, última modificação registrada no cartão e pasta. A data depende do relógio que gravou o arquivo. As setas laterais percorrem nomes longos nos detalhes. Esc ou Backspace sobe um nível mantendo o foco. Saia do resumo para desmontar o cartão antes de removê-lo.
 
-O explorador é somente leitura. O caminho da pasta admite até 32 níveis e 255 bytes incluindo o prefixo `/sd`. Se o cartão estiver ausente ou houver erro de leitura, verifique o encaixe e pressione Enter para tentar novamente. Esc retorna ao menu Arquivo.
+**Formatação** — No resumo do cartão montado, a ajuda desliza em loop. Pressione `f` para abrir a confirmação com Cancelar selecionado. Esc ou Enter em Cancelar volta ao resumo. Seta direita e Enter em Formatar apagam os dados do cartão e recriam o volume FAT/FAT32. Faça backup antes. Não remova o cartão nem desligue o aparelho durante a operação. O firmware tenta remontar o cartão ao terminar.
+
+A navegação não altera os arquivos. O caminho da pasta admite até 32 níveis e 255 bytes incluindo o prefixo `/sd`. Se o cartão estiver ausente ou houver erro de leitura, verifique o encaixe e pressione Enter para tentar novamente. Esc retorna ao menu Arquivo.
+
+### Prévia de arquivos
+
+Pressione Enter no arquivo para ver nome e tamanho. Pressione Enter novamente para abrir a prévia quando disponível. Esc ou Backspace retorna aos detalhes e depois à lista. A prévia é somente leitura.
+
+- **Texto UTF-8** — TXT, Markdown, LOG, CSV, TSV, JSON, XML, HTML, CSS, INI, CFG, CONF, YAML, TOML, SVG e código C/C++, Arduino, Python, JS, TS, Lua, Shell e SQL. A tela mostra o texto original sem executar código ou renderizar marcação. Use as setas para avançar ou voltar. A prévia exibe até 256 páginas de sete linhas, com quebra automática. A fonte limita os caracteres visíveis.
+- **Imagens** — JPG/JPEG, PNG e BMP de até 2 MiB, conforme suporte do M5GFX e memória disponível. A imagem é ajustada à área de 224 × 96 pixels. BMP aceita até 1.024 × 2.048 pixels.
+- **Demais formatos** — nome e tamanho sem prévia.
 
 ## Arquivo → Interno
 
@@ -47,6 +58,10 @@ Use `,` e `/` para escolher entre Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 m
 
 Para testar, salve 15 s, reinicie e aguarde sem tocar no teclado. Pressione Enter e confira se a tela volta ao brilho anterior sem abrir nenhuma opção. Solte e pressione novamente para navegar.
 
+Pressione `L` em **Configurações → Energia** para testar o LED verde do GPIO 21 por três segundos. O teste funciona sem cabo USB e não altera a barra de bateria nem as preferências.
+
+O LED e a barra ficam verdes quando há atividade USB do computador ou indícios de carga. **USB ativo** indica comunicação USB, inclusive com a bateria cheia. Não comprova corrente de carga. Após 500 ms sem quadros USB, o indicador volta a depender da tensão. No Cardputer v1.1, o M5Unified lê a tensão via ADC e não fornece o estado direto de carga. Para carregadores de tomada e cabos sem dados, **Carga estimada** depende da tensão da bateria. Uma alta de 30 mV entre médias de cinco segundos ativa o verde. Uma queda de 25 mV ou cerca de 90 segundos sem alta relevante desativam a indicação. Variações de consumo podem causar falsos positivos e uma carga lenta pode passar despercebida. O LED compartilha a alimentação da luz da tela e pode apagar com ela.
+
 ## Conectividade
 
 Em **Configurações → Conectividade**, use as setas verticais para escolher Wi-Fi ou Bluetooth e Enter para ligar ou desligar. Voltar e Esc retornam a Configurações. A tela indica o estado de cada rádio. Cada alteração é salva separadamente na NVS e aplicada no próximo boot. Ambos começam desligados.
@@ -60,6 +75,27 @@ Para testar na placa, ligue apenas o Wi-Fi, reinicie e confira os dois estados. 
 Em **Configurações → Sistema**, escolha **Reiniciar** para manter as preferências ou **Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
 
 A confirmação começa em **Cancelar**. Use a seta direita e Enter para executar. Esc ou Backspace cancela mesmo com a ação selecionada. Se a limpeza falhar, o dispositivo exibe um erro e não reinicia.
+
+### Configurações no cartão SD
+
+Em **Configurações → Sistema**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
+
+O [exemplo de fábrica](docs/chorinho.json) pode ser copiado para a raiz do cartão. A inicialização normal usa a NVS e independe do cartão. O firmware lê as chaves das versões anteriores até salvar o novo perfil. Restaurar padrões também redefine os extras e preserva o arquivo do cartão.
+
+O JSON aceita até 2.048 bytes em UTF-8, versão 1, cinco campos obrigatórios em `padroes` e um objeto `extras` opcional. Use números inteiros e booleanos JSON.
+
+| Campo | Valores |
+|---|---|
+| `brilho`, `volume` | Múltiplos de 5 até 100, mínimos de 5 e 0 respectivamente |
+| `inatividade` | 0, 15, 30, 60, 120, 300 ou 600 segundos |
+| `wifi`, `ble` | `true` ou `false` |
+| `extras.leituraMs` | Tempo mínimo da montagem do SD de 0 a 5.000 ms |
+| `extras.tomHz` | Frequência da prévia sonora de 100 a 2.000 Hz |
+| `extras.passoMs` | Tempo por pixel da ajuda do SD de 10 a 200 ms |
+
+Os extras omitidos usam os valores de fábrica. Outras chaves dentro de `extras` são preservadas sem execução. A profundidade máxima é de cinco níveis. O perfil normalizado também deve caber em 2.048 bytes. Evite incluir segredos pois o arquivo contém texto simples.
+
+O firmware verifica a escrita em `chorinho.tmp` antes de substituir o arquivo anterior. Se houver interrupção e aparecer um aviso de recuperação, confira `chorinho.json`, `chorinho.tmp` e `chorinho.bak` em um computador. Preserve a cópia válida e mova os auxiliares para fora da raiz antes de exportar de novo.
 
 ## Sobre
 
@@ -75,7 +111,7 @@ No PowerShell, na raiz do projeto:
 .\chorinho.cmd portas
 ```
 
-- **testar** executa quatro testes simulados do backup, três da sequência de abertura, nove de brilho, volume, energia e conectividade e quinze de navegação e armazenamento.
+- **testar** executa quatro testes simulados do backup, três da sequência de abertura, 12 de brilho, volume, energia e conectividade e 26 de navegação, armazenamento e perfis.
 - **compilar** gera `.pio/build/cardputer/firmware.bin`. Esse arquivo contém somente a aplicação.
 - **portas** lista os dispositivos seriais.
 
@@ -114,20 +150,22 @@ Após reiniciar, confira o banner, a animação e os cinco ícones do menu. Veri
 
 ## Organização do código
 
+Os arquivos de `include/config/` definem o perfil, o formato JSON e a identificação do firmware. Os serviços em `src/config/` cuidam da NVS e das transferências para o SD. Os componentes reutilizáveis de texto, lista, ícones e confirmação ficam em `src/ui/componentes/`.
+
 A lógica independente do Cardputer fica em `include/core/` e é usada nos testes nativos. Em `src/ui/`, cada tela agrupa sua implementação e seus recursos. O tema é compartilhado entre as telas.
 
 [main.cpp](src/main.cpp) inicializa o Cardputer e atualiza a tela ativa a cada passagem pelo `loop()`. A abertura usa o tempo decorrido desde a inicialização e não bloqueia a atualização do dispositivo.
 
 | Arquivo | Responsabilidade |
 |---|---|
-| [Tema.h](src/ui/Tema.h) | Versão e cores compartilhadas |
+| [Tema.h](src/ui/Tema.h) | Cores compartilhadas |
 | [SequenciaAbertura.h](include/core/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
 | [Abertura.cpp](src/ui/abertura/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
 | [Cachorro.cpp](src/ui/abertura/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
 | [Menu.cpp](src/ui/menu/Menu.cpp) | Teclado, status, carrossel e navegação |
 | [Submenus.cpp](src/ui/menu/Submenus.cpp) | Desenho das listas e telas de Configurações |
-| [Texto.h](src/ui/menu/Texto.h) | Cabeçalhos, texto centralizado e dicas brancas na borda inferior |
-| [Icones.h](src/ui/menu/Icones.h) | Ícones do carrossel e dos submenus |
+| [Texto.h](src/ui/componentes/Texto.h) | Cabeçalhos, texto centralizado e dicas brancas na borda inferior |
+| [Icones.h](src/ui/componentes/Icones.h) | Ícones do carrossel e dos submenus |
 | [MenuPrincipal.h](include/core/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/core/Navegacao.h) |
 
 Consulte os [testes do menu](test/test_navegacao/test_main.cpp) e a [especificação](docs/especificacao.md) do escopo futuro.

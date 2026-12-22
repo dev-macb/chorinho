@@ -1,9 +1,12 @@
 #include <core/Navegacao.h>
 #include <core/MenuPrincipal.h>
 #include <unity.h>
-#include <core/Pasta.h>
+#include <core/OrdemSD.h>
+#include <core/Leitor.h>
+#include <core/ControleSD.h>
 #include <core/Espaco.h>
 #include <core/Sistema.h>
+#include <config/PerfilJson.h>
 
 void setUp() {}
 void tearDown() {}
@@ -221,8 +224,203 @@ void teste_espaco() {
     TEST_ASSERT_EQUAL_UINT(0, dados.percentual());
 }
 
+void teste_atalhos_numericos() {
+    using namespace Menu;
+    Estado e;
+    for (size_t i = 0; i < quantidade; ++i) {
+        TEST_ASSERT_TRUE(e.aplicar(Acao(int(Acao::Numero1) + i)));
+        TEST_ASSERT_TRUE(e.noSubmenu());
+        TEST_ASSERT_EQUAL_UINT(i, e.categoria());
+        TEST_ASSERT_EQUAL_UINT(0, e.linha());
+        TEST_ASSERT_FALSE(e.aplicar(Acao::Numero1));
+        TEST_ASSERT_TRUE(e.aplicar(Acao::Voltar));
+        TEST_ASSERT_EQUAL_UINT(i, e.categoria());
+    }
+}
+
+void teste_confirmacao_sd() {
+    using Menu::Acao;
+    using Resultado = Cartao::Confirmacao::Resultado;
+    Cartao::Confirmacao c;
+    TEST_ASSERT_TRUE(c.aplicar(Acao::Confirmar) == Resultado::Cancelar);
+    TEST_ASSERT_TRUE(c.aplicar(Acao::Direita) == Resultado::Aguardar);
+    TEST_ASSERT_TRUE(c.aplicar(Acao::Voltar) == Resultado::Cancelar);
+    c = {};
+    TEST_ASSERT_FALSE(c.selecionado);
+    c.aplicar(Acao::Direita);
+    c.aplicar(Acao::Esquerda);
+    TEST_ASSERT_TRUE(c.aplicar(Acao::Confirmar) == Resultado::Cancelar);
+    c.aplicar(Acao::Direita);
+    TEST_ASSERT_TRUE(c.aplicar(Acao::Confirmar) == Resultado::Formatar);
+}
+
+void teste_rodape_sd() {
+    TEST_ASSERT_EQUAL_INT(0, Cartao::deslocamento(1200, 20));
+    TEST_ASSERT_EQUAL_INT(10, Cartao::deslocamento(1550, 20));
+    TEST_ASSERT_EQUAL_INT(20, Cartao::deslocamento(1900, 20));
+    TEST_ASSERT_EQUAL_INT(20, Cartao::deslocamento(3099, 20));
+    TEST_ASSERT_EQUAL_INT(0, Cartao::deslocamento(3100, 20));
+    TEST_ASSERT_EQUAL_INT(0, Cartao::deslocamento(1500, -1));
+}
+
+void teste_sd_ordem_alfabetica() {
+    using namespace Cartao;
+    const Entrada nomes[] = {{"Zebra.txt", false}, {"beta.txt", false},
+                             {"Áudio", true}, {"ação.txt", false}, {"Fotos", true}};
+    Entrada itens[4];
+    Faixa inicio{itens, 4, 0};
+    for (const auto& nome : nomes) inicio.incluir(nome, false);
+    TEST_ASSERT_EQUAL_STRING("Áudio", itens[0].nome);
+    TEST_ASSERT_EQUAL_STRING("Fotos", itens[1].nome);
+    TEST_ASSERT_EQUAL_STRING("ação.txt", itens[2].nome);
+    TEST_ASSERT_EQUAL_STRING("beta.txt", itens[3].nome);
+    Faixa fim{itens, 2, 0};
+    for (const auto& nome : nomes) fim.incluir(nome, true);
+    TEST_ASSERT_EQUAL_STRING("beta.txt", itens[0].nome);
+    TEST_ASSERT_EQUAL_STRING("Zebra.txt", itens[1].nome);
+    TEST_ASSERT_TRUE(comparar({"açaí", false}, {"adjunto", false}) < 0);
+    TEST_ASSERT_TRUE(comparar({"a", false}, {"á", false}) != 0);
+}
+
+void teste_sistema_sd() {
+    using namespace Menu;
+    Sistema s;
+    s.abrir();
+    s.aplicar(Acao::Cima);
+    for (auto pedido : {Sistema::Pedido::Importar, Sistema::Pedido::Exportar}) {
+        s.aplicar(Acao::Confirmar);
+        TEST_ASSERT_FALSE(s.confirma());
+        TEST_ASSERT_TRUE(s.aplicar(Acao::Confirmar) == Sistema::Pedido::Nenhum);
+        s.aplicar(Acao::Confirmar);
+        s.aplicar(Acao::Direita);
+        TEST_ASSERT_TRUE(s.aplicar(Acao::Confirmar) == pedido);
+        TEST_ASSERT_TRUE(s.fase() == Sistema::Fase::Ocupado);
+        TEST_ASSERT_TRUE(s.aplicar(Acao::Confirmar) == Sistema::Pedido::Nenhum);
+        s.concluir(true, "OK");
+        s.aplicar(Acao::Voltar);
+        s.aplicar(Acao::Cima);
+    }
+}
+
+void teste_perfil_json() {
+    Config::Perfil origem, copia;
+    origem.brilho = 35;
+    origem.volume = 0;
+    origem.wifi = true;
+    origem.inatividade = 120;
+    origem.tomHz = 550;
+    origem.leituraMs = 1800;
+    origem.passoMs = 50;
+    origem.extras = R"({"tema":{"nome":"Café"}})";
+    std::string texto;
+    TEST_ASSERT_TRUE(Config::escrever(origem, texto));
+    TEST_ASSERT_TRUE(Config::ler(texto, copia));
+    TEST_ASSERT_EQUAL_INT(35, copia.brilho);
+    TEST_ASSERT_EQUAL_INT(0, copia.volume);
+    TEST_ASSERT_TRUE(copia.wifi);
+    TEST_ASSERT_FALSE(copia.ble);
+    TEST_ASSERT_EQUAL_INT(120, copia.inatividade);
+    TEST_ASSERT_EQUAL_INT(550, copia.tomHz);
+    TEST_ASSERT_EQUAL_INT(1800, copia.leituraMs);
+    TEST_ASSERT_EQUAL_INT(50, copia.passoMs);
+    TEST_ASSERT_EQUAL_STRING(origem.extras.c_str(), copia.extras.c_str());
+}
+
+void teste_perfil_invalido() {
+    Config::Perfil p;
+    const std::string base = R"({"versao":1,"padroes":{"brilho":45,"volume":20,"wifi":true,"ble":false,"inatividade":0})";
+    TEST_ASSERT_TRUE(Config::ler(base + "}", p));
+    TEST_ASSERT_EQUAL_INT(1000, p.leituraMs);
+    p.brilho = 60;
+    TEST_ASSERT_FALSE(Config::ler(base, p));
+    TEST_ASSERT_FALSE(Config::ler(base + "}x", p));
+    TEST_ASSERT_FALSE(Config::ler(base + R"(,"extras":{"passoMs":0}})", p));
+    TEST_ASSERT_FALSE(Config::ler(base + R"(,"extras":{"tomHz":"alto"}})", p));
+    TEST_ASSERT_FALSE(Config::ler(base + R"(,"extras":{"leituraMs":null}})", p));
+    TEST_ASSERT_FALSE(Config::ler(std::string(2049, ' '), p));
+    TEST_ASSERT_FALSE(Config::ler(R"({"versao":2,"padroes":{}})", p));
+    TEST_ASSERT_EQUAL_INT(60, p.brilho);
+    p.inatividade = 17;
+    TEST_ASSERT_FALSE(Config::valido(p));
+    p.inatividade = 0;
+    p.brilho = 0;
+    TEST_ASSERT_FALSE(Config::valido(p));
+}
+
+void teste_extensoes() {
+    using namespace Leitor;
+    TEST_ASSERT_TRUE(formato("dados.JSON") == Formato::Texto);
+    TEST_ASSERT_TRUE(formato("texto.md") == Formato::Texto);
+    TEST_ASSERT_TRUE(formato("foto.1.JpEg") == Formato::Jpeg);
+    TEST_ASSERT_TRUE(formato("foto.PNG") == Formato::Png);
+    TEST_ASSERT_TRUE(formato("foto.bmp") == Formato::Bmp);
+    TEST_ASSERT_TRUE(formato("a.txt.bin") == Formato::Desconhecido);
+    TEST_ASSERT_TRUE(formato("semext") == Formato::Desconhecido);
+}
+
+void teste_paginas_texto() {
+    using namespace Leitor;
+    FILE* f = tmpfile();
+    TEST_ASSERT_NOT_NULL(f);
+    Pagina p;
+    TEST_ASSERT_TRUE(lerPagina(f, 0, p));
+    TEST_ASSERT_TRUE(p.fim);
+    rewind(f);
+    const std::string texto = std::string("\xef\xbb\xbf") + "Ação\r\n2\r3\n4\n5\n6\n" +
+                              std::string(colunas - 1, 'x') + "ãçFim";
+    fwrite(texto.data(), 1, texto.size(), f);
+    TEST_ASSERT_TRUE(lerPagina(f, 0, p));
+    TEST_ASSERT_FALSE(p.fim);
+    TEST_ASSERT_EQUAL_STRING("Ação", p.texto[0]);
+    TEST_ASSERT_EQUAL_STRING("3", p.texto[2]);
+    TEST_ASSERT_EQUAL_STRING("ã", p.texto[6] + colunas - 1);
+    TEST_ASSERT_TRUE(lerPagina(f, p.proxima, p));
+    TEST_ASSERT_TRUE(p.fim);
+    TEST_ASSERT_EQUAL_STRING("çFim", p.texto[0]);
+    TEST_ASSERT_TRUE(lerPagina(f, 0, p));
+    TEST_ASSERT_EQUAL_STRING("Ação", p.texto[0]);
+    fclose(f);
+}
+
+void teste_limites_bmp() {
+    uint8_t dados[30] = {'B', 'M'};
+    dados[14] = 40;
+    dados[18] = 240;
+    dados[22] = 135;
+    dados[28] = 24;
+    TEST_ASSERT_TRUE(Leitor::bmpCompativel(dados));
+    dados[19] = 4;
+    TEST_ASSERT_FALSE(Leitor::bmpCompativel(dados));
+    dados[19] = 0;
+    dados[28] = 0;
+    TEST_ASSERT_FALSE(Leitor::bmpCompativel(dados));
+}
+
+void teste_texto_binario() {
+    FILE* f = tmpfile();
+    TEST_ASSERT_NOT_NULL(f);
+    Leitor::Pagina pagina;
+    fputc(0, f);
+    TEST_ASSERT_FALSE(Leitor::lerPagina(f, 0, pagina));
+    rewind(f);
+    fputc(0xc3, f);
+    TEST_ASSERT_FALSE(Leitor::lerPagina(f, 0, pagina));
+    fclose(f);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_extensoes);
+    RUN_TEST(teste_limites_bmp);
+    RUN_TEST(teste_paginas_texto);
+    RUN_TEST(teste_texto_binario);
+    RUN_TEST(teste_sistema_sd);
+    RUN_TEST(teste_perfil_json);
+    RUN_TEST(teste_perfil_invalido);
+    RUN_TEST(teste_sd_ordem_alfabetica);
+    RUN_TEST(teste_atalhos_numericos);
+    RUN_TEST(teste_confirmacao_sd);
+    RUN_TEST(teste_rodape_sd);
     RUN_TEST(teste_interno_selecao);
     RUN_TEST(teste_espaco);
     RUN_TEST(teste_sd_selecao);

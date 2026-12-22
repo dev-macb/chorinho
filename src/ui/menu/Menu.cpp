@@ -1,11 +1,13 @@
 #include "Menu.h"
+#include "config/Preferencias.h"
+#include "config/Arquivo.h"
 #include "Explorador.h"
 #include "services/Ajustes.h"
 #include "services/Energia.h"
 #include "services/Conectividade.h"
-#include "Texto.h"
+#include "ui/componentes/Texto.h"
 #include "Submenus.h"
-#include "Icones.h"
+#include "ui/componentes/Icones.h"
 #include "ui/Tema.h"
 #include <core/MenuPrincipal.h>
 #include <core/Sistema.h>
@@ -37,6 +39,14 @@ namespace {
         if (teclado.isKeyPressed('/')) return Acao::Direita;
         if (teclado.isKeyPressed(';')) return Acao::Cima;
         if (teclado.isKeyPressed('.')) return Acao::Baixo;
+        if (teclado.isPressed() == 1) {
+            if (emEnergia && teclado.isKeyPressed('l')) return Acao::TestarLed;
+            if (teclado.isKeyPressed('f')) return Acao::Formatar;
+            if (!estado.noSubmenu()) {
+                for (int i = 0; i < 5; ++i)
+                    if (teclado.isKeyPressed('1' + i)) return Acao(int(Acao::Numero1) + i);
+            }
+        }
         return Acao::Nenhuma;
     }
 
@@ -103,8 +113,13 @@ namespace {
             return true;
         }
         if (sistema.fase() != Sistema::Fase::Fechado) {
+            if (sistema.fase() == Sistema::Fase::Ocupado) return false;
             const auto pedido = sistema.aplicar(acao);
-            if (pedido == Sistema::Pedido::Restaurar && !Ajustes::restaurarPadroes()) {
+            if (pedido == Sistema::Pedido::Exportar || pedido == Sistema::Pedido::Importar) {
+                Config::transferir(pedido == Sistema::Pedido::Importar);
+                return true;
+            }
+            if (pedido == Sistema::Pedido::Restaurar && !Config::restaurar()) {
                 Serial.println("Falha ao restaurar preferencias");
                 sistema.falha();
             } else if (pedido != Sistema::Pedido::Nenhum) {
@@ -114,6 +129,10 @@ namespace {
         }
         erroPrevia = false;
         if (emEnergia) {
+            if (acao == Acao::TestarLed) {
+                Energia::testarLed();
+                return true;
+            }
             if (acao == Acao::Voltar) {
                 Energia::tempo.cancelar();
                 emEnergia = false;
@@ -181,12 +200,12 @@ namespace {
         tela.fillRect(centro - 24, 0, 48, 20, Tema::fundo);
         escrever(hora, centro, 3, 48, Tema::texto);
 
-        const auto contorno = valido ? Tema::texto : Tema::secundario;
+        const auto contorno = !valido ? Tema::secundario : Energia::indicadorVerde() ? Tema::ativo : Tema::texto;
         tela.drawRect(210, 5, 20, 10, contorno);
         tela.fillRect(230, 8, 2, 4, contorno);
         tela.fillRect(212, 7, 16, 6, Tema::fundo);
         const int carga = valido ? (16 * nivel + 50) / 100 : 0;
-        if (carga > 0) tela.fillRect(212, 7, carga, 6, Tema::destaque);
+        if (carga > 0) tela.fillRect(212, 7, carga, 6, Energia::indicadorVerde() ? Tema::ativo : Tema::destaque);
         tela.endWrite();
     }
 }
@@ -203,7 +222,22 @@ void Menu::iniciar() {
 }
 
 void Menu::atualizar() {
+    const bool testeAnterior = Energia::testandoLed();
+    const bool anteriorCarga = Energia::indicadorVerde();
+    Energia::atualizarCarga();
+    const bool mudouCarga = anteriorCarga != Energia::indicadorVerde();
+    if (sistema.fase() == Sistema::Fase::Ocupado) {
+        const auto fim = Config::resultado();
+        if (fim == Config::Resultado::Importado) ESP.restart();
+        if (fim != Config::Resultado::Pendente) {
+            sistema.concluir(fim == Config::Resultado::Salvo, Config::mensagem(fim));
+            anterior = lerTeclado();
+            desenharConteudo();
+        }
+        return;
+    }
     if (!Energia::permitirEntrada()) return;
+    if (emEnergia && testeAnterior != Energia::testandoLed()) desenharConteudo();
     if (Explorador::verificar()) desenharConteudo();
     const Acao acao = lerTeclado();
     const bool estavaNoSubmenu = estado.noSubmenu();
@@ -219,7 +253,7 @@ void Menu::atualizar() {
     anterior = acao;
 
     const uint32_t agora = millis();
-    if ((!estado.noSubmenu() || emEnergia) && agora - ultimaConsulta >= 5000) {
+    if ((!estado.noSubmenu() || emEnergia) && (mudouCarga || agora - ultimaConsulta >= 5000)) {
         ultimaConsulta = agora;
         if (emEnergia) desenharBateria();
         else atualizarStatus();

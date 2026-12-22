@@ -47,6 +47,7 @@ namespace Menu {
             tela.drawString(status, direita, y + 5);
             direita -= 6;
         }
+        tela.setFont(simbolo == Icones::Documento ? &fonts::efontJA_12 : &fonts::efontJA_12_b);
         tela.setTextSize(1.5f);
         tela.setTextColor(corTexto);
         nomeLimitado(nome, 39, y + 2, direita - 39);

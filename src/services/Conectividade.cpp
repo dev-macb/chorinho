@@ -1,5 +1,5 @@
 #include "Conectividade.h"
-#include <Preferences.h>
+#include "config/Preferencias.h"
 #include <WiFi.h>
 #include <esp_bt.h>
 
@@ -42,11 +42,9 @@ namespace Conectividade {
             return ok && ativo(radio) == ligar;
         }
         bool salvar(Radio radio, bool ligar) {
-            Preferences prefs;
-            if (!prefs.begin("chorinho", false)) return false;
-            const bool ok = prefs.putBool(chave(radio), ligar) == 1;
-            prefs.end();
-            return ok;
+            auto novo = Config::atual();
+            (radio == Radio::Wifi ? novo.wifi : novo.ble) = ligar;
+            return Config::salvar(novo);
         }
     };
 
@@ -55,19 +53,13 @@ namespace Conectividade {
 
     void iniciar() {
         WiFi.persistent(false);
-        Preferences prefs;
-        if (!prefs.begin("chorinho", true)) {
-            Serial.println("Falha ao ler preferencias dos radios");
-            return;
-        }
         for (Radio radio : {Radio::Wifi, Radio::Ble}) {
-            const bool ligar = prefs.getBool(chave(radio), false);
+            const bool ligar = radio == Radio::Wifi ? Config::atual().wifi : Config::atual().ble;
             if (!driver.aplicar(radio, ligar)) {
                 resultados[int(radio)] = Resultado::FalhaRadio;
                 Serial.printf("Falha ao iniciar %s\n", chave(radio));
             }
         }
-        prefs.end();
     }
 
     void alternar(Radio radio) {

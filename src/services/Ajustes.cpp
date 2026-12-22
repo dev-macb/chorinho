@@ -1,11 +1,10 @@
 #include "Ajustes.h"
-#include <Preferences.h>
+#include "config/Preferencias.h"
 #include <M5Cardputer.h>
 
 namespace Ajustes {
-    Ajuste brilho(5, 80);
-    Ajuste volume(0, 30);
-    constexpr char espaco[] = "chorinho";
+    Ajuste brilho(5, Config::brilhoInicial);
+    Ajuste volume(0, Config::volumeInicial);
     constexpr int canalPrevia = 0;
 
     static void aplicar(const Ajuste& ajuste) {
@@ -13,23 +12,9 @@ namespace Ajustes {
         else M5Cardputer.Display.setBrightness(brilho.intensidade());
     }
 
-    bool restaurarPadroes() {
-        Preferences prefs;
-        if (!prefs.begin(espaco, false)) return false;
-        const bool ok = prefs.clear();
-        prefs.end();
-        return ok;
-    }
-
     void iniciar() {
-        Preferences prefs;
-        if (prefs.begin(espaco, false)) {
-            brilho.carregar(prefs.getUChar("brilho", brilho.percentual()));
-            volume.carregar(prefs.getUChar("volume", volume.percentual()));
-            prefs.end();
-        } else {
-            Serial.println("Falha ao abrir preferencias");
-        }
+        brilho.carregar(Config::atual().brilho);
+        volume.carregar(Config::atual().volume);
         aplicar(brilho);
         aplicar(volume);
     }
@@ -45,17 +30,15 @@ namespace Ajustes {
             som.stop(canalPrevia);
             return true;
         }
-        return som.begin() && som.tone(660, 90, canalPrevia, true);
+        return som.begin() && som.tone(Config::atual().tomHz, 90, canalPrevia, true);
     }
 
     bool salvar(Ajuste& ajuste) {
         if (&ajuste == &volume) M5Cardputer.Speaker.stop(canalPrevia);
         if (!ajuste.alterado()) return true;
-        Preferences prefs;
-        if (!prefs.begin(espaco, false)) return false;
-        const char* chave = &ajuste == &volume ? "volume" : "brilho";
-        const bool gravado = prefs.putUChar(chave, ajuste.percentual()) == 1;
-        prefs.end();
+        auto novo = Config::atual();
+        (&ajuste == &volume ? novo.volume : novo.brilho) = ajuste.percentual();
+        const bool gravado = Config::salvar(novo);
         if (gravado) ajuste.confirmar();
         return gravado;
     }

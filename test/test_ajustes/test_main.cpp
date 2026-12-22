@@ -1,5 +1,6 @@
 #include <core/Ajuste.h>
 #include <unity.h>
+#include <core/Carga.h>
 #include <core/Radio.h>
 #include <core/Inatividade.h>
 
@@ -148,8 +149,45 @@ namespace {
     }
 }
 
+void teste_usb_ativo() {
+    Energia::UsbAtivo usb;
+    TEST_ASSERT_FALSE(usb.atualizar(0, false));
+    TEST_ASSERT_TRUE(usb.atualizar(50, true));
+    TEST_ASSERT_TRUE(usb.atualizar(500, false));
+    TEST_ASSERT_TRUE(usb.atualizar(540, true));
+    TEST_ASSERT_FALSE(usb.atualizar(1040, false));
+    TEST_ASSERT_TRUE(usb.atualizar(UINT32_MAX - 100, true));
+    TEST_ASSERT_TRUE(usb.atualizar(50, false));
+    TEST_ASSERT_FALSE(usb.atualizar(400, false));
+}
+
+void teste_carga_tendencia() {
+    Energia::Tendencia t;
+    for (int i = 0; i < 15; ++i) TEST_ASSERT_FALSE(t.medir(3700 + i % 3));
+    for (int i = 0; i < 5; ++i) t.medir(3750);
+    TEST_ASSERT_TRUE(t.medir(3750));
+    for (int i = 0; i < 10; ++i) t.medir(3690);
+    TEST_ASSERT_FALSE(t.medir(3690));
+}
+
+void teste_carga_estavel_e_invalida() {
+    Energia::Tendencia t;
+    for (int i = 0; i < 5; ++i) t.medir(3800);
+    for (int i = 0; i < 5; ++i) t.medir(3840);
+    TEST_ASSERT_TRUE(t.medir(3840));
+    for (int i = 0; i < 95; ++i) t.medir(3840);
+    TEST_ASSERT_FALSE(t.medir(3840));
+    for (int i = 0; i < 10; ++i) t.medir(3900);
+    TEST_ASSERT_TRUE(t.medir(3900));
+    TEST_ASSERT_FALSE(t.medir(0));
+    TEST_ASSERT_FALSE(t.medir(4500));
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_usb_ativo);
+    RUN_TEST(teste_carga_tendencia);
+    RUN_TEST(teste_carga_estavel_e_invalida);
     RUN_TEST(teste_radios_independentes);
     RUN_TEST(teste_falhas_radio);
     RUN_TEST(teste_tempo_salvo);

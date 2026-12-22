@@ -1,0 +1,15 @@
+{
+  "versao": 1,
+  "padroes": {
+    "brilho": 80,
+    "volume": 30,
+    "inatividade": 0,
+    "wifi": false,
+    "ble": false
+  },
+  "extras": {
+    "leituraMs": 1000,
+    "tomHz": 660,
+    "passoMs": 35
+  }
+}
