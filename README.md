@@ -51,7 +51,7 @@ A confirmação começa em **Cancelar**. Use a seta direita e Enter para executa
 
 ## Sobre
 
-Em **Configurações → Sobre**, pressione Enter para consultar a versão do Chorinho, a placa configurada, o modelo e a frequência da CPU, a RAM interna disponível para alocação (heap livre, total e mínimo livre desde a inicialização) e a capacidade da flash. Os valores são lidos ao abrir a tela. Enter, Esc ou Backspace retorna a Configurações com Sobre selecionado.
+Em **Configurações → Sobre**, pressione Enter para consultar a versão do Chorinho, o modelo e a frequência da CPU, a RAM interna disponível para alocação (heap livre, total e mínimo livre desde a inicialização) e a capacidade da flash. Os valores são lidos ao abrir a tela. Enter, Esc ou Backspace retorna a Configurações com Sobre selecionado.
 
 ## Uso diário
 
@@ -112,7 +112,9 @@ A lógica independente do Cardputer fica em `include/core/` e é usada nos teste
 | [SequenciaAbertura.h](include/core/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
 | [Abertura.cpp](src/ui/abertura/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
 | [Cachorro.cpp](src/ui/abertura/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
-| [Menu.cpp](src/ui/menu/Menu.cpp) | Teclado, status, carrossel e submenus |
+| [Menu.cpp](src/ui/menu/Menu.cpp) | Teclado, status, carrossel e navegação |
+| [Submenus.cpp](src/ui/menu/Submenus.cpp) | Desenho das listas e telas de Configurações |
+| [Texto.h](src/ui/menu/Texto.h) | Cabeçalhos, texto centralizado e dicas brancas na borda inferior |
 | [Icones.h](src/ui/menu/Icones.h) | Ícones do carrossel e dos submenus |
 | [MenuPrincipal.h](include/core/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/core/Navegacao.h) |
 
