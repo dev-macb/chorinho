@@ -31,11 +31,23 @@ Nos menus, pressione G0 para mostrar o cachorro caminhando e farejando em um cic
 
 **Módulos** (tecla 2) reúne Wi-Fi, Bluetooth, infravermelho, GPIO / Expansão, USB, áudio e periféricos externos.
 
-**Ferramentas** (tecla 3) reúne Terminal, Relógio, Bloco de notas, Calculadora, Conversores, Geradores, QR Code, Utilitários de rede e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico. Relógio e Diagnóstico estão disponíveis. As demais ferramentas aparecem como “Em desenvolvimento”.
+**Ferramentas** (tecla 3) reúne Terminal, Relógio, Reprodutor de áudio, Bloco de notas, Calculadora, Conversores, Geradores, QR Code, Utilitários de rede e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico. Relógio, Reprodutor de áudio e Diagnóstico estão disponíveis. As demais ferramentas aparecem como “Em desenvolvimento”.
 
-**Módulos → USB → BadUSB** faz uma simulação visual local. Crie a pasta `/scripts` na raiz do SD e coloque nela arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página.
+**Módulos → USB → BadUSB** faz uma simulação visual local. Em `/scripts` na raiz do SD, coloque arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página.
 
 Enter inicia o destaque desde o começo, uma linha de tela a cada 900 ms, até o limite de 256 páginas. O LED fica vermelho durante a simulação. Enter ou Esc interrompe e mantém a página atual. Na prévia, Esc volta à lista. O firmware não interpreta comandos nem envia teclas por USB.
+
+## Ferramentas → Reprodutor de áudio
+
+Coloque as faixas diretamente em `/audio` ou organize-as em subpastas por artista ou álbum. Para mover arquivos existentes, use **Arquivo → Cartão SD**.
+
+Pressione `3`, abra **Reprodutor de áudio** e navegue com as setas e Enter. Na pasta `/audio`, Esc retorna a Ferramentas. A lista mostra pastas e arquivos `.mp3` e `.wav`. O reprodutor aceita MP3 e WAV PCM sem compressão (8 ou 16 bits, 8 a 48 kHz), mono ou estéreo.
+
+O áudio é lido em blocos. Quando o MP3 não informa a duração, a tela mostra o tempo decorrido e a barra acompanha a posição no arquivo. A decodificação usa [dr_mp3](https://github.com/mackron/dr_libs/blob/dfbebc36e7a17a0f9511798c1bd77d96f0e74413/dr_mp3.h), incluído no projeto com a licença original.
+
+- **Enter** inicia a faixa selecionada, pausa ou retoma. Ao terminar, Enter toca novamente.
+- **Esc** para e volta à lista com a faixa selecionada.
+- O volume segue **Configurações → Áudio**. Bloquear a tela ou receber um alarme pausa a faixa. Use Enter para retomar.
 
 ## Ferramentas → Relógio
 
@@ -141,7 +153,7 @@ A confirmação começa em **Cancelar**. Use a seta direita e Enter para executa
 
 ### Configurações no cartão SD
 
-Em **Configurações → Sistema → Armazenamento**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
+Em **Configurações → Sistema → Armazenamento**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Antes de gravar o perfil, o firmware cria as pastas `/audio` e `/scripts` que faltarem na raiz do cartão. O conteúdo das pastas existentes é preservado. Se algum desses nomes já pertencer a um arquivo, o salvamento é interrompido e a tela indica qual caminho verificar. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
 
 O [exemplo de fábrica](docs/chorinho.json) pode ser copiado para a raiz do cartão. A inicialização normal usa a NVS e independe do cartão. O firmware lê as chaves das versões anteriores até salvar o novo perfil. Restaurar padrões também redefine os extras e preserva o arquivo do cartão.
 

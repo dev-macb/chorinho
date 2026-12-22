@@ -6,6 +6,7 @@
 #include "ui/componentes/Lista.h"
 #include "ui/componentes/Confirmacao.h"
 #include "services/Cartao.h"
+#include "services/Reprodutor.h"
 #include "services/Interno.h"
 #include <cstdio>
 #include <atomic>
@@ -15,7 +16,7 @@
 
 namespace Explorador {
     using namespace Menu;
-    enum class Tela { Fechada, Lendo, Erro, ConfirmarFormato, Formatado, ErroFormato, Resumo, Lista, Acoes, Nome, AvisoTransferencia, ConfirmarExclusao, ErroExclusao, Arquivo, Previa, Interno };
+    enum class Tela { Fechada, Lendo, Erro, ConfirmarFormato, Formatado, ErroFormato, Resumo, Lista, Acoes, Nome, AvisoTransferencia, ConfirmarExclusao, ErroExclusao, Arquivo, Previa, Audio, Interno };
     static Cartao::Acoes acoes;
     static Cartao::Transferencia transferencia;
     static int ultimoProgresso = -2;
@@ -26,6 +27,7 @@ namespace Explorador {
     static Interno::Consulta interno;
     static Tela tela = Tela::Fechada;
     static bool scripts;
+    static bool audio;
     static bool formatacao = false;
     static bool afetaOrigem = false;
     static uint32_t consulta;
@@ -61,6 +63,7 @@ namespace Explorador {
     bool aberto() { return tela != Tela::Fechada; }
 
     static void falha() {
+        Reprodutor::parar();
         transferencia.limpar();
         Visualizador::liberar();
         Cartao::fechar();
@@ -105,7 +108,15 @@ namespace Explorador {
     bool simulando() { return Visualizador::simulando(); }
     void pararSimulacao() { Visualizador::pararSimulacao(); }
 
+    void abrirAudio() {
+        audio = true;
+        scripts = formatacao = false;
+        transferencia.limpar();
+        iniciarLeitura(Cartao::montarAudio, Tela::Lista, true);
+    }
+
     void abrirScripts() {
+        audio = false;
         scripts = true;
         formatacao = false;
         transferencia.limpar();
@@ -113,6 +124,7 @@ namespace Explorador {
     }
 
     void abrirFormatacao() {
+        audio = false;
         scripts = false;
         formatacao = true;
         confirmacao = {};
@@ -121,6 +133,7 @@ namespace Explorador {
     }
 
     void abrir() {
+        audio = false;
         scripts = false;
         formatacao = false;
         transferencia.limpar();
@@ -224,7 +237,7 @@ namespace Explorador {
             if (ultimoProgresso == Cartao::Transferencia::concluida &&
                 (tempo < 550 || millis() - fimTransferencia < 220)) return false;
         }
-        if (leitura.pronta.load() && (leitura.cancelar || (leitura.executar != Cartao::montar && leitura.executar != Cartao::montarScripts) ||
+        if (leitura.pronta.load() && (leitura.cancelar || (leitura.executar != Cartao::montar && leitura.executar != Cartao::montarScripts && leitura.executar != Cartao::montarAudio) ||
                                       tempo >= uint32_t(Config::atual().leituraMs))) {
             if (leitura.animando) Cachorro::finalizar();
             if (leitura.cancelar) {
@@ -261,6 +274,7 @@ namespace Explorador {
     }
 
     void abrirInterno() {
+        audio = false;
         scripts = false;
         formatacao = false;
         interno = Interno::consultar();
@@ -269,6 +283,7 @@ namespace Explorador {
 
     bool verificar() {
         if (tela == Tela::Lendo) return atualizarLeitura();
+        if (tela == Tela::Audio && Reprodutor::atualizar()) return true;
         if (tela == Tela::Previa && Visualizador::atualizarSimulacao()) return true;
         if (tela == Tela::Interno || tela == Tela::ErroFormato) return false;
         if (exibeOrigem() || tela == Tela::ConfirmarExclusao) textoDeslizante();
@@ -301,7 +316,7 @@ namespace Explorador {
             transferencia.limpar();
             return true;
         }
-        if (!scripts && tela == Tela::Lista && acao == Acao::Acoes) {
+        if (!scripts && !audio && tela == Tela::Lista && acao == Acao::Acoes) {
             acoes.abrir(sd.pasta.linha != 0);
             tela = Tela::Acoes;
             return true;
@@ -377,9 +392,16 @@ namespace Explorador {
                 tela = Tela::Fechada;
             } else if (!enter) return false;
             else if (formatacao) abrirFormatacao();
+            else if (audio) abrirAudio();
             else if (scripts) abrirScripts();
             else if (tela == Tela::Erro) abrir();
             else return iniciarLeitura([] { return Cartao::presente() && Cartao::listar(); }, Tela::Lista);
+        } else if (tela == Tela::Audio) {
+            if (voltar) {
+                Reprodutor::parar();
+                tela = Tela::Lista;
+            } else if (enter) Reprodutor::alternar();
+            else return false;
         } else if (tela == Tela::Previa) {
             if (simulando()) {
                 if (!enter && !voltar) return false;
@@ -405,7 +427,7 @@ namespace Explorador {
             else if (acao == Acao::Esquerda && paginaNome) --paginaNome;
             else return false;
         } else if (voltar || (enter && !sd.pasta.linha)) {
-            if (scripts) {
+            if (scripts || (audio && !sd.pasta.nivel)) {
                 Cartao::fechar();
                 tela = Tela::Fechada;
             } else if (!sd.pasta.nivel) tela = Tela::Resumo;
@@ -427,6 +449,11 @@ namespace Explorador {
             }
             if (sd.atual().diretorio)
                 return iniciarLeitura([] { return Cartao::presente() && Cartao::entrar(); }, Tela::Lista);
+            if (audio) {
+                tela = Tela::Audio;
+                Reprodutor::iniciar();
+                return true;
+            }
             paginaNome = 0;
             return iniciarLeitura([] { return Cartao::presente() && Cartao::metadados(arquivo); }, Tela::Arquivo);
         } else return false;
@@ -474,20 +501,25 @@ namespace Explorador {
         else if (sd.pasta.nivel) {
             cabecalho("SD /");
             nomeLimitado(strrchr(sd.pasta.caminho, '/') + 1, 44, 2, 188);
-        } else cabecalho("Cartão SD");
+        } else cabecalho(audio ? "Reprodutor de áudio" : "Cartão SD");
 
         for (unsigned i = 0; i < sd.quantidade; ++i) {
             const bool voltar = sd.pasta.inicio() + i == 0;
             const auto& item = sd.entradas[i];
-            const auto simbolo = voltar ? Icones::Voltar : item.diretorio ? Icones::Pasta : Icones::Documento;
+            const auto simbolo = voltar ? Icones::Voltar : item.diretorio ? Icones::Pasta : audio ? Icones::Audio : Icones::Documento;
             linhaLista(i, sd.pasta.indice() == i, simbolo, voltar ? "Voltar" : item.nome);
         }
         // O total de entradas é desconhecido até a última página.
         if (sd.pasta.inicio()) lcd.fillTriangle(229, 30, 235, 30, 232, 25, Tema::destaque);
         if (sd.mais) lcd.fillTriangle(229, 110, 235, 110, 232, 115, Tema::destaque);
-        if (!sd.pasta.inicio() && sd.quantidade == 1) escrever(scripts ? "Sem scripts em /scripts" : "Pasta vazia", 120, 70, 224, Tema::texto);
+        if (!sd.pasta.inicio() && sd.quantidade == 1) escrever(audio ? (sd.pasta.nivel ? "Nenhum áudio nesta pasta" : "Sem faixas em /audio") : scripts ? "Sem scripts em /scripts" : "Pasta vazia", 120, 70, 224, Tema::texto);
         if (transferencia.pendente()) {
             dica(transferencia.mover ? "Mover: A > Colar   X: cancelar" : "Copiar: A > Colar   X: cancelar");
+            return;
+        }
+        if (audio) {
+            dica(!sd.pasta.linha ? "Enter / Esc: voltar" : sd.atual().diretorio ?
+                 "Enter: abrir   Esc: voltar" : "Enter: reproduzir   Esc: voltar");
             return;
         }
         if (scripts) {
@@ -595,6 +627,29 @@ namespace Explorador {
             dica("Enter: atualizar   Esc: voltar");
             return;
         }
+        if (tela == Tela::Audio) {
+            cabecalho("");
+            nomeLimitado(sd.atual().nome, 8, 2, 224);
+            if (const char* erro = Reprodutor::erro()) {
+                escrever(erro, 120, 50, 224, Tema::perigo);
+                escrever("MP3 ou WAV PCM 8/16 bits", 120, 77, 224, Tema::secundario);
+                dica("Enter: tentar de novo   Esc: voltar");
+                return;
+            }
+            const unsigned pos = Reprodutor::segundos(), fim = Reprodutor::duracao();
+            char tempo[40];
+            if (!fim) snprintf(tempo, sizeof tempo, "%02u:%02u", pos / 60, pos % 60);
+            else snprintf(tempo, sizeof tempo, "%02u:%02u / %02u:%02u", pos / 60, pos % 60, fim / 60, fim % 60);
+            escrever(Reprodutor::estado(), 120, 36, 224, Tema::titulo, 1.5f);
+            escrever(tempo, 120, 68, 224, Tema::texto, 1.25f);
+            auto& lcd = M5Cardputer.Display;
+            lcd.fillRoundRect(20, 98, 200, 5, 2, Tema::secundario);
+            const unsigned percentual = Reprodutor::progresso();
+            if (percentual) lcd.fillRect(20, 98, 2 * percentual, 5, Tema::destaque);
+            dica(Reprodutor::tocando() ? "Enter: pausar   Esc: parar" :
+                 "Enter: reproduzir   Esc: voltar");
+            return;
+        }
         if (tela == Tela::Previa) return Visualizador::desenhar();
         if (tela == Tela::Lista) return lista();
         if (tela == Tela::Acoes) return menuAcoes();
@@ -645,8 +700,8 @@ namespace Explorador {
             escrever("Cartão formatado", 120, 58, 224, Tema::ativo, 1.5f);
             dica("Enter / Esc: voltar");
         } else if (tela == Tela::Erro || tela == Tela::ErroFormato) {
-            escrever(tela == Tela::ErroFormato ? "Falha ao formatar" : scripts ? "Scripts indisponíveis" : "Cartão indisponível", 120, 40, 224, Tema::perigo, 1.5f);
-            escrever(scripts ? "Verifique o SD e a pasta /scripts" : "Verifique o cartão SD e a leitura", 120, 75, 224, Tema::secundario);
+            escrever(tela == Tela::ErroFormato ? "Falha ao formatar" : audio ? "Áudio indisponível" : scripts ? "Scripts indisponíveis" : "Cartão indisponível", 120, 40, 224, Tema::perigo, 1.5f);
+            escrever(audio ? "Verifique o SD e a pasta /audio" : scripts ? "Verifique o SD e a pasta /scripts" : "Verifique o cartão SD e a leitura", 120, 75, 224, Tema::secundario);
             dica(tela == Tela::ErroFormato ? "Enter / Esc: voltar" : "Enter: tentar de novo   Esc: voltar");
         } else if (tela == Tela::Resumo) {
             resumo({sd.total, sd.usado});

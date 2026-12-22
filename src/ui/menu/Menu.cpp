@@ -4,6 +4,7 @@
 #include "config/Preferencias.h"
 #include "config/Arquivo.h"
 #include "Explorador.h"
+#include "services/Reprodutor.h"
 #include "Diagnostico.h"
 #include "Relogio.h"
 #include "services/Tempo.h"
@@ -119,6 +120,10 @@ namespace {
             return true;
         }
         if (Explorador::aberto()) return Explorador::tratar(acao);
+        if (acao == Acao::Confirmar && estado.reprodutorSelecionado()) {
+            Explorador::abrirAudio();
+            return true;
+        }
         if (acao == Acao::Confirmar && estado.badUsbSelecionado()) {
             Explorador::abrirScripts();
             return true;
@@ -308,6 +313,7 @@ void Menu::atualizar() {
     switch (evento) {
         case Evento::Entrar:
             Explorador::pararSimulacao();
+            Reprodutor::pausar();
             avisoVisivel = Tempo::Nenhum;
             Energia::permitirEntrada(true);
             prepararTela(true);
@@ -330,6 +336,7 @@ void Menu::atualizar() {
         const auto acao = lerTeclado();
         if (avisoVisivel != aviso) {
             Explorador::pararSimulacao();
+            Reprodutor::pausar();
             avisoVisivel = aviso;
             inicioAviso = millis();
             prepararTela(false);
@@ -358,7 +365,7 @@ void Menu::atualizar() {
         }
         return;
     }
-    if (!Energia::permitirEntrada(Explorador::simulando())) return;
+    if (!Energia::permitirEntrada(Explorador::simulando() || Reprodutor::tocando())) return;
     if (emEnergia && testeAnterior != Energia::testandoLed()) desenharConteudo();
     FerramentaRelogio::atualizar();
     if (Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();

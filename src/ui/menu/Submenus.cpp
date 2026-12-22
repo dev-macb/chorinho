@@ -79,6 +79,7 @@ namespace Menu {
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
         else if (estado.usbSelecionado()) dica("Enter: abrir USB");
         else if (estado.relogioSelecionado()) dica("Enter: abrir relógio");
+        else if (estado.reprodutorSelecionado()) dica("Enter: escolher áudio no SD");
         else if (estado.diagnosticoSelecionado()) dica("Enter: testar componentes");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");
         else if (estado.sistemaSelecionado()) dica("Enter: abrir sistema");

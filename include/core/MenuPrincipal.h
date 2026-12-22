@@ -9,12 +9,12 @@ namespace Menu {
     };
     constexpr size_t quantidade = sizeof(nomes) / sizeof(nomes[0]);
 
-    constexpr size_t linhaDiagnostico = 9;
+    constexpr size_t linhaDiagnostico = 10;
     constexpr size_t maxItens = linhaDiagnostico + 1;
     constexpr const char* itens[][maxItens] = {
         {"Voltar", "Instalados", "Gerenciar"},
         {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "GPIO / Expansão", "USB", "Áudio", "Periféricos externos"},
-        {"Voltar", "Terminal", "Relógio", "Bloco de notas", "Calculadora",
+        {"Voltar", "Terminal", "Relógio", "Reprodutor de áudio", "Bloco de notas", "Calculadora",
          "Conversores", "Geradores", "QR Code", "Utilitários de rede", "Diagnóstico"},
         {"Voltar", "Cartão SD", "Interno"},
         {"Voltar", "Tela", "Áudio", "Energia", "Conectividade", "Sistema", "Sobre"}
@@ -40,6 +40,9 @@ namespace Menu {
         bool badUsbSelecionado() const { return emUsb() && linha() == 1; }
         bool relogioSelecionado() const {
             return noSubmenu() && categoria() == 2 && linha() == 2;
+        }
+        bool reprodutorSelecionado() const {
+            return noSubmenu() && categoria() == 2 && linha() == 3;
         }
         bool diagnosticoSelecionado() const {
             return noSubmenu() && categoria() == 2 && linha() == linhaDiagnostico;

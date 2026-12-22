@@ -8,6 +8,8 @@
 #include <core/Relogio.h>
 #include <core/OrdemSD.h>
 #include <core/Leitor.h>
+#include <core/Wav.h>
+#include <core/Mp3.h>
 #include <core/Simulacao.h>
 #include <core/ControleSD.h>
 #include <core/Espaco.h>
@@ -83,7 +85,7 @@ void teste_atalho_voltar_preserva_categoria() {
 
 void teste_listas_circulares() {
     Menu::Estado menu;
-    const size_t totais[] = {3, 8, 10, 3, 7};
+    const size_t totais[] = {3, 8, 11, 3, 7};
     for (size_t i = 0; i < Menu::quantidade; ++i) {
         menu.aplicar(Menu::Acao::Confirmar);
         TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
@@ -625,10 +627,11 @@ void teste_modulos_e_ferramentas() {
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Voltar);
     menu.aplicar(Acao::Numero3);
-    const char* ferramentas[] = {"Voltar", "Terminal", "Relógio", "Bloco de notas",
+    const char* ferramentas[] = {"Voltar", "Terminal", "Relógio", "Reprodutor de áudio", "Bloco de notas",
         "Calculadora", "Conversores", "Geradores", "QR Code", "Utilitários de rede", "Diagnóstico"};
     for (auto nome : ferramentas) {
         TEST_ASSERT_EQUAL_STRING(nome, itens[menu.categoria()][menu.linha()]);
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Reprodutor de áudio"), menu.reprodutorSelecionado());
         TEST_ASSERT_EQUAL(!strcmp(nome, "Diagnóstico"), menu.diagnosticoSelecionado());
         menu.aplicar(Acao::Baixo);
     }
@@ -722,8 +725,91 @@ void teste_simulacao_local() {
     TEST_ASSERT_EQUAL_UINT(0, d.linha);
 }
 
+void teste_raiz_audio() {
+    auto pasta = Cartao::Pasta::audio();
+    TEST_ASSERT_FALSE(pasta.subir());
+    pasta.linha = 3;
+    TEST_ASSERT_TRUE(pasta.entrar("Album"));
+    TEST_ASSERT_EQUAL_STRING("/sd/audio/Album", pasta.caminho);
+    TEST_ASSERT_TRUE(pasta.subir());
+    TEST_ASSERT_EQUAL_UINT(3, pasta.linha);
+    TEST_ASSERT_FALSE(pasta.subir());
+    TEST_ASSERT_EQUAL_STRING("/sd/audio", pasta.caminho);
+    TEST_ASSERT_EQUAL_STRING("/sd", Cartao::Pasta{}.caminho);
+}
+
+void teste_leitura_mp3() {
+    TEST_ASSERT_TRUE(Mp3::aceita("som.Mp3"));
+    TEST_ASSERT_FALSE(Mp3::aceita("som.mp3.txt"));
+    FILE* f = tmpfile();
+    TEST_ASSERT_NOT_NULL(f);
+    unsigned hz = 0, canais = 0;
+    uint64_t total = 0;
+    // Três quadros MPEG-1 Layer III de silêncio, 128 kbps, 44,1 kHz.
+    uint8_t quadro[417] = {0xff, 0xfb, 0x90, 0x00};
+    for (int i = 0; i < 3; ++i) fwrite(quadro, 1, sizeof quadro, f);
+    rewind(f);
+    TEST_ASSERT_TRUE(Mp3::abrir(f, hz, canais, total));
+    TEST_ASSERT_EQUAL_UINT(44100, hz);
+    TEST_ASSERT_EQUAL_UINT(2, canais);
+    int16_t pcm[2304];
+    for (int i = 0; i < 3; ++i) {
+        TEST_ASSERT_EQUAL_UINT(1152, Mp3::ler(pcm, 1152));
+        TEST_ASSERT_EQUAL_INT(0, pcm[0]);
+    }
+    TEST_ASSERT_EQUAL_UINT(0, Mp3::ler(pcm, 1152));
+    TEST_ASSERT_EQUAL_UINT(100, Mp3::progresso());
+    Mp3::fechar();
+    fclose(f);
+
+    f = tmpfile();
+    TEST_ASSERT_NOT_NULL(f);
+    fputs("arquivo inválido", f);
+    rewind(f);
+    TEST_ASSERT_FALSE(Mp3::abrir(f, hz, canais, total));
+    fclose(f);
+}
+
+void teste_leitura_wav() {
+    TEST_ASSERT_TRUE(Wav::aceita("som.WaV"));
+    TEST_ASSERT_FALSE(Wav::aceita("som.wav.txt"));
+    uint8_t dados[] = {
+        'R','I','F','F',50,0,0,0,'W','A','V','E',
+        'J','U','N','K',1,0,0,0,1,0,
+        'f','m','t',' ',16,0,0,0,1,0,2,0,0x44,0xac,0,0,
+        0x10,0xb1,2,0,4,0,16,0,'d','a','t','a',4,0,0,0,42,0,0,0
+    };
+    FILE* f = tmpfile();
+    TEST_ASSERT_NOT_NULL(f);
+    Wav::Faixa faixa{};
+    auto ler = [&]() {
+        rewind(f);
+        fwrite(dados, 1, sizeof dados, f);
+        return Wav::ler(f, faixa);
+    };
+    TEST_ASSERT_TRUE(ler());
+    TEST_ASSERT_EQUAL_UINT(44100, faixa.hz);
+    TEST_ASSERT_EQUAL_UINT(4, faixa.bytes);
+    TEST_ASSERT_EQUAL_INT(42, fgetc(f));
+    dados[50] = 8;
+    TEST_ASSERT_FALSE(ler());
+    dados[50] = 4;
+    dados[30] = 3;
+    TEST_ASSERT_FALSE(ler());
+    dados[30] = 1;
+    dados[32] = 1;
+    dados[38] = 0x44; dados[39] = 0xac; dados[40] = 0;
+    dados[42] = 1; dados[44] = 8;
+    TEST_ASSERT_TRUE(ler());
+    TEST_ASSERT_EQUAL_UINT(1, faixa.quadro());
+    fclose(f);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_raiz_audio);
+    RUN_TEST(teste_leitura_mp3);
+    RUN_TEST(teste_leitura_wav);
     RUN_TEST(teste_simulacao_local);
     RUN_TEST(teste_modulos_e_ferramentas);
     RUN_TEST(teste_diagnostico_navegacao_e_consulta);

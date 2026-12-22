@@ -204,6 +204,7 @@ Menu principal
 ├── Ferramentas
 │   ├── Terminal
 │   ├── Relógio (alarmes, cronômetro, temporizador e Pomodoro)
+│   ├── Reprodutor de áudio (MP3 e WAV PCM em /audio e subpastas)
 │   ├── Bloco de notas
 │   ├── Calculadora
 │   ├── Conversores
@@ -224,7 +225,7 @@ Menu principal
     │   ├── Data e Hora
     │   └── Armazenamento
     │       ├── Ler do SD
-    │       ├── Salvar no SD
+    │       ├── Salvar no SD (cria /audio e /scripts se necessário)
     │       ├── Restaurar padrões
     │       └── Formatar cartão SD
     └── Sobre

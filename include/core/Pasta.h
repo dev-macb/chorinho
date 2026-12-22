@@ -9,6 +9,13 @@ namespace Cartao {
         unsigned linha = 0;
         unsigned superiores[32] = {};
         unsigned nivel = 0;
+        // A raiz do reprodutor não tem um nível superior navegável.
+        static Pasta audio() {
+            Pasta pasta;
+            strcpy(pasta.caminho, "/sd/audio");
+            return pasta;
+        }
+
         unsigned inicio() const { return linha / porPagina * porPagina; }
         unsigned indice() const { return linha % porPagina; }
 
