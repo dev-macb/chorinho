@@ -9,19 +9,18 @@ namespace Menu {
     };
     constexpr size_t quantidade = sizeof(nomes) / sizeof(nomes[0]);
 
-    constexpr size_t linhaDiagnostico = 10;
-    constexpr size_t maxItens = linhaDiagnostico + 1;
+    constexpr size_t linhaDiagnostico = 4;
+    constexpr size_t maxItens = 7;
     constexpr const char* itens[][maxItens] = {
         {"Voltar", "Instalados", "Gerenciar"},
-        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "GPIO / Expansão", "USB", "Áudio", "Periféricos externos"},
-        {"Voltar", "Terminal", "Relógio", "Reprodutor de áudio", "Bloco de notas", "Calculadora",
-         "Conversores", "Geradores", "QR Code", "Utilitários de rede", "Diagnóstico"},
+        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "GPIO / Expansão", "USB", "Periféricos externos"},
+        {"Voltar", "Relógio", "Reprodutor de áudio", "Gravador", "Diagnóstico"},
         {"Voltar", "Cartão SD", "Interno"},
         {"Voltar", "Tela", "Áudio", "Energia", "Conectividade", "Sistema", "Sobre"}
     };
     static_assert(sizeof(itens) / sizeof(itens[0]) == quantidade, "Falta submenu");
 
-    constexpr const char* itensUsb[] = {"Voltar", "BadUSB"};
+    constexpr const char* itensUsb[] = {"Voltar", "Teclado", "BadUSB"};
 
     class Estado {
         Navegacao<3> navegacao;
@@ -37,11 +36,15 @@ namespace Menu {
         bool usbSelecionado() const {
             return noSubmenu() && !emUsb() && categoria() == 1 && linha() == 5;
         }
-        bool badUsbSelecionado() const { return emUsb() && linha() == 1; }
+        bool tecladoUsbSelecionado() const { return emUsb() && linha() == 1; }
+        bool badUsbSelecionado() const { return emUsb() && linha() == 2; }
         bool relogioSelecionado() const {
-            return noSubmenu() && categoria() == 2 && linha() == 2;
+            return noSubmenu() && categoria() == 2 && linha() == 1;
         }
         bool reprodutorSelecionado() const {
+            return noSubmenu() && categoria() == 2 && linha() == 2;
+        }
+        bool gravadorSelecionado() const {
             return noSubmenu() && categoria() == 2 && linha() == 3;
         }
         bool diagnosticoSelecionado() const {

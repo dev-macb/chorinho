@@ -29,13 +29,17 @@ Nos menus, pressione G0 para mostrar o cachorro caminhando e farejando em um cic
 
 ## Módulos e Ferramentas
 
-**Módulos** (tecla 2) reúne Wi-Fi, Bluetooth, infravermelho, GPIO / Expansão, USB, áudio e periféricos externos.
+**Módulos** (tecla 2) reúne Wi-Fi, Bluetooth, infravermelho, GPIO / Expansão, USB e periféricos externos.
 
-**Ferramentas** (tecla 3) reúne Terminal, Relógio, Reprodutor de áudio, Bloco de notas, Calculadora, Conversores, Geradores, QR Code, Utilitários de rede e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico. Relógio, Reprodutor de áudio e Diagnóstico estão disponíveis. As demais ferramentas aparecem como “Em desenvolvimento”.
+**Ferramentas** (tecla 3) reúne Relógio, Reprodutor de áudio, Gravador e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico.
+
+**Módulos → USB → Teclado** permite digitar no computador usando o teclado físico do Cardputer. Use um cabo USB de dados, abra a opção e solte as teclas. O computador determina o layout de digitação. Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e Fn + Backspace para sair. O bloqueio e os avisos do relógio encerram o modo teclado.
+
+O dispositivo apresenta as interfaces de teclado HID e serial CDC desde a inicialização. A porta COM pode mudar após a atualização. As teclas físicas só são transmitidas com o modo Teclado aberto.
 
 **Módulos → USB → BadUSB** faz uma simulação visual local. Em `/scripts` na raiz do SD, coloque arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página.
 
-Enter inicia o destaque desde o começo, uma linha de tela a cada 900 ms, até o limite de 256 páginas. O LED fica vermelho durante a simulação. Enter ou Esc interrompe e mantém a página atual. Na prévia, Esc volta à lista. O firmware não interpreta comandos nem envia teclas por USB.
+Enter inicia o destaque desde o começo, uma linha de tela a cada 900 ms, até o limite de 256 páginas. O LED fica vermelho durante a simulação. Enter ou Esc interrompe e mantém a página atual. Na prévia, Esc volta à lista. A simulação não interpreta comandos nem envia teclas por USB.
 
 ## Ferramentas → Reprodutor de áudio
 
@@ -48,6 +52,17 @@ O áudio é lido em blocos. Quando o MP3 não informa a duração, a tela mostra
 - **Enter** inicia a faixa selecionada, pausa ou retoma. Ao terminar, Enter toca novamente.
 - **Esc** para e volta à lista com a faixa selecionada.
 - O volume segue **Configurações → Áudio**. Bloquear a tela ou receber um alarme pausa a faixa. Use Enter para retomar.
+
+## Ferramentas → Gravador
+
+Ao abrir o gravador, o microfone mostra o espectro de frequências ao vivo, dos graves à esquerda aos agudos à direita. A prévia não grava no cartão.
+
+- **Enter** inicia a gravação. Pressione novamente para pausar ou retomar.
+- **Esc** encerra e salva a gravação, inclusive em pausa. Na prévia, Esc volta a Ferramentas.
+- Depois de salvar, **Enter** abre uma nova prévia e **Esc** volta a Ferramentas.
+- O bloqueio de tela e os avisos do relógio encerram a captura e salvam a gravação em andamento.
+
+As gravações ficam em `/audio/REC_XXXXXXXX.wav` no cartão SD. O gravador cria a pasta se necessário. Cada minuto de áudio PCM mono de 16 bits a 16 kHz ocupa cerca de 1,92 MB. Para ouvir, abra **Ferramentas → Reprodutor de áudio**.
 
 ## Ferramentas → Relógio
 
@@ -133,7 +148,7 @@ Para testar, salve 15 s, reinicie e aguarde sem tocar no teclado. Pressione Ente
 
 Pressione `L` em **Configurações → Energia** para testar o LED verde do GPIO 21 por três segundos. O teste funciona sem cabo USB e não altera a barra de bateria nem as preferências.
 
-O LED e a barra ficam verdes quando há atividade USB do computador ou indícios de carga. **USB ativo** indica comunicação USB, inclusive com a bateria cheia. Não comprova corrente de carga. Após 500 ms sem quadros USB, o indicador volta a depender da tensão. No Cardputer v1.1, o M5Unified lê a tensão via ADC e não fornece o estado direto de carga. Para carregadores de tomada e cabos sem dados, **Carga estimada** depende da tensão da bateria. Uma alta de 30 mV entre médias de cinco segundos ativa o verde. Uma queda de 25 mV ou cerca de 90 segundos sem alta relevante desativam a indicação. Variações de consumo podem causar falsos positivos e uma carga lenta pode passar despercebida. O LED compartilha a alimentação da luz da tela e pode apagar com ela.
+O LED e a barra ficam verdes quando há atividade USB do computador ou indícios de carga. **USB ativo** indica comunicação USB, inclusive com a bateria cheia. Não comprova corrente de carga. Após 500 ms sem conexão USB reconhecida, o indicador volta a depender da tensão. No Cardputer v1.1, o M5Unified lê a tensão via ADC e não fornece o estado direto de carga. Para carregadores de tomada e cabos sem dados, **Carga estimada** depende da tensão da bateria. Uma alta de 30 mV entre médias de cinco segundos ativa o verde. Uma queda de 25 mV ou cerca de 90 segundos sem alta relevante desativam a indicação. Variações de consumo podem causar falsos positivos e uma carga lenta pode passar despercebida. O LED compartilha a alimentação da luz da tela e pode apagar com ela.
 
 ## Conectividade
 

@@ -33,12 +33,6 @@ namespace Config {
         return salvar(novo) ? Resultado::Importado : Resultado::FalhaNVS;
     }
 
-    static bool garantirPasta(const char* caminho) {
-        struct stat st;
-        if (stat(caminho, &st) == 0) return S_ISDIR(st.st_mode);
-        return errno == ENOENT && mkdir(caminho, 0777) == 0;
-    }
-
     static Resultado exportar() {
         std::string texto;
         if (!escrever(atual(), texto)) return Resultado::Invalido;
@@ -47,8 +41,8 @@ namespace Config {
         if (existe ? !S_ISREG(st.st_mode) : errno != ENOENT) return Resultado::FalhaSD;
         // Nunca sobrescreve arquivos auxiliares de uma gravação interrompida.
         if (!ausente(temporario) || !ausente(anterior)) return Resultado::Recuperar;
-        if (!garantirPasta("/sd/audio")) return Resultado::FalhaAudio;
-        if (!garantirPasta("/sd/scripts")) return Resultado::FalhaScripts;
+        if (!Cartao::garantirPasta("/sd/audio")) return Resultado::FalhaAudio;
+        if (!Cartao::garantirPasta("/sd/scripts")) return Resultado::FalhaScripts;
         FILE* f = fopen(temporario, "wb");
         if (!f) return Resultado::FalhaSD;
         bool ok = fwrite(texto.data(), 1, texto.size(), f) == texto.size();

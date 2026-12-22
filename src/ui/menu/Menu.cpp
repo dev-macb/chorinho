@@ -4,6 +4,8 @@
 #include "config/Preferencias.h"
 #include "config/Arquivo.h"
 #include "Explorador.h"
+#include "Gravador.h"
+#include "TecladoUsb.h"
 #include "services/Reprodutor.h"
 #include "Diagnostico.h"
 #include "Relogio.h"
@@ -114,6 +116,11 @@ namespace {
             FerramentaRelogio::abrir();
             return true;
         }
+        if (Gravador::aberto()) return Gravador::tratar(acao);
+        if (acao == Acao::Confirmar && estado.gravadorSelecionado()) {
+            Gravador::abrir();
+            return true;
+        }
         if (Diagnostico::aberto()) return Diagnostico::tratar(acao);
         if (acao == Acao::Confirmar && estado.diagnosticoSelecionado()) {
             Diagnostico::abrir();
@@ -122,6 +129,10 @@ namespace {
         if (Explorador::aberto()) return Explorador::tratar(acao);
         if (acao == Acao::Confirmar && estado.reprodutorSelecionado()) {
             Explorador::abrirAudio();
+            return true;
+        }
+        if (acao == Acao::Confirmar && estado.tecladoUsbSelecionado()) {
+            TecladoUsb::abrir();
             return true;
         }
         if (acao == Acao::Confirmar && estado.badUsbSelecionado()) {
@@ -234,6 +245,8 @@ namespace {
         tela.startWrite();
         tela.fillRect(0, 21, tela.width(), tela.height() - 21, Tema::fundo);
         if (FerramentaRelogio::aberta()) FerramentaRelogio::desenhar();
+        else if (TecladoUsb::aberto()) TecladoUsb::desenhar();
+        else if (Gravador::aberto()) Gravador::desenhar();
         else if (Diagnostico::aberto()) Diagnostico::desenhar();
         else if (Explorador::aberto()) Explorador::desenhar();
         else if (sistema.fase() == Sistema::Fase::DataHora) desenharRelogio(relogio, erroAoSalvar);
@@ -307,11 +320,18 @@ void Menu::atualizar() {
     Energia::atualizarCarga();
     const bool mudouCarga = anteriorCarga != Energia::indicadorVerde();
     const auto aviso = Tempo::motor.aviso();
+    if (aviso != Tempo::Nenhum) {
+        TecladoUsb::fechar();
+        Gravador::interromper();
+        Tempo::tocarAviso();
+    }
     using Bloqueio::Evento;
     const auto evento = disfarce.atualizar(millis(), M5Cardputer.BtnA.wasPressed(),
                                            M5Cardputer.Keyboard.isPressed() != 0, aviso != Tempo::Nenhum);
     switch (evento) {
         case Evento::Entrar:
+            TecladoUsb::fechar();
+            Gravador::interromper();
             Explorador::pararSimulacao();
             Reprodutor::pausar();
             avisoVisivel = Tempo::Nenhum;
@@ -365,10 +385,15 @@ void Menu::atualizar() {
         }
         return;
     }
-    if (!Energia::permitirEntrada(Explorador::simulando() || Reprodutor::tocando())) return;
+    if (!Energia::permitirEntrada(TecladoUsb::aberto() || Gravador::monitorando() || Explorador::simulando() || Reprodutor::tocando())) return;
     if (emEnergia && testeAnterior != Energia::testandoLed()) desenharConteudo();
     FerramentaRelogio::atualizar();
-    if (Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
+    if (Gravador::atualizar() || Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
+    if (TecladoUsb::aberto()) {
+        anterior = lerTeclado();
+        if (TecladoUsb::atualizar()) desenharConteudo();
+        return;
+    }
     if (Explorador::editando()) {
         anterior = lerTeclado();
         if (Explorador::editar()) desenharConteudo();

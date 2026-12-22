@@ -89,7 +89,7 @@ Apps externos / Ferramentas nativas
                 |
        Serviços compartilhados
                 |
-  Módulos (Wi-Fi, BLE, IR, USB, áudio)
+  Módulos (Wi-Fi, BLE, IR, USB)
                 |
     Drivers / M5Cardputer / M5GFX
                 |
@@ -198,19 +198,13 @@ Menu principal
 │   ├── Infravermelho
 │   ├── GPIO / Expansão
 │   ├── USB
+│   │   ├── Teclado (digitação pelo cabo USB)
 │   │   └── BadUSB (prévia e simulação local de texto em /scripts)
-│   ├── Áudio
 │   └── Periféricos externos
 ├── Ferramentas
-│   ├── Terminal
 │   ├── Relógio (alarmes, cronômetro, temporizador e Pomodoro)
 │   ├── Reprodutor de áudio (MP3 e WAV PCM em /audio e subpastas)
-│   ├── Bloco de notas
-│   ├── Calculadora
-│   ├── Conversores
-│   ├── Geradores
-│   ├── QR Code
-│   ├── Utilitários de rede
+│   ├── Gravador (espectro do microfone e gravação WAV em /audio)
 │   └── Diagnóstico
 ├── Arquivo
 │   ├── Cartão SD
@@ -440,7 +434,7 @@ Testes nativos não comprovam comunicação física.
 | BLE autorizado | Descobrir, exibir detalhes e cancelar |
 | IR | Comando selecionado em aparelho próprio |
 | Áudio | Teste curto com volume adequado |
-| USB | Logs e terminal |
+| USB | Serial CDC e teclado físico HID |
 | App válido | Copiar novo manifesto ao SD, atualizar, abrir e sair sem recompilar |
 | App inválido | Rejeição sem travar |
 | Uso repetido | Alternar ferramentas e observar heap mínimo/estabilidade |

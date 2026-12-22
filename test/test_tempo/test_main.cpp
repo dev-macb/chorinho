@@ -15,7 +15,7 @@ void tearDown() {}
 void teste_menu_e_retorno() {
     Menu::Estado menu;
     menu.aplicar(Acao::Numero3);
-    for (int i = 0; i < 2; ++i) menu.aplicar(Acao::Baixo);
+    menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.relogioSelecionado());
     Motor m;
     Painel p;

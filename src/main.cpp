@@ -2,6 +2,7 @@
 #include <M5Cardputer.h>
 #include "ui/abertura/Abertura.h"
 #include "ui/menu/Menu.h"
+#include "ui/menu/TecladoUsb.h"
 #include "config/Preferencias.h"
 #include "services/Ajustes.h"
 #include "services/Conectividade.h"
@@ -19,6 +20,7 @@ void setup() {
     tela.setRotation(rotacaoHorizontal);
 
     Serial.begin(115200);
+    TecladoUsb::iniciar();
     Config::iniciar();
     Ajustes::iniciar();
     Conectividade::iniciar();

@@ -43,7 +43,13 @@ namespace Cartao {
         return unidade.cardType() != CARD_NONE && unidade.readRAW(setor, 0);
     }
 
-    bool montar() {
+    bool garantirPasta(const char* caminho) {
+        struct stat st;
+        if (stat(caminho, &st) == 0) return S_ISDIR(st.st_mode);
+        return errno == ENOENT && mkdir(caminho, 0777) == 0;
+    }
+
+    static bool conectar() {
         filtro = Filtro::Todos;
         fechar();
         sd.pasta = Pasta{};
@@ -51,6 +57,15 @@ namespace Cartao {
         SPI.begin(40, 39, 14, cs);
         if (!unidade.begin(cs, SPI, 25000000, "/sd", 5, false) || !presente()) return false;
         memcpy(setorInicial, setor, sizeof setor);
+        return true;
+    }
+
+    bool montarGravador() {
+        return conectar();
+    }
+
+    bool montar() {
+        if (!conectar()) return false;
         sd.total = unidade.totalBytes();
         sd.usado = unidade.usedBytes();
         return sd.total && sd.usado <= sd.total && presente();

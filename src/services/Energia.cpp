@@ -2,7 +2,7 @@
 #include <core/Carga.h>
 #include <M5Cardputer.h>
 #include <esp32-hal-rgb-led.h>
-#include <HWCDC.h>
+#include <tusb.h>
 #include "config/Preferencias.h"
 
 namespace Energia {
@@ -67,8 +67,8 @@ namespace Energia {
     void atualizarCarga() {
         static uint32_t ultima = 0;
         const uint32_t agora = millis();
-        // isPlugged observa quadros USB mesmo sem um monitor serial aberto.
-        const bool conectado = usb.atualizar(agora, HWCDC::isPlugged());
+        // A enumeração USB independe da abertura do monitor serial.
+        const bool conectado = usb.atualizar(agora, tud_mounted());
         static bool usbAnterior = false;
         const bool mudouUsb = conectado != usbAnterior;
         usbAnterior = conectado;

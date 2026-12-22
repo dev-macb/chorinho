@@ -33,7 +33,7 @@ namespace Icones {
         Voltar, Instalados, Gerenciar, Wifi, Bluetooth, Infravermelho,
         Chip, Usb, Audio, Controle, Terminal, Diagnostico, Cartao,
         Interno, Tela, Energia, Conectividade, Sistema, Sobre, Pasta, Documento, Salvar, Carregar, Relogio, Editar, Copiar, Mover, Colar, Excluir, Teclado,
-        Perifericos, BadUsb, Notas, Calculadora, Conversores, Geradores, QrCode, Rede, Alarme, Cronometro, Timer, Pomodoro, TotalSimbolos
+        Perifericos, BadUsb, Notas, Calculadora, Conversores, Geradores, QrCode, Rede, Alarme, Cronometro, Timer, Pomodoro, Microfone, TotalSimbolos
     };
     constexpr uint8_t simbolos[][8] = {
         {0x00,0x10,0x30,0x7f,0x7f,0x30,0x10,0x00}, // Voltar
@@ -77,15 +77,15 @@ namespace Icones {
         {0x66,0x99,0x24,0x42,0x42,0x7e,0x00,0x18}, // Alarme
         {0x38,0x12,0x3c,0x52,0x52,0x42,0x42,0x3c}, // Cronômetro
         {0xff,0x42,0x24,0x18,0x18,0x24,0x7e,0xff}, // Temporizador
-        {0x14,0x38,0x7e,0x91,0xa1,0x81,0x42,0x3c}  // Pomodoro
+        {0x14,0x38,0x7e,0x91,0xa1,0x81,0x42,0x3c}, // Pomodoro
+        {0x18,0x3c,0x3c,0x3c,0x42,0x3c,0x18,0x3c}  // Microfone
     };
 
     static_assert(sizeof simbolos / sizeof *simbolos == TotalSimbolos, "Falta ícone");
     constexpr Simbolo submenus[][Menu::maxItens] = {
         {Voltar, Instalados, Gerenciar},
-        {Voltar, Wifi, Bluetooth, Infravermelho, Chip, Usb, Audio, Perifericos},
-        {Voltar, Terminal, Relogio, Audio, Notas, Calculadora, Conversores, Geradores,
-         QrCode, Rede, Diagnostico},
+        {Voltar, Wifi, Bluetooth, Infravermelho, Chip, Usb, Perifericos},
+        {Voltar, Relogio, Audio, Microfone, Diagnostico},
         {Voltar, Cartao, Interno},
         {Voltar, Tela, Audio, Energia, Conectividade, Sistema, Sobre}
     };

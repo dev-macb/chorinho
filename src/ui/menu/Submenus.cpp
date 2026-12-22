@@ -10,10 +10,12 @@ namespace Menu {
     void desenharSubmenu(const Estado& estado, const Sistema& sistema, bool emConectividade, size_t linhaRadio) {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
         if (estado.emUsb()) {
+            constexpr Icones::Simbolo usb[] = {Icones::Voltar, Icones::Teclado, Icones::BadUsb};
             cabecalho("USB");
             for (size_t i = 0; i < estado.total(); ++i)
-                linhaLista(i, estado.linha() == i, i ? Icones::BadUsb : Icones::Voltar, itensUsb[i]);
-            dica(estado.badUsbSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
+                linhaLista(i, estado.linha() == i, usb[i], itensUsb[i]);
+            dica(estado.tecladoUsbSelecionado() ? "Enter: usar teclado USB" :
+                 estado.badUsbSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
             return;
         }
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
@@ -80,6 +82,7 @@ namespace Menu {
         else if (estado.usbSelecionado()) dica("Enter: abrir USB");
         else if (estado.relogioSelecionado()) dica("Enter: abrir relógio");
         else if (estado.reprodutorSelecionado()) dica("Enter: escolher áudio no SD");
+        else if (estado.gravadorSelecionado()) dica("Enter: abrir microfone");
         else if (estado.diagnosticoSelecionado()) dica("Enter: testar componentes");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");
         else if (estado.sistemaSelecionado()) dica("Enter: abrir sistema");

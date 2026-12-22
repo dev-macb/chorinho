@@ -15,6 +15,8 @@ namespace Cartao {
     };
     const Dados& dados();
     bool montar();
+    bool montarGravador();
+    bool garantirPasta(const char* caminho);
     bool formatar();
     bool presente();
     void fechar();

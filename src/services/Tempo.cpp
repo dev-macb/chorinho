@@ -53,8 +53,12 @@ namespace Tempo {
             tm data = {};
             if (Relogio::ler(data)) motor.verificarHora(data);
         }
+    }
+
+    void tocarAviso() {
         const auto aviso = motor.aviso();
         if (aviso == Nenhum) return;
+        const auto t = agora();
         if (aviso != tocando) {
             tocando = aviso;
             inicio = proximoBip = t;

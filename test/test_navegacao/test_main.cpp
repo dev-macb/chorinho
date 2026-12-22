@@ -9,6 +9,7 @@
 #include <core/OrdemSD.h>
 #include <core/Leitor.h>
 #include <core/Wav.h>
+#include <core/Captura.h>
 #include <core/Mp3.h>
 #include <core/Simulacao.h>
 #include <core/ControleSD.h>
@@ -85,7 +86,7 @@ void teste_atalho_voltar_preserva_categoria() {
 
 void teste_listas_circulares() {
     Menu::Estado menu;
-    const size_t totais[] = {3, 8, 11, 3, 7};
+    const size_t totais[] = {3, 7, 5, 3, 7};
     for (size_t i = 0; i < Menu::quantidade; ++i) {
         menu.aplicar(Menu::Acao::Confirmar);
         TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
@@ -612,12 +613,15 @@ void teste_modulos_e_ferramentas() {
     menu.aplicar(Acao::Cima);
     TEST_ASSERT_EQUAL_STRING("Periféricos externos", itens[menu.categoria()][menu.linha()]);
     menu.aplicar(Acao::Cima);
-    menu.aplicar(Acao::Cima);
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(menu.emUsb());
-    TEST_ASSERT_EQUAL_UINT(2, menu.total());
+    TEST_ASSERT_EQUAL_UINT(3, menu.total());
     TEST_ASSERT_EQUAL_STRING("Voltar", itensUsb[menu.linha()]);
+    menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.tecladoUsbSelecionado());
+    TEST_ASSERT_FALSE(menu.badUsbSelecionado());
+    TEST_ASSERT_EQUAL_STRING("Teclado", itensUsb[menu.linha()]);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.badUsbSelecionado());
     menu.aplicar(Acao::Voltar);
@@ -627,10 +631,11 @@ void teste_modulos_e_ferramentas() {
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Voltar);
     menu.aplicar(Acao::Numero3);
-    const char* ferramentas[] = {"Voltar", "Terminal", "Relógio", "Reprodutor de áudio", "Bloco de notas",
-        "Calculadora", "Conversores", "Geradores", "QR Code", "Utilitários de rede", "Diagnóstico"};
+    const char* ferramentas[] = {"Voltar", "Relógio", "Reprodutor de áudio", "Gravador", "Diagnóstico"};
     for (auto nome : ferramentas) {
         TEST_ASSERT_EQUAL_STRING(nome, itens[menu.categoria()][menu.linha()]);
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Relógio"), menu.relogioSelecionado());
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Gravador"), menu.gravadorSelecionado());
         TEST_ASSERT_EQUAL(!strcmp(nome, "Reprodutor de áudio"), menu.reprodutorSelecionado());
         TEST_ASSERT_EQUAL(!strcmp(nome, "Diagnóstico"), menu.diagnosticoSelecionado());
         menu.aplicar(Acao::Baixo);
@@ -725,6 +730,33 @@ void teste_simulacao_local() {
     TEST_ASSERT_EQUAL_UINT(0, d.linha);
 }
 
+void teste_gravador() {
+    int16_t sinal[Captura::bloco] = {};
+    Captura::Espectro espectro;
+    espectro.analisar(sinal);
+    for (auto v : espectro.barras) TEST_ASSERT_EQUAL_UINT(0, v);
+    for (unsigned i = 0; i < Captura::bloco; ++i)
+        sinal[i] = int16_t(12000 * sinf(6.2831853f * i * 1000 / Captura::hz));
+    espectro.analisar(sinal);
+    for (unsigned i = 0; i < Captura::bandas; ++i)
+        if (i != 3) TEST_ASSERT_TRUE(espectro.barras[3] > espectro.barras[i]);
+
+    FILE* f = tmpfile();
+    TEST_ASSERT_NOT_NULL(f);
+    const int fd = fileno(f);
+    TEST_ASSERT_TRUE(Captura::cabecalho(fd, 0));
+    TEST_ASSERT_EQUAL_UINT(sizeof sinal, write(fd, sinal, sizeof sinal));
+    TEST_ASSERT_TRUE(Captura::cabecalho(fd, sizeof sinal));
+    rewind(f);
+    Wav::Faixa faixa{};
+    TEST_ASSERT_TRUE(Wav::ler(f, faixa));
+    TEST_ASSERT_EQUAL_UINT(16000, faixa.hz);
+    TEST_ASSERT_EQUAL_UINT(1, faixa.canais);
+    TEST_ASSERT_EQUAL_UINT(16, faixa.bits);
+    TEST_ASSERT_EQUAL_UINT(sizeof sinal, faixa.bytes);
+    fclose(f);
+}
+
 void teste_raiz_audio() {
     auto pasta = Cartao::Pasta::audio();
     TEST_ASSERT_FALSE(pasta.subir());
@@ -807,6 +839,7 @@ void teste_leitura_wav() {
 
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_gravador);
     RUN_TEST(teste_raiz_audio);
     RUN_TEST(teste_leitura_mp3);
     RUN_TEST(teste_leitura_wav);
