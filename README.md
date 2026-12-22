@@ -2,7 +2,7 @@
 
 Firmware para o **M5Stack Cardputer v1.1**, com tela horizontal de 240 × 135 px.
 
-Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu horizontal. A categoria selecionada aparece maior no centro, entre as duas vizinhas. Os cinco marcadores indicam a posição no carrossel.
+Na versão `0.2.0-dev`, após o banner e a animação do cachorro, o aparelho abre a tela de bloqueio por padrão. Pressione G0 para acessar o menu horizontal. A categoria selecionada aparece maior no centro, entre as duas vizinhas. Os cinco marcadores indicam a posição no carrossel.
 
 ## Controles
 
@@ -15,11 +15,11 @@ Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu h
 | Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
 | Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
 
-O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Sistema → Data e Hora**. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Data e Hora**. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
 
 ## Data e Hora
 
-Em **Configurações → Sistema → Data e Hora**, use esquerda e direita para selecionar hora, minuto, dia, mês ou ano. Cima e baixo alteram o campo em azul. Enter aplica a hora local no formato de 24 horas e zera os segundos. Esc cancela.
+Em **Configurações → Data e Hora**, use esquerda e direita para selecionar hora, minuto, dia, mês ou ano. Cima e baixo alteram o campo em azul. Enter aplica a hora local no formato de 24 horas e zera os segundos. Esc cancela.
 
 O menu e o disfarce usam o relógio do sistema. Sem hora válida, o editor começa à meia-noite da data de compilação. Após perda de alimentação, confira a hora e reajuste se necessário. Não há sincronização automática pela rede.
 
@@ -29,13 +29,17 @@ Nos menus, pressione G0 para mostrar o cachorro caminhando e farejando em um cic
 
 ## Módulos e Ferramentas
 
-**Módulos** (tecla 2) reúne Wi-Fi, Bluetooth, infravermelho, GPIO / Expansão, USB e periféricos externos.
+**Módulos** (tecla 2) reúne Wi-Fi, Bluetooth, infravermelho, USB, GPIO / Expansão e periféricos externos.
 
 **Ferramentas** (tecla 3) reúne Relógio, Reprodutor de áudio, Gravador e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico.
 
+**Módulos → Bluetooth → Teclado** permite digitar pelo teclado físico do Cardputer em um computador ou celular com suporte a teclado BLE. Abra a opção e procure **Chorinho** nas configurações Bluetooth do outro dispositivo. Se aparecer um código de seis dígitos no Cardputer, digite-o no dispositivo que está fazendo o pareamento. Solte as teclas e aguarde **Teclado ativo**.
+
+Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e **Fn + Backspace** para sair. O bloqueio e os avisos do relógio encerram a sessão. O modo Bluetooth não envia teclas pelo cabo. Ao sair, o firmware restaura o estado anterior do rádio e mantém a preferência salva em Conectividade.
+
 **Módulos → USB → Teclado** permite digitar no computador usando o teclado físico do Cardputer. Use um cabo USB de dados, abra a opção e solte as teclas. O computador determina o layout de digitação. Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e Fn + Backspace para sair. O bloqueio e os avisos do relógio encerram o modo teclado.
 
-O dispositivo apresenta as interfaces de teclado HID e serial CDC desde a inicialização. A porta COM pode mudar após a atualização. As teclas físicas só são transmitidas com o modo Teclado aberto.
+O dispositivo apresenta as interfaces de teclado HID e serial CDC desde a inicialização. A porta COM pode mudar após a atualização. As teclas físicas só são transmitidas pelo cabo com o modo Teclado USB aberto.
 
 **Módulos → USB → BadUSB** faz uma simulação visual local. Em `/scripts` na raiz do SD, coloque arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página.
 
@@ -51,7 +55,7 @@ O áudio é lido em blocos. Quando o MP3 não informa a duração, a tela mostra
 
 - **Enter** inicia a faixa selecionada, pausa ou retoma. Ao terminar, Enter toca novamente.
 - **Esc** para e volta à lista com a faixa selecionada.
-- O volume segue **Configurações → Áudio**. Bloquear a tela ou receber um alarme pausa a faixa. Use Enter para retomar.
+- O volume segue **Configurações → Tela e Notificação → Áudio**. Bloquear a tela ou receber um alarme pausa a faixa. Use Enter para retomar.
 
 ## Ferramentas → Gravador
 
@@ -75,7 +79,7 @@ Abra a ferramenta pelo menu **Ferramentas → Relógio**. Use as setas verticais
 - **Temporizador** — escolha horas, minutos ou segundos com esquerda/direita e ajuste com cima/baixo. Enter inicia, pausa ou retoma. **Z** interrompe a contagem e volta a 00:00:00. Ao terminar, Enter ou Esc fecha o aviso.
 - **Pomodoro** — Enter inicia, pausa manualmente ou retoma uma sessão de foco. A duração padrão é 20 minutos. Antes de iniciar, pressione **C** para escolher de 1 a 90 minutos com as setas e salve com Enter. **R** restaura a duração configurada e deixa a contagem parada até pressionar Enter. Ao terminar, o aparelho emite um aviso e aguarda uma nova sessão, sem intervalos automáticos.
 
-Se a data ou a hora do sistema for inválida, o cabeçalho mostra **Sem hora**. Ainda é possível editar alarmes, mas eles só disparam após o ajuste em **Configurações → Sistema → Data e Hora**. A validação é local e não confere a hora com uma fonte externa. Cronômetro, temporizador e Pomodoro continuam disponíveis.
+Se a data ou a hora do sistema for inválida, o cabeçalho mostra **Sem hora**. Ainda é possível editar alarmes, mas eles só disparam após o ajuste em **Configurações → Data e Hora**. A validação é local e não confere a hora com uma fonte externa. Cronômetro, temporizador e Pomodoro continuam disponíveis.
 
 O volume configurado vale para todos os avisos, inclusive o silêncio. Com a iluminação desligada por inatividade, um aviso acende a tela. No disfarce, o aviso aparece sobre a animação. Enquanto o aviso está ativo, G0 não desbloqueia o aparelho. Ao encerrar ou adiar, o cachorro reaparece e o menu permanece bloqueado. O aviso do Pomodoro fecha após cinco segundos em tela.
 
@@ -90,7 +94,7 @@ Pressione **3** e selecione **Diagnóstico**. O painel reúne seis componentes, 
 | Teclado | Enter inicia uma nova contagem. Solte Enter e pressione as teclas. Laranja indica tecla pressionada e verde indica tecla já detectada. Esc sai e fica fora da contagem de 55 teclas. O total fica visível no painel. |
 | Tela | Resolução e brilho. Enter abre as barras de cor e escala de cinza. As setas laterais percorrem vermelho, verde, azul, branco, preto e uma grade de contraste. Esc sai mesmo na tela preta. |
 | Áudio | Volume e disponibilidade do microfone segundo o driver, sem gravação. Enter solicita um tom atenuado de 880 Hz por 180 ms. O volume zero é respeitado. Confira o som pelo ouvido. |
-| Energia e LED | Indicação de carga. Enter acende o LED azul por três segundos, mesmo durante a carga. Depois retorna ao verde de carga ou apaga. |
+| Bateria | Mostra a indicação de carga disponível. |
 | Rádios | Mostra os rádios ligados. Enter atualiza sem alterar o Wi-Fi ou Bluetooth LE. |
 | Memória e SD | Percentuais usados no SPIFFS e no cartão. A consulta começa ao abrir o painel e pode ser repetida com Enter. O teste monta o cartão, lê a raiz e desmonta sem gravar ou formatar. Aguarde a conclusão para sair ou remover o cartão. Dois traços indicam leitura indisponível. |
 
@@ -98,7 +102,7 @@ Pressione **3** e selecione **Diagnóstico**. O painel reúne seis componentes, 
 
 Ao abrir, o Chorinho tenta montar o microSD sem formatar e mostra espaço total, usado e livre do sistema de arquivos em unidades decimais (1 GB = 1.000 MB). O cachorro gira por pelo menos um segundo na montagem e nas novas tentativas. Nas pastas, a animação aparece se a leitura passar de 120 ms. Esc solicita a saída assim que a leitura terminar. A barra indica a porcentagem usada. Enter abre a raiz. Após Voltar, aparecem as pastas em ordem alfabética e depois os arquivos, também em ordem alfabética, com fonte regular. O explorador relê o diretório a cada troca de página para manter o consumo de memória limitado. Use cima e baixo para percorrer a lista em páginas de quatro linhas. As setas na lateral indicam páginas disponíveis. A lista usa os mesmos ícones de seleção e cores dos submenus e abrevia nomes longos com reticências. Enter abre pastas ou mostra os detalhes do arquivo. A tela apresenta extensão, tamanho decimal, bytes, última modificação registrada no cartão e pasta. A data depende do relógio que gravou o arquivo. As setas laterais percorrem nomes longos nos detalhes. Esc ou Backspace sobe um nível mantendo o foco. Saia do resumo para desmontar o cartão antes de removê-lo.
 
-Para formatar, acesse **Configurações → Sistema → Armazenamento → Formatar cartão SD**.
+Para formatar, acesse **Configurações → Armazenamento → Formatar cartão SD**.
 
 A navegação não altera os arquivos. O caminho da pasta admite até 32 níveis e 255 bytes incluindo o prefixo `/sd`. Se o cartão estiver ausente ou houver erro de leitura, verifique o encaixe e pressione Enter para tentar novamente. Esc retorna ao menu Arquivo.
 
@@ -126,27 +130,24 @@ A tela mostra o espaço total, usado e livre do sistema de arquivos SPIFFS em un
 
 Se o SPIFFS não puder ser montado, a tela informa a capacidade da partição quando disponível e sinaliza a ausência de dados de uso. A consulta não formata a memória.
 
-## Brilho da tela
+## Tela e Notificação
 
-Em **Configurações → Tela**, pressione Enter para abrir o ajuste. Use `,` e `/` para diminuir e aumentar o brilho em passos de 5 pontos percentuais (5% a 100%). A tela muda imediatamente. Enter salva na NVS e Esc ou Backspace restaura o valor anterior. O brilho salvo é aplicado antes do banner. O padrão é 80%.
+Em **Configurações → Tela e Notificação**, use cima e baixo para selecionar a opção e as setas laterais para alterar o valor. Enter em um dos ajustes salva as quatro opções. Esc, Backspace ou Voltar descartam as alterações.
+
+- **Brilho** varia de 5% a 100% em passos de 5 pontos percentuais, com prévia imediata. O padrão é 80%.
+- **Áudio** ajusta o volume de 0% a 100% em passos de 5 pontos percentuais. Cada mudança produz um bip curto, exceto em 0% (mudo). O padrão é 30%.
+- **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade desliga apenas a iluminação. A primeira tecla reacende a tela sem executar ações.
+- **Iniciar na tela de bloqueio** começa em Sim. Escolha Não para abrir o menu diretamente após a animação. G0 continua disponível nos dois modos.
 
 Para verificar na placa, salve 40%, reinicie e confira o valor. Ajuste para 60%, cancele e confirme que o brilho voltou a 40%.
-
-## Volume
-
-Em **Configurações → Áudio**, pressione Enter. Use `,` e `/` para ajustar o volume de 0% a 100% em passos de 5 pontos percentuais. Cada mudança produz um bip curto, exceto em 0% (mudo). Enter salva na NVS. Esc ou Backspace cancela a prévia e restaura o volume anterior. O padrão é 30%.
 
 Na placa, salve 20%, reinicie e confira o valor. Reduza até 0%, confirme o silêncio e cancele. O volume deve voltar a 20% sem alterar o brilho.
 
 ## Energia
 
-Em **Configurações → Energia**, consulte a carga estimada e a tensão da bateria, atualizadas a cada cinco segundos. Se a leitura for inválida, a tela indica que a bateria está indisponível.
+Em **Configurações → Energia → Reiniciar**, confirme o reinício com a seta direita e Enter. A opção inicial é Cancelar. As preferências são mantidas.
 
-Use `,` e `/` para escolher entre Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min e 10 min. Enter grava o prazo na NVS. Esc ou Backspace descarta a alteração. A inatividade desliga apenas a iluminação da tela. O firmware continua funcionando.
-
-Para testar, salve 15 s, reinicie e aguarde sem tocar no teclado. Pressione Enter e confira se a tela volta ao brilho anterior sem abrir nenhuma opção. Solte e pressione novamente para navegar.
-
-Pressione `L` em **Configurações → Energia** para testar o LED verde do GPIO 21 por três segundos. O teste funciona sem cabo USB e não altera a barra de bateria nem as preferências.
+Em **Configurações → Energia → Consultar Bateria**, consulte a carga estimada e a tensão da bateria, atualizadas a cada cinco segundos. Se a leitura for inválida, a tela indica que a bateria está indisponível.
 
 O LED e a barra ficam verdes quando há atividade USB do computador ou indícios de carga. **USB ativo** indica comunicação USB, inclusive com a bateria cheia. Não comprova corrente de carga. Após 500 ms sem conexão USB reconhecida, o indicador volta a depender da tensão. No Cardputer v1.1, o M5Unified lê a tensão via ADC e não fornece o estado direto de carga. Para carregadores de tomada e cabos sem dados, **Carga estimada** depende da tensão da bateria. Uma alta de 30 mV entre médias de cinco segundos ativa o verde. Uma queda de 25 mV ou cerca de 90 segundos sem alta relevante desativam a indicação. Variações de consumo podem causar falsos positivos e uma carga lenta pode passar despercebida. O LED compartilha a alimentação da luz da tela e pode apagar com ela.
 
@@ -158,25 +159,26 @@ O Wi-Fi funciona em modo estação. Bluetooth ativa o controlador BLE do ESP32-S
 
 Para testar na placa, ligue apenas o Wi-Fi, reinicie e confira os dois estados. Repita apenas com Bluetooth e depois com ambos. Desligue os dois e verifique novamente após reiniciar.
 
-## Sistema
+## Armazenamento
 
-Em **Configurações → Sistema → Armazenamento → Formatar cartão SD**, o firmware verifica a leitura do cartão e abre a confirmação com **Cancelar** selecionado. Esc ou Enter em Cancelar retorna a Armazenamento. Seta direita e Enter em **Formatar** apagam todos os dados e recriam o volume FAT/FAT32. Faça backup antes. Não remova o cartão nem desligue o aparelho durante a operação.
+Em **Configurações → Armazenamento → Formatar cartão SD**, o firmware verifica a leitura do cartão e abre a confirmação com **Cancelar** selecionado. Esc ou Enter em Cancelar retorna a Armazenamento. Seta direita e Enter em **Formatar** apagam todos os dados e recriam o volume FAT/FAT32. Faça backup antes. Não remova o cartão nem desligue o aparelho durante a operação.
 
-Em **Configurações → Sistema**, escolha **Reiniciar** para manter as preferências. Abra **Armazenamento → Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
+Abra **Configurações → Armazenamento → Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
 
 A confirmação começa em **Cancelar**. Use a seta direita e Enter para executar. Esc ou Backspace cancela mesmo com a ação selecionada. Se a limpeza falhar, o dispositivo exibe um erro e não reinicia.
 
 ### Configurações no cartão SD
 
-Em **Configurações → Sistema → Armazenamento**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Antes de gravar o perfil, o firmware cria as pastas `/audio` e `/scripts` que faltarem na raiz do cartão. O conteúdo das pastas existentes é preservado. Se algum desses nomes já pertencer a um arquivo, o salvamento é interrompido e a tela indica qual caminho verificar. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
+Em **Configurações → Armazenamento**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Antes de gravar o perfil, o firmware cria as pastas `/audio` e `/scripts` que faltarem na raiz do cartão. O conteúdo das pastas existentes é preservado. Se algum desses nomes já pertencer a um arquivo, o salvamento é interrompido e a tela indica qual caminho verificar. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
 
 O [exemplo de fábrica](docs/chorinho.json) pode ser copiado para a raiz do cartão. A inicialização normal usa a NVS e independe do cartão. O firmware lê as chaves das versões anteriores até salvar o novo perfil. Restaurar padrões também redefine os extras e preserva o arquivo do cartão.
 
-O JSON aceita até 2.048 bytes em UTF-8, versão 1, cinco campos obrigatórios em `padroes` e um objeto `extras` opcional. Use números inteiros e booleanos JSON.
+O JSON aceita até 2.048 bytes em UTF-8, versão 1, cinco campos obrigatórios e um opcional em `padroes` e um objeto `extras` opcional. Use números inteiros e booleanos JSON.
 
 | Campo | Valores |
 |---|---|
 | `brilho`, `volume` | Múltiplos de 5 até 100, mínimos de 5 e 0 respectivamente |
+| `iniciarBloqueado` | Opcional, `true` por padrão e `false` para abrir o menu |
 | `inatividade` | 0, 15, 30, 60, 120, 300 ou 600 segundos |
 | `wifi`, `ble` | `true` ou `false` |
 | `extras.leituraMs` | Tempo mínimo da montagem do SD de 0 a 5.000 ms |
@@ -236,7 +238,7 @@ $porta = Read-Host "Porta do Cardputer"
 .\.venv\Scripts\pio.exe run -e cardputer -t upload --upload-port $porta
 ```
 
-Após reiniciar, confira o banner, a animação e os cinco ícones do menu. Verifique os acentos dos nomes, a barra de status e a passagem circular nos dois sentidos. Abra cada categoria e confirme que **Voltar** restaura a seleção. A serial a 115200 baud informa as dimensões da tela na inicialização.
+Após reiniciar, confira o banner e a animação. Se o bloqueio estiver ativo, pressione G0. Confira os cinco ícones do menu. Verifique os acentos dos nomes, a barra de status e a passagem circular nos dois sentidos. Abra cada categoria e confirme que **Voltar** restaura a seleção. A serial a 115200 baud informa as dimensões da tela na inicialização.
 
 ## Organização do código
 

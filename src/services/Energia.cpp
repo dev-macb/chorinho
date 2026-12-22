@@ -27,26 +27,18 @@ namespace Energia {
 
     // No ESP-IDF 4 o backend RMT do M5Unified não implementa a escrita do LED.
     constexpr uint8_t pinoRGB = 21;
-    static uint32_t inicioTeste;
-    static bool teste = false;
     static bool simulando;
-    static CorLed corTeste = CorLed::Verde;
-
-    bool testandoLed() { return teste; }
-    bool testandoAzul() { return teste && corTeste == CorLed::Azul; }
 
     static void atualizarLed(bool forcar = false) {
         static uint32_t envio = 0;
         static uint8_t anterior = 0;
         const uint32_t agora = millis();
-        if (teste && agora - inicioTeste >= 3000) teste = false;
-        const bool azul = !simulando && testandoAzul();
-        const bool verde = !simulando && !azul && (teste || indicadorVerde());
-        const uint8_t cor = simulando ? 3 : azul ? 2 : verde ? 1 : 0;
+        const bool verde = !simulando && indicadorVerde();
+        const uint8_t cor = simulando ? 3 : verde ? 1 : 0;
         // O LED da v1.1 compartilha a alimentação da iluminação da tela.
         if (!M5Cardputer.Display.getBrightness()) return;
         if (!forcar && anterior == cor && (!cor || agora - envio < 250)) return;
-        neopixelWrite(pinoRGB, simulando ? 64 : 0, verde ? 64 : 0, azul ? 64 : 0);
+        neopixelWrite(pinoRGB, simulando ? 64 : 0, verde ? 64 : 0, 0);
         envio = agora;
         anterior = cor;
     }
@@ -54,13 +46,6 @@ namespace Energia {
     void indicarSimulacao(bool ativa) {
         if (simulando == ativa) return;
         simulando = ativa;
-        atualizarLed(true);
-    }
-
-    void testarLed(CorLed cor) {
-        corTeste = cor;
-        inicioTeste = millis();
-        teste = true;
         atualizarLed(true);
     }
 
@@ -106,15 +91,6 @@ namespace Energia {
         atualizarLed(true);
         tempo.carregar(Config::atual().inatividade);
         tempo.atualizar(millis(), true);
-    }
-
-    bool salvar() {
-        if (!tempo.alterado()) return true;
-        auto novo = Config::atual();
-        novo.inatividade = tempo.valor().segundos;
-        const bool ok = Config::salvar(novo);
-        if (ok) tempo.confirmar();
-        return ok;
     }
 
     bool permitirEntrada(bool atividadeG0) {

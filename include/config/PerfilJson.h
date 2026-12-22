@@ -21,10 +21,12 @@ namespace Config {
         if (!doc["versao"].is<int>() || doc["versao"].as<int>() != 1 ||
             !doc["padroes"].is<JsonObject>() || doc.size() > 3) return false;
         auto base = doc["padroes"].as<JsonObjectConst>();
-        if (base.size() != 5 || !base["brilho"].is<int>() || !base["volume"].is<int>() ||
+        const bool temBloqueio = base["iniciarBloqueado"].is<bool>();
+        if (base.size() != (temBloqueio ? 6u : 5u) || !base["brilho"].is<int>() || !base["volume"].is<int>() ||
             !base["inatividade"].is<int>() || !base["wifi"].is<bool>() || !base["ble"].is<bool>()) return false;
         Perfil p;
         p.brilho = base["brilho"];
+        if (temBloqueio) p.iniciarBloqueado = base["iniciarBloqueado"];
         p.volume = base["volume"];
         p.inatividade = base["inatividade"];
         p.wifi = base["wifi"];
@@ -55,6 +57,7 @@ namespace Config {
         doc["versao"] = 1;
         auto base = doc["padroes"].to<JsonObject>();
         base["brilho"] = p.brilho;
+        base["iniciarBloqueado"] = p.iniciarBloqueado;
         base["volume"] = p.volume;
         base["inatividade"] = p.inatividade;
         base["wifi"] = p.wifi;

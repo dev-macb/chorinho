@@ -50,13 +50,14 @@ namespace Menu {
     }
 
     inline void linhaLista(unsigned linha, bool foco, Icones::Simbolo simbolo,
-                           const char* nome, const char* status = nullptr, bool ativo = false) {
+                           const char* nome, const char* status = nullptr, bool ativo = false, float escala = 1.5f) {
         auto& tela = M5Cardputer.Display;
         const int y = 23 + 24 * linha;
         if (foco) tela.drawRoundRect(8, y, 218, 22, 3, Tema::destaque);
         const auto corIcone = foco ? Tema::titulo : Tema::secundario;
         desenharIcone(simbolo, 15, y + 3, corIcone);
         const auto corTexto = foco ? Tema::destaque : Tema::secundario;
+        tela.setFont(simbolo == Icones::Documento ? &fonts::efontJA_12 : &fonts::efontJA_12_b);
         int direita = 218;
         if (status) {
             tela.setTextSize(1);
@@ -65,8 +66,7 @@ namespace Menu {
             tela.drawString(status, direita, y + 5);
             direita -= 6;
         }
-        tela.setFont(simbolo == Icones::Documento ? &fonts::efontJA_12 : &fonts::efontJA_12_b);
-        tela.setTextSize(1.5f);
+        tela.setTextSize(escala, 1.5f);
         tela.setTextColor(corTexto);
         nomeLimitado(nome, 39, y + 2, direita - 39);
     }

@@ -9,15 +9,10 @@ namespace Energia {
     };
     Bateria lerBateria();
     void atualizarCarga();
-    enum class CorLed { Verde, Azul };
     void indicarSimulacao(bool ativa);
-    void testarLed(CorLed cor = CorLed::Verde);
-    bool testandoLed();
-    bool testandoAzul();
     bool indicadorVerde();
     const char* estadoCarga();
     extern Inatividade tempo;
     void iniciar();
-    bool salvar();
     bool permitirEntrada(bool atividadeG0 = false);
 }

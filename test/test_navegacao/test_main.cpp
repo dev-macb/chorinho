@@ -1,4 +1,5 @@
 #include <core/Navegacao.h>
+#include <core/Teclado.h>
 #include <core/Diagnostico.h>
 #include <core/AcoesSD.h>
 #include <core/TransferenciaSD.h>
@@ -119,17 +120,61 @@ void teste_sobre_preserva_foco() {
     }
 }
 
+void teste_tela_notificacao() {
+    using namespace Menu;
+    Estado menu;
+    menu.aplicar(Acao::Numero5);
+    const char* ordem[] = {"Voltar", "Data e Hora", "Tela e Notificação", "Energia",
+                           "Armazenamento", "Conectividade", "Sobre"};
+    for (auto nome : ordem) {
+        TEST_ASSERT_EQUAL_STRING(nome, itens[menu.categoria()][menu.linha()]);
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Data e Hora"), menu.dataHoraSelecionada());
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Tela e Notificação"), menu.telaSelecionada());
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Energia"), menu.energiaSelecionada());
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Armazenamento"), menu.armazenamentoSelecionado());
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Conectividade"), menu.conectividadeSelecionada());
+        TEST_ASSERT_EQUAL(!strcmp(nome, "Sobre"), menu.sobreSelecionado());
+        menu.aplicar(Acao::Baixo);
+    }
+    TEST_ASSERT_EQUAL_UINT(0, menu.linha());
+    auto linha = PainelTela::Voltar;
+    for (auto nome : {"Voltar", "Brilho", "Áudio", "Apagar tela após", "Iniciar na tela de bloqueio"}) {
+        TEST_ASSERT_EQUAL_STRING(nome, PainelTela::nomes[linha]);
+        linha = PainelTela::mover(linha, true);
+    }
+    TEST_ASSERT_EQUAL_UINT(PainelTela::Voltar, linha);
+    TEST_ASSERT_EQUAL_UINT(PainelTela::Bloqueio, PainelTela::mover(linha, false));
+}
+
+void teste_consultar_bateria() {
+    using namespace Menu;
+    Sistema painel;
+    painel.abrirEnergia();
+    TEST_ASSERT_EQUAL_UINT(3, painel.quantidade());
+    painel.aplicar(Acao::Cima);
+    for (auto saida : {Acao::Confirmar, Acao::Voltar}) {
+        painel.aplicar(Acao::Confirmar);
+        TEST_ASSERT_TRUE(painel.fase() == Sistema::Fase::Bateria);
+        painel.aplicar(Acao::Direita);
+        TEST_ASSERT_TRUE(painel.fase() == Sistema::Fase::Bateria);
+        painel.aplicar(saida);
+        TEST_ASSERT_TRUE(painel.fase() == Sistema::Fase::Lista);
+        TEST_ASSERT_EQUAL_UINT(2, painel.linha());
+    }
+    painel.aplicar(Acao::Voltar);
+    TEST_ASSERT_TRUE(painel.fase() == Sistema::Fase::Fechado);
+}
+
 void teste_sistema_confirmacoes() {
     using namespace Menu;
     using Pedido = Sistema::Pedido;
     Sistema sistema;
-    sistema.abrir();
+    sistema.abrirEnergia();
     TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
     for (auto esperado : {Pedido::Reiniciar, Pedido::Restaurar}) {
         sistema.aplicar(Acao::Baixo);
         if (esperado == Pedido::Restaurar) {
-            sistema.aplicar(Acao::Baixo);
-            sistema.aplicar(Acao::Confirmar);
+            sistema.abrirArmazenamento();
             TEST_ASSERT_TRUE(sistema.emArmazenamento());
             TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
             sistema.aplicar(Acao::Cima);
@@ -154,9 +199,7 @@ void teste_sistema_confirmacoes() {
 void teste_sistema_erro_e_retorno() {
     using namespace Menu;
     Sistema sistema;
-    sistema.abrir();
-    sistema.aplicar(Acao::Cima);
-    sistema.aplicar(Acao::Confirmar);
+    sistema.abrirArmazenamento();
     sistema.aplicar(Acao::Cima);
     sistema.aplicar(Acao::Cima);
     sistema.falha();
@@ -165,13 +208,6 @@ void teste_sistema_erro_e_retorno() {
     TEST_ASSERT_TRUE(sistema.pedido() == Sistema::Pedido::Restaurar);
     sistema.aplicar(Acao::Voltar);
     TEST_ASSERT_FALSE(sistema.emArmazenamento());
-    TEST_ASSERT_EQUAL_UINT(Sistema::linhaArmazenamento, sistema.linha());
-    sistema.aplicar(Acao::Confirmar);
-    TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
-    sistema.aplicar(Acao::Confirmar);
-    TEST_ASSERT_FALSE(sistema.emArmazenamento());
-    TEST_ASSERT_EQUAL_UINT(Sistema::linhaArmazenamento, sistema.linha());
-    sistema.aplicar(Acao::Voltar);
     TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Fechado);
 }
 
@@ -312,10 +348,7 @@ void teste_sd_ordem_alfabetica() {
 void teste_formatacao_somente_em_armazenamento() {
     using namespace Menu;
     Sistema s;
-    s.abrir();
-    TEST_ASSERT_EQUAL_UINT(4, s.quantidade());
-    s.aplicar(Acao::Cima);
-    s.aplicar(Acao::Confirmar);
+    s.abrirArmazenamento();
     TEST_ASSERT_TRUE(s.emArmazenamento());
     TEST_ASSERT_EQUAL_UINT(5, s.quantidade());
     TEST_ASSERT_EQUAL_UINT(0, s.linha());
@@ -327,15 +360,13 @@ void teste_formatacao_somente_em_armazenamento() {
     s.aplicar(Acao::Baixo);
     TEST_ASSERT_EQUAL_UINT(0, s.linha());
     s.aplicar(Acao::Voltar);
-    TEST_ASSERT_EQUAL_UINT(Sistema::linhaArmazenamento, s.linha());
+    TEST_ASSERT_TRUE(s.fase() == Sistema::Fase::Fechado);
 }
 
 void teste_sistema_sd() {
     using namespace Menu;
     Sistema s;
-    s.abrir();
-    s.aplicar(Acao::Cima);
-    s.aplicar(Acao::Confirmar);
+    s.abrirArmazenamento();
     TEST_ASSERT_TRUE(s.emArmazenamento());
     s.aplicar(Acao::Baixo);
     for (auto pedido : {Sistema::Pedido::Importar, Sistema::Pedido::Exportar}) {
@@ -358,6 +389,7 @@ void teste_sistema_sd() {
 void teste_perfil_json() {
     Config::Perfil origem, copia;
     origem.brilho = 35;
+    origem.iniciarBloqueado = false;
     origem.volume = 0;
     origem.wifi = true;
     origem.inatividade = 120;
@@ -369,6 +401,7 @@ void teste_perfil_json() {
     TEST_ASSERT_TRUE(Config::escrever(origem, texto));
     TEST_ASSERT_TRUE(Config::ler(texto, copia));
     TEST_ASSERT_EQUAL_INT(35, copia.brilho);
+    TEST_ASSERT_FALSE(copia.iniciarBloqueado);
     TEST_ASSERT_EQUAL_INT(0, copia.volume);
     TEST_ASSERT_TRUE(copia.wifi);
     TEST_ASSERT_FALSE(copia.ble);
@@ -383,6 +416,8 @@ void teste_perfil_invalido() {
     Config::Perfil p;
     const std::string base = R"({"versao":1,"padroes":{"brilho":45,"volume":20,"wifi":true,"ble":false,"inatividade":0})";
     TEST_ASSERT_TRUE(Config::ler(base + "}", p));
+    TEST_ASSERT_TRUE(p.iniciarBloqueado);
+    TEST_ASSERT_FALSE(Config::ler(base.substr(0, base.size()-1) + R"(,"iniciarBloqueado":"sim"}})", p));
     TEST_ASSERT_EQUAL_INT(1000, p.leituraMs);
     p.brilho = 60;
     TEST_ASSERT_FALSE(Config::ler(base, p));
@@ -466,19 +501,15 @@ void teste_texto_binario() {
 void teste_relogio_campos_circulares() {
     Menu::Estado menu;
     menu.aplicar(Menu::Acao::Numero5);
-    menu.aplicar(Menu::Acao::Cima);
-    menu.aplicar(Menu::Acao::Cima);
-    TEST_ASSERT_TRUE(menu.sistemaSelecionado());
+    menu.aplicar(Menu::Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.dataHoraSelecionada());
     Menu::Sistema sistema;
-    sistema.abrir();
-    sistema.aplicar(Menu::Acao::Baixo);
-    sistema.aplicar(Menu::Acao::Baixo);
     for (auto saida : {Menu::Acao::Confirmar, Menu::Acao::Voltar}) {
-        TEST_ASSERT_TRUE(sistema.aplicar(Menu::Acao::Confirmar) == Menu::Sistema::Pedido::Nenhum);
+        sistema.abrirDataHora();
         TEST_ASSERT_TRUE(sistema.fase() == Menu::Sistema::Fase::DataHora);
         TEST_ASSERT_TRUE(sistema.aplicar(saida) == Menu::Sistema::Pedido::Nenhum);
-        TEST_ASSERT_TRUE(sistema.fase() == Menu::Sistema::Fase::Lista);
-        TEST_ASSERT_EQUAL_UINT(Menu::Sistema::linhaDataHora, sistema.linha());
+        TEST_ASSERT_TRUE(sistema.fase() == Menu::Sistema::Fase::Fechado);
+        TEST_ASSERT_TRUE(menu.dataHoraSelecionada());
     }
     tm local = {};
     local.tm_year = 124;
@@ -610,9 +641,28 @@ void teste_modulos_e_ferramentas() {
     using namespace Menu;
     Estado menu;
     menu.aplicar(Acao::Numero2);
+    menu.aplicar(Acao::Baixo);
+    menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.bluetoothSelecionado());
+    menu.aplicar(Acao::Confirmar);
+    TEST_ASSERT_TRUE(menu.emBluetooth());
+    TEST_ASSERT_FALSE(menu.emUsb());
+    TEST_ASSERT_EQUAL_UINT(2, menu.total());
+    TEST_ASSERT_EQUAL_STRING("Voltar", itensBluetooth[menu.linha()]);
+    menu.aplicar(Acao::Cima);
+    TEST_ASSERT_TRUE(menu.tecladoBluetoothSelecionado());
+    TEST_ASSERT_FALSE(menu.tecladoUsbSelecionado());
+    TEST_ASSERT_EQUAL_STRING("Teclado", itensBluetooth[menu.linha()]);
+    menu.aplicar(Acao::Voltar);
+    TEST_ASSERT_TRUE(menu.bluetoothSelecionado());
+    menu.aplicar(Acao::Cima);
+    menu.aplicar(Acao::Cima);
     menu.aplicar(Acao::Cima);
     TEST_ASSERT_EQUAL_STRING("Periféricos externos", itens[menu.categoria()][menu.linha()]);
     menu.aplicar(Acao::Cima);
+    TEST_ASSERT_EQUAL_STRING("GPIO / Expansão", itens[menu.categoria()][menu.linha()]);
+    menu.aplicar(Acao::Cima);
+    TEST_ASSERT_EQUAL_STRING("USB", itens[menu.categoria()][menu.linha()]);
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(menu.emUsb());
@@ -710,8 +760,8 @@ void teste_diagnostico_cores_som_e_led() {
     TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar) == AcaoTeste::Som);
     TEST_ASSERT_FALSE(d.detalhe);
     d.aplicar(Acao::Direita);
-    TEST_ASSERT_EQUAL_INT(EnergiaLed, d.item);
-    TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar) == AcaoTeste::Led);
+    TEST_ASSERT_EQUAL_INT(Bateria, d.item);
+    TEST_ASSERT_TRUE(d.aplicar(Acao::Confirmar) == AcaoTeste::Nenhuma);
 }
 
 void teste_simulacao_local() {
@@ -837,8 +887,44 @@ void teste_leitura_wav() {
     fclose(f);
 }
 
+void teste_teclado_sessao() {
+    using namespace TecladoHid;
+    for (auto modo : {Modo::Usb, Modo::Bluetooth}) {
+        Sessao s;
+        TEST_ASSERT_FALSE(s.conectar(true));
+        s.abrir(modo, true);
+        TEST_ASSERT_TRUE(s.conectar(true));
+        TEST_ASSERT_TRUE(s.estado == Estado::AguardandoSoltar);
+        unsigned envios = 0;
+        auto enviar = [&](const Relatorio& r) { return ++envios > 1 && r == Relatorio{}; };
+        TEST_ASSERT_FALSE(s.ativar(true, enviar));
+        TEST_ASSERT_EQUAL_UINT(0, envios);
+        TEST_ASSERT_FALSE(s.ativar(false, enviar));
+        TEST_ASSERT_TRUE(s.ativar(false, enviar));
+        TEST_ASSERT_FALSE(s.ativar(false, enviar));
+        TEST_ASSERT_EQUAL_UINT(2, envios);
+        TEST_ASSERT_FALSE(s.conectar(true));
+        const uint8_t teclas[] = {0x36, 0x38, 0x33, 0x37, 0x35, 4, 5};
+        const Relatorio esperado = {3, 0, 0x50, 0x4f, 0x52, 0x51, 0x29, 4};
+        s.anterior = s.ler(3, true, teclas, sizeof teclas);
+        TEST_ASSERT_TRUE(s.anterior == esperado);
+        TEST_ASSERT_TRUE(s.ler(3, false, teclas, sizeof teclas) == esperado);
+        TEST_ASSERT_TRUE(s.ler(0, false, nullptr, 0) == Relatorio{});
+        TEST_ASSERT_EQUAL_UINT8(0x36, s.ler(0, false, teclas, 1)[2]);
+        TEST_ASSERT_TRUE(s.conectar(false));
+        TEST_ASSERT_TRUE(s.anterior == Relatorio{});
+        TEST_ASSERT_TRUE(s.conectar(true));
+        TEST_ASSERT_TRUE(s.estado == Estado::AguardandoSoltar);
+    }
+    Sessao s;
+    s.abrir(Modo::Bluetooth, false);
+    TEST_ASSERT_FALSE(s.conectar(true));
+    TEST_ASSERT_TRUE(s.estado == Estado::Falha);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_teclado_sessao);
     RUN_TEST(teste_gravador);
     RUN_TEST(teste_raiz_audio);
     RUN_TEST(teste_leitura_mp3);
@@ -871,6 +957,8 @@ int main() {
     RUN_TEST(teste_sd_selecao);
     RUN_TEST(teste_sd_retorno);
     RUN_TEST(teste_sd_limites);
+    RUN_TEST(teste_tela_notificacao);
+    RUN_TEST(teste_consultar_bateria);
     RUN_TEST(teste_sistema_confirmacoes);
     RUN_TEST(teste_sistema_erro_e_retorno);
     RUN_TEST(teste_sobre_preserva_foco);

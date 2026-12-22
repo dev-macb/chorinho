@@ -17,7 +17,6 @@ namespace Diagnostico {
     static uint32_t ultima, inicioSom;
     static const char* retornoSom = nullptr;
     static bool falhaSom;
-    static bool estadoLed;
     static Energia::Bateria bateria;
 
     struct Opcao { const char* nome; Icones::Simbolo icone; const char* ajuda; };
@@ -25,7 +24,7 @@ namespace Diagnostico {
         {"Teclado", Icones::Teclado, "Enter: testar teclas   Esc: voltar"},
         {"Tela", Icones::Tela, "Enter: testar pixels   Esc: voltar"},
         {"Áudio", Icones::Audio, "Enter: emitir tom   Esc: voltar"},
-        {"Energia e LED", Icones::Energia, "Enter: LED azul 3 s   Esc: voltar"},
+        {"Bateria", Icones::Energia, "Esc: voltar"},
         {"Rádios", Icones::Conectividade, "Enter: atualizar   Esc: voltar"},
         {"Memória e SD", Icones::Interno, "Enter: reler discos   Esc: voltar"}
     };
@@ -54,10 +53,6 @@ namespace Diagnostico {
             retornoSom = nullptr;
         }
         if (pedido == AcaoTeste::Consultar) consultar();
-        if (pedido == AcaoTeste::Led) {
-            Energia::testarLed(Energia::CorLed::Azul);
-            estadoLed = Energia::testandoAzul();
-        }
         if (pedido == AcaoTeste::Som) {
             inicioSom = millis();
             falhaSom = !testarSom();
@@ -72,10 +67,6 @@ namespace Diagnostico {
         bool mudou = false;
         if (lendo && !consultando()) {
             lendo = false;
-            mudou = true;
-        }
-        if (estadoLed != Energia::testandoAzul()) {
-            estadoLed = Energia::testandoAzul();
             mudou = true;
         }
         const auto agora = millis();
@@ -172,9 +163,8 @@ namespace Diagnostico {
         snprintf(texto,sizeof texto,"%d%%  Mic %s",Ajustes::volume.percentual(),mic ? "disp." : "N/D");
         bloco(Audio,retornoSom ? retornoSom : som ? texto : "Saída N/D",
               retornoSom ? (falhaSom ? Tema::perigo : Tema::destaque) : som && mic ? Tema::texto : Tema::perigo);
-        const bool ledAzul = Energia::testandoAzul();
-        bloco(EnergiaLed,ledAzul ? "Teste azul" : Energia::indicadorVerde() ? Energia::estadoCarga() : "Sem indicação",
-              ledAzul ? Tema::destaque : Energia::indicadorVerde() ? Tema::ativo : Tema::texto);
+        bloco(Bateria, Energia::indicadorVerde() ? Energia::estadoCarga() : "Sem indicação",
+              Energia::indicadorVerde() ? Tema::ativo : Tema::texto);
         const bool wifi = Conectividade::ativo(Conectividade::Radio::Wifi);
         const bool ble = Conectividade::ativo(Conectividade::Radio::Ble);
         bloco(Radios,wifi ? (ble ? "Wi-Fi + BLE" : "Wi-Fi ligado") : ble ? "BLE ligado" : "Desligados",

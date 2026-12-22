@@ -2,6 +2,7 @@
   "versao": 1,
   "padroes": {
     "brilho": 80,
+    "iniciarBloqueado": true,
     "volume": 30,
     "inatividade": 0,
     "wifi": false,

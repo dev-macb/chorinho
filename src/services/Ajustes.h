@@ -7,6 +7,6 @@ namespace Ajustes {
     extern Ajuste volume;
     void iniciar();
     bool ajustar(Ajuste& ajuste, bool aumentar);
-    bool salvar(Ajuste& ajuste);
-    void cancelar(Ajuste& ajuste);
+    bool salvarTela(bool iniciarBloqueado);
+    void cancelarTela();
 }

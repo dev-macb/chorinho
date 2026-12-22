@@ -12,6 +12,7 @@ namespace Config {
 
     struct Perfil {
         int brilho = brilhoInicial;
+        bool iniciarBloqueado = true;
         int volume = volumeInicial;
         int inatividade = 0;
         bool wifi = false;

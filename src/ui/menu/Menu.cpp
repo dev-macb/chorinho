@@ -5,7 +5,7 @@
 #include "config/Arquivo.h"
 #include "Explorador.h"
 #include "Gravador.h"
-#include "TecladoUsb.h"
+#include "TecladoFisico.h"
 #include "services/Reprodutor.h"
 #include "Diagnostico.h"
 #include "Relogio.h"
@@ -31,8 +31,9 @@ namespace {
     Sistema sistema;
     bool emConectividade = false;
     size_t linhaRadio = 0;
-    Ajuste* edicao = nullptr;
-    bool emEnergia = false;
+    bool emTela = false;
+    PainelTela::Item linhaTela = PainelTela::Brilho;
+    bool iniciarBloqueado = true;
     Relogio::Edicao relogio(tm{});
     bool erroPrevia = false;
     bool erroAoSalvar = false;
@@ -56,7 +57,6 @@ namespace {
                 if (teclado.isKeyPressed('r')) return Acao::ReiniciarCiclo;
                 if (teclado.isKeyPressed('c')) return Acao::Configurar;
             }
-            if (emEnergia && teclado.isKeyPressed('l')) return Acao::TestarLed;
             if (teclado.isKeyPressed('x')) return Acao::LimparTransferencia;
             if (teclado.isKeyPressed('a')) return Acao::Acoes;
             if (!estado.noSubmenu()) {
@@ -131,8 +131,8 @@ namespace {
             Explorador::abrirAudio();
             return true;
         }
-        if (acao == Acao::Confirmar && estado.tecladoUsbSelecionado()) {
-            TecladoUsb::abrir();
+        if (acao == Acao::Confirmar && (estado.tecladoUsbSelecionado() || estado.tecladoBluetoothSelecionado())) {
+            TecladoFisico::abrir(estado.tecladoBluetoothSelecionado() ? TecladoHid::Modo::Bluetooth : TecladoHid::Modo::Usb);
             return true;
         }
         if (acao == Acao::Confirmar && estado.badUsbSelecionado()) {
@@ -175,11 +175,6 @@ namespace {
         if (sistema.fase() != Sistema::Fase::Fechado) {
             if (sistema.fase() == Sistema::Fase::Ocupado) return false;
             const auto pedido = sistema.aplicar(acao);
-            if (sistema.fase() == Sistema::Fase::DataHora) {
-                relogio = Relogio::abrir();
-                erroAoSalvar = false;
-                return true;
-            }
             if (pedido == Sistema::Pedido::PrepararFormato) {
                 Explorador::abrirFormatacao();
                 return true;
@@ -197,42 +192,40 @@ namespace {
             return true;
         }
         erroPrevia = false;
-        if (emEnergia) {
-            if (acao == Acao::TestarLed) {
-                Energia::testarLed();
-                return true;
-            }
-            if (acao == Acao::Voltar) {
-                Energia::tempo.cancelar();
-                emEnergia = false;
-            } else if (acao == Acao::Confirmar) {
-                erroAoSalvar = !Energia::salvar();
-                emEnergia = erroAoSalvar;
-                return true;
-            } else if (acao == Acao::Esquerda || acao == Acao::Direita) {
-                Energia::tempo.ajustar(acao == Acao::Direita);
-            } else return false;
-        } else if (!edicao) {
+        if (!emTela) {
             if (acao != Acao::Confirmar) return estado.aplicar(acao);
-            if (estado.telaSelecionada()) edicao = &Ajustes::brilho;
-            else if (estado.audioSelecionado()) edicao = &Ajustes::volume;
-            else if (estado.energiaSelecionada()) emEnergia = true;
+            if (estado.telaSelecionada()) {
+                emTela = true;
+                linhaTela = PainelTela::Brilho;
+                iniciarBloqueado = Config::atual().iniciarBloqueado;
+            } else if (estado.energiaSelecionada()) sistema.abrirEnergia();
             else if (estado.conectividadeSelecionada()) {
                 emConectividade = true;
                 linhaRadio = 0;
-            } else if (estado.sistemaSelecionado()) sistema.abrir();
-            else return estado.aplicar(acao);
-        } else if (acao == Acao::Voltar) {
-            Ajustes::cancelar(*edicao);
-            edicao = nullptr;
-        } else if (acao == Acao::Confirmar) {
-            if (!Ajustes::salvar(*edicao)) {
-                erroAoSalvar = true;
-                return true;
+            } else if (estado.armazenamentoSelecionado()) sistema.abrirArmazenamento();
+            else if (estado.dataHoraSelecionada()) {
+                sistema.abrirDataHora();
+                relogio = Relogio::abrir();
             }
-            edicao = nullptr;
+            else return estado.aplicar(acao);
+        } else if (acao == Acao::Cima || acao == Acao::Baixo) {
+            linhaTela = PainelTela::mover(linhaTela, acao == Acao::Baixo);
+        } else if (acao == Acao::Voltar || (linhaTela == PainelTela::Voltar && acao == Acao::Confirmar)) {
+            Ajustes::cancelarTela();
+            emTela = false;
+        } else if (acao == Acao::Confirmar) {
+            erroAoSalvar = !Ajustes::salvarTela(iniciarBloqueado);
+            emTela = erroAoSalvar;
+            return true;
         } else if (acao == Acao::Esquerda || acao == Acao::Direita) {
-            erroPrevia = !Ajustes::ajustar(*edicao, acao == Acao::Direita);
+            const bool direita = acao == Acao::Direita;
+            switch (linhaTela) {
+                case PainelTela::Brilho: Ajustes::ajustar(Ajustes::brilho, direita); break;
+                case PainelTela::Audio: erroPrevia = !Ajustes::ajustar(Ajustes::volume, direita); break;
+                case PainelTela::Inatividade: Energia::tempo.ajustar(direita); break;
+                case PainelTela::Bloqueio: iniciarBloqueado = !iniciarBloqueado; break;
+                default: return false;
+            }
         } else {
             return false;
         }
@@ -245,13 +238,13 @@ namespace {
         tela.startWrite();
         tela.fillRect(0, 21, tela.width(), tela.height() - 21, Tema::fundo);
         if (FerramentaRelogio::aberta()) FerramentaRelogio::desenhar();
-        else if (TecladoUsb::aberto()) TecladoUsb::desenhar();
+        else if (TecladoFisico::aberto()) TecladoFisico::desenhar();
         else if (Gravador::aberto()) Gravador::desenhar();
         else if (Diagnostico::aberto()) Diagnostico::desenhar();
         else if (Explorador::aberto()) Explorador::desenhar();
         else if (sistema.fase() == Sistema::Fase::DataHora) desenharRelogio(relogio, erroAoSalvar);
-        else if (emEnergia) desenharEnergia(erroAoSalvar);
-        else if (edicao) desenharAjuste(edicao, erroAoSalvar, erroPrevia);
+        else if (sistema.fase() == Sistema::Fase::Bateria) desenharBateria();
+        else if (emTela) desenharTela(linhaTela, iniciarBloqueado, erroAoSalvar, erroPrevia);
         else if (estado.emSobre()) desenharSobre();
         else if (estado.noSubmenu()) desenharSubmenu(estado, sistema, emConectividade, linhaRadio);
         else desenharPrincipal();
@@ -310,18 +303,21 @@ namespace {
 void Menu::iniciar() {
     Energia::iniciar();
     Tempo::iniciar();
-    restaurarTela();
+    disfarce.iniciar(millis(), Config::atual().iniciarBloqueado);
+    if (disfarce.bloqueado()) {
+        prepararTela(true);
+        Bloqueio::iniciar();
+    } else restaurarTela();
 }
 
 void Menu::atualizar() {
     Tempo::atualizar();
-    const bool testeAnterior = Energia::testandoLed();
     const bool anteriorCarga = Energia::indicadorVerde();
     Energia::atualizarCarga();
     const bool mudouCarga = anteriorCarga != Energia::indicadorVerde();
     const auto aviso = Tempo::motor.aviso();
     if (aviso != Tempo::Nenhum) {
-        TecladoUsb::fechar();
+        TecladoFisico::fechar();
         Gravador::interromper();
         Tempo::tocarAviso();
     }
@@ -330,7 +326,7 @@ void Menu::atualizar() {
                                            M5Cardputer.Keyboard.isPressed() != 0, aviso != Tempo::Nenhum);
     switch (evento) {
         case Evento::Entrar:
-            TecladoUsb::fechar();
+            TecladoFisico::fechar();
             Gravador::interromper();
             Explorador::pararSimulacao();
             Reprodutor::pausar();
@@ -385,13 +381,12 @@ void Menu::atualizar() {
         }
         return;
     }
-    if (!Energia::permitirEntrada(TecladoUsb::aberto() || Gravador::monitorando() || Explorador::simulando() || Reprodutor::tocando())) return;
-    if (emEnergia && testeAnterior != Energia::testandoLed()) desenharConteudo();
+    if (!Energia::permitirEntrada(TecladoFisico::aberto() || Gravador::monitorando() || Explorador::simulando() || Reprodutor::tocando())) return;
     FerramentaRelogio::atualizar();
     if (Gravador::atualizar() || Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
-    if (TecladoUsb::aberto()) {
+    if (TecladoFisico::aberto()) {
         anterior = lerTeclado();
-        if (TecladoUsb::atualizar()) desenharConteudo();
+        if (TecladoFisico::atualizar()) desenharConteudo();
         return;
     }
     if (Explorador::editando()) {
@@ -417,8 +412,9 @@ void Menu::atualizar() {
     }
     anterior = acao;
 
-    if (!FerramentaRelogio::aberta() && (!estado.noSubmenu() || emEnergia) && renovarStatus(mudouCarga)) {
-        if (emEnergia) desenharBateria();
+    const bool bateria = sistema.fase() == Sistema::Fase::Bateria;
+    if (!FerramentaRelogio::aberta() && (!estado.noSubmenu() || bateria) && renovarStatus(mudouCarga)) {
+        if (bateria) desenharBateria();
         else atualizarStatus();
     }
 }

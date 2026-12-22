@@ -183,7 +183,7 @@ Listas com quatro a cinco linhas visíveis, rolagem vertical, texto truncado ou 
 
 Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones azuis pixelados e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
 
-Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela, as setas horizontais ajustam o brilho de 5% a 100%, Enter salva na NVS e Esc cancela. Em Configurações → Áudio, os mesmos controles ajustam o volume de 0% a 100% com prévia sonora, exceto em 0%. Configurações → Energia mostra carga estimada e tensão e permite salvar o prazo de inatividade na NVS. A primeira tecla restaura a iluminação sem executar ações. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com preferências independentes na NVS e ambos desligados por padrão. Configurações → Sistema permite reiniciar e ajustar a data e a hora. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
+Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela e Notificação, as setas verticais selecionam o ajuste e as horizontais alteram o brilho (5% a 100%), o volume (0% a 100%), o prazo de inatividade ou o início na tela de bloqueio (Sim por padrão). O áudio tem prévia sonora, exceto em 0%. Enter salva os quatro valores na NVS e Esc cancela. G0 libera o menu após a abertura. Configurações → Energia reúne Reiniciar e Consultar Bateria. A consulta mostra apenas a carga estimada, a tensão e o estado de carga. A primeira tecla restaura a iluminação sem executar ações. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com preferências independentes na NVS e ambos desligados por padrão. Configurações → Data e Hora permite ajustar o relógio. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
 
 ### Hierarquia
 
@@ -195,11 +195,12 @@ Menu principal
 ├── Módulos
 │   ├── Wi-Fi
 │   ├── Bluetooth
+│   │   └── Teclado (digitação física via BLE)
 │   ├── Infravermelho
-│   ├── GPIO / Expansão
 │   ├── USB
 │   │   ├── Teclado (digitação pelo cabo USB)
 │   │   └── BadUSB (prévia e simulação local de texto em /scripts)
+│   ├── GPIO / Expansão
 │   └── Periféricos externos
 ├── Ferramentas
 │   ├── Relógio (alarmes, cronômetro, temporizador e Pomodoro)
@@ -210,18 +211,21 @@ Menu principal
 │   ├── Cartão SD
 │   └── Interno (informações)
 └── Configurações
-    ├── Tela
-    ├── Áudio
+    ├── Data e Hora
+    ├── Tela e Notificação
+    │   ├── Brilho (%)
+    │   ├── Áudio (%)
+    │   ├── Apagar tela após
+    │   └── Iniciar na tela de bloqueio (Sim/Não)
     ├── Energia
-    ├── Conectividade
-    ├── Sistema
     │   ├── Reiniciar
-    │   ├── Data e Hora
-    │   └── Armazenamento
-    │       ├── Ler do SD
-    │       ├── Salvar no SD (cria /audio e /scripts se necessário)
-    │       ├── Restaurar padrões
-    │       └── Formatar cartão SD
+    │   └── Consultar Bateria
+    ├── Armazenamento
+    │   ├── Ler do SD
+    │   ├── Salvar no SD (cria /audio e /scripts se necessário)
+    │   ├── Restaurar padrões
+    │   └── Formatar cartão SD
+    ├── Conectividade
     └── Sobre
 ```
 

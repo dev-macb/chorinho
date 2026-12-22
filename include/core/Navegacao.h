@@ -13,6 +13,7 @@ public:
     size_t nivelAtual() const { return nivel; }
     bool naRaiz() const { return nivel == 0; }
     size_t selecaoRaiz() const { return selecoes[0]; }
+    size_t selecaoPai() const { return selecoes[nivel ? nivel - 1 : 0]; }
     size_t selecionado() const { return selecoes[nivel]; }
     void selecionar(size_t indice) { selecoes[nivel] = indice; }
 

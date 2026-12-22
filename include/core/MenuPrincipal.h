@@ -3,7 +3,7 @@
 #include "Navegacao.h"
 
 namespace Menu {
-    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar, Acoes, LimparTransferencia, TestarLed, Zerar, ReiniciarCiclo, Configurar, Numero1, Numero2, Numero3, Numero4, Numero5 };
+    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar, Acoes, LimparTransferencia, Zerar, ReiniciarCiclo, Configurar, Numero1, Numero2, Numero3, Numero4, Numero5 };
     constexpr const char* nomes[] = {
         "Apps", "Módulos", "Ferramentas", "Arquivo", "Configurações"
     };
@@ -13,14 +13,24 @@ namespace Menu {
     constexpr size_t maxItens = 7;
     constexpr const char* itens[][maxItens] = {
         {"Voltar", "Instalados", "Gerenciar"},
-        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "GPIO / Expansão", "USB", "Periféricos externos"},
+        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "USB", "GPIO / Expansão", "Periféricos externos"},
         {"Voltar", "Relógio", "Reprodutor de áudio", "Gravador", "Diagnóstico"},
         {"Voltar", "Cartão SD", "Interno"},
-        {"Voltar", "Tela", "Áudio", "Energia", "Conectividade", "Sistema", "Sobre"}
+        {"Voltar", "Data e Hora", "Tela e Notificação", "Energia", "Armazenamento", "Conectividade", "Sobre"}
     };
     static_assert(sizeof(itens) / sizeof(itens[0]) == quantidade, "Falta submenu");
 
+    constexpr const char* itensBluetooth[] = {"Voltar", "Teclado"};
     constexpr const char* itensUsb[] = {"Voltar", "Teclado", "BadUSB"};
+
+    namespace PainelTela {
+        enum Item { Voltar, Brilho, Audio, Inatividade, Bloqueio, Total };
+        constexpr const char* nomes[] = {"Voltar", "Brilho", "Áudio", "Apagar tela após", "Iniciar na tela de bloqueio"};
+        static_assert(sizeof nomes / sizeof *nomes == Total, "Opções de tela");
+        inline Item mover(Item item, bool abaixo) {
+            return Item((item + (abaixo ? 1 : Total - 1)) % Total);
+        }
+    }
 
     class Estado {
         Navegacao<3> navegacao;
@@ -32,9 +42,14 @@ namespace Menu {
         size_t anterior() const { return (categoria() + quantidade - 1) % quantidade; }
         size_t proxima() const { return (categoria() + 1) % quantidade; }
 
-        bool emUsb() const { return categoria() == 1 && navegacao.nivelAtual() == 2; }
+        bool emUsb() const { return navegacao.nivelAtual() == 2 && navegacao.selecaoPai() == 4; }
+        bool emBluetooth() const { return navegacao.nivelAtual() == 2 && navegacao.selecaoPai() == 2; }
+        bool bluetoothSelecionado() const {
+            return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 2;
+        }
+        bool tecladoBluetoothSelecionado() const { return emBluetooth() && linha() == 1; }
         bool usbSelecionado() const {
-            return noSubmenu() && !emUsb() && categoria() == 1 && linha() == 5;
+            return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 4;
         }
         bool tecladoUsbSelecionado() const { return emUsb() && linha() == 1; }
         bool badUsbSelecionado() const { return emUsb() && linha() == 2; }
@@ -56,19 +71,19 @@ namespace Menu {
         bool cartaoSelecionado() const {
             return noSubmenu() && categoria() == 3 && linha() == 1;
         }
-        bool telaSelecionada() const {
+        bool dataHoraSelecionada() const {
             return noSubmenu() && categoria() == 4 && linha() == 1;
         }
-        bool audioSelecionado() const {
+        bool telaSelecionada() const {
             return noSubmenu() && categoria() == 4 && linha() == 2;
         }
         bool energiaSelecionada() const {
             return noSubmenu() && categoria() == 4 && linha() == 3;
         }
-        bool conectividadeSelecionada() const {
+        bool armazenamentoSelecionado() const {
             return noSubmenu() && categoria() == 4 && linha() == 4;
         }
-        bool sistemaSelecionado() const {
+        bool conectividadeSelecionada() const {
             return noSubmenu() && categoria() == 4 && linha() == 5;
         }
         bool sobreSelecionado() const {
@@ -77,6 +92,7 @@ namespace Menu {
         bool emSobre() const { return sobre; }
         size_t linha() const { return navegacao.selecionado(); }
         size_t total() const {
+            if (emBluetooth()) return sizeof(itensBluetooth) / sizeof(itensBluetooth[0]);
             if (emUsb()) return sizeof(itensUsb) / sizeof(itensUsb[0]);
             const auto& lista = itens[categoria()];
             size_t n = 0;
@@ -97,7 +113,7 @@ namespace Menu {
             }
             if (acao == Acao::Voltar) return navegacao.voltar();
             if (acao == Acao::Confirmar) {
-                if (!noSubmenu() || usbSelecionado()) return navegacao.entrar();
+                if (!noSubmenu() || usbSelecionado() || bluetoothSelecionado()) return navegacao.entrar();
                 if (sobreSelecionado()) {
                     sobre = true;
                     return true;

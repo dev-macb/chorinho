@@ -56,8 +56,22 @@ void teste_passeio_repete_mesmo_com_estouro_do_relogio() {
     TEST_ASSERT_TRUE(Passeio::pose(5100).farejo > 0.9f);
 }
 
+void teste_bloqueio_inicial() {
+    using Bloqueio::Evento;
+    Bloqueio::Controle controle;
+    controle.iniciar(5000, true);
+    TEST_ASSERT_TRUE(controle.bloqueado());
+    TEST_ASSERT_TRUE(controle.atualizar(5010, false, true) == Evento::Animar);
+    TEST_ASSERT_EQUAL_UINT(10, controle.instante());
+    TEST_ASSERT_TRUE(controle.atualizar(5050, true, false) == Evento::Sair);
+    controle.iniciar(9000, false);
+    TEST_ASSERT_TRUE(controle.atualizar(9010, false, false) == Evento::Menu);
+    TEST_ASSERT_TRUE(controle.atualizar(9020, true, false) == Evento::Entrar);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_bloqueio_inicial);
     RUN_TEST(teste_disfarce_bloqueia_teclas_ate_soltar);
     RUN_TEST(teste_passeio_repete_mesmo_com_estouro_do_relogio);
     RUN_TEST(teste_banner_inverte_uma_vez_por_130_ms);

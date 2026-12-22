@@ -1,8 +1,8 @@
 #pragma once
+#include <core/Teclado.h>
 
-namespace TecladoUsb {
-    void iniciar();
-    void abrir();
+namespace TecladoFisico {
+    void abrir(TecladoHid::Modo modo);
     void fechar();
     bool aberto();
     bool atualizar();

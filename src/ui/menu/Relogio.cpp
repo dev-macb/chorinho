@@ -90,7 +90,7 @@ namespace FerramentaRelogio {
         }
         Menu::rolagemLista(inicio,total);
         if (!atual) dica("Enter / Esc: voltar");
-        else if (!horaDefinida && (alarmes || atual == 1)) dica("Ajuste em Sistema > Data e Hora");
+        else if (!horaDefinida && (alarmes || atual == 1)) dica("Configurações > Data e Hora");
         else if (alarmes) dica("Enter: editar   Esc: voltar");
         else dica("Enter: abrir   Esc: voltar");
     }

@@ -3,8 +3,8 @@
 #include <stdint.h>
 
 namespace Diagnostico {
-    enum Item { Teclado, Tela, Audio, EnergiaLed, Radios, Armazenamento, Total };
-    enum class AcaoTeste { Nenhuma, Redesenhar, Som, Led, Consultar };
+    enum Item { Teclado, Tela, Audio, Bateria, Radios, Armazenamento, Total };
+    enum class AcaoTeste { Nenhuma, Redesenhar, Som, Consultar };
 
     struct Estado {
         bool aberto = false;
@@ -51,7 +51,7 @@ namespace Diagnostico {
             else if (a == Acao::Esquerda || a == Acao::Direita)
                 item = Item(item ^ 1);
             else if (a == Acao::Confirmar) {
-                if (item == EnergiaLed) return R::Led;
+                if (item == Bateria) return R::Nenhuma;
                 if (item == Audio) return R::Som;
                 if (item == Armazenamento) return ocupado ? R::Nenhuma : R::Consultar;
                 if (item == Teclado || item == Tela) {

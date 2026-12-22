@@ -11,6 +11,13 @@ namespace Bloqueio {
         uint32_t tempo = 0;
 
     public:
+        void iniciar(uint32_t agora, bool bloquear) {
+            ativo = bloquear;
+            anterior = agora;
+            tempo = 0;
+            aguardarTeclado = false;
+        }
+
         bool bloqueado() const { return ativo; }
         uint32_t instante() const { return tempo; }
 

@@ -11,7 +11,7 @@ namespace Conectividade {
         return radio == Radio::Wifi ? "wifi" : "ble";
     }
 
-    static bool configurarBle(bool ligar) {
+    bool configurarBle(bool ligar) {
         const auto estado = esp_bt_controller_get_status();
         if (ligar) {
             if (estado == ESP_BT_CONTROLLER_STATUS_ENABLED) return true;

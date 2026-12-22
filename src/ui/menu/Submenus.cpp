@@ -9,27 +9,29 @@
 namespace Menu {
     void desenharSubmenu(const Estado& estado, const Sistema& sistema, bool emConectividade, size_t linhaRadio) {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
-        if (estado.emUsb()) {
+        if (estado.emUsb() || estado.emBluetooth()) {
+            const bool ble = estado.emBluetooth();
             constexpr Icones::Simbolo usb[] = {Icones::Voltar, Icones::Teclado, Icones::BadUsb};
-            cabecalho("USB");
+            cabecalho(ble ? "Bluetooth" : "USB");
             for (size_t i = 0; i < estado.total(); ++i)
-                linhaLista(i, estado.linha() == i, usb[i], itensUsb[i]);
-            dica(estado.tecladoUsbSelecionado() ? "Enter: usar teclado USB" :
+                linhaLista(i, estado.linha() == i, usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
+            dica(estado.tecladoBluetoothSelecionado() ? "Enter: usar teclado Bluetooth" :
+                 estado.tecladoUsbSelecionado() ? "Enter: usar teclado USB" :
                  estado.badUsbSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
             return;
         }
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
         constexpr Icones::Simbolo iconesRede[] = {Icones::Voltar, Icones::Wifi, Icones::Bluetooth};
         constexpr const char* opcoes[][Sistema::itensArmazenamento] = {
-            {"Voltar", "Reiniciar", "Data e Hora", "Armazenamento"},
+            {"Voltar", "Reiniciar", "Consultar Bateria"},
             {"Voltar", "Ler do SD", "Salvar no SD", "Restaurar padrões", "Formatar cartão SD"}
         };
         constexpr Icones::Simbolo simbolos[][Sistema::itensArmazenamento] = {
-            {Icones::Voltar, Icones::Energia, Icones::Relogio, Icones::Interno},
+            {Icones::Voltar, Icones::Energia, Icones::Diagnostico},
             {Icones::Voltar, Icones::Carregar, Icones::Salvar, Icones::Sistema, Icones::Cartao}
         };
         const bool armazenamento = sistema.emArmazenamento();
-        cabecalho(emConectividade ? "Conectividade" : armazenamento ? "Armazenamento" : emSistema ? "Sistema" : nomes[estado.categoria()]);
+        cabecalho(emConectividade ? "Conectividade" : armazenamento ? "Armazenamento" : emSistema ? "Energia" : nomes[estado.categoria()]);
         if (sistema.fase() == Sistema::Fase::Ocupado) {
             escrever(sistema.pedido() == Sistema::Pedido::Exportar ? "Salvando no SD..." : "Lendo do SD...", 120, 56, 224, Tema::texto, 1.5f);
             dica("Não remova o cartão");
@@ -76,54 +78,37 @@ namespace Menu {
         else if (emConectividade) dica(Conectividade::aviso(radios[atual - 1]));
         else if (armazenamento && sistema.pedido() == Sistema::Pedido::PrepararFormato) dica("Enter: revisar formatação");
         else if (armazenamento) dica("Enter: selecionar   Esc: voltar");
-        else if (emSistema && atual == Sistema::linhaArmazenamento) dica("Enter: abrir armazenamento");
-        else if (emSistema && atual == Sistema::linhaDataHora) dica("Enter: ajustar data e hora");
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
+        else if (estado.bluetoothSelecionado()) dica("Enter: abrir Bluetooth");
         else if (estado.usbSelecionado()) dica("Enter: abrir USB");
         else if (estado.relogioSelecionado()) dica("Enter: abrir relógio");
         else if (estado.reprodutorSelecionado()) dica("Enter: escolher áudio no SD");
         else if (estado.gravadorSelecionado()) dica("Enter: abrir microfone");
         else if (estado.diagnosticoSelecionado()) dica("Enter: testar componentes");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");
-        else if (estado.sistemaSelecionado()) dica("Enter: abrir sistema");
+        else if (estado.dataHoraSelecionada()) dica("Enter: ajustar data e hora");
+        else if (estado.armazenamentoSelecionado()) dica("Enter: abrir armazenamento");
         else if (estado.internoSelecionado()) dica("Enter: consultar espaço");
         else if (estado.cartaoSelecionado()) dica("Enter: consultar cartão");
-        else if (estado.telaSelecionada()) dica("Enter: ajustar brilho");
-        else if (estado.audioSelecionado()) dica("Enter: ajustar volume");
-        else if (estado.energiaSelecionada()) dica("Enter: bateria e tela");
+        else if (estado.telaSelecionada()) dica("Enter: ajustar tela e áudio");
+        else if (estado.energiaSelecionada()) dica("Enter: abrir energia");
         else if (estado.sobreSelecionado()) dica("Enter: informações");
         else dica("Em desenvolvimento");
     }
 
     void desenharBateria() {
-        auto& tela = M5Cardputer.Display;
+        cabecalho("Consultar Bateria");
         const auto bateria = Energia::lerBateria();
-        tela.fillRect(92, 0, 148, 20, Tema::fundo);
-        if (Energia::indicadorVerde()) escrever(Energia::estadoCarga(), 166, 4, 140, Tema::ativo);
-        tela.fillRect(0, 22, tela.width(), 29, Tema::fundo);
-        if (!bateria.valida()) {
-            escrever("Bateria indisponível", 120, 29, 224, Tema::texto, 1.25f);
-            return;
-        }
-        char info[32];
-        snprintf(info, sizeof(info), "%d%%    %d mV", bateria.nivel, bateria.mv);
-        escrever(info, 120, 24, 224, Tema::texto, 2.0f);
-    }
-
-    void desenharEnergia(bool erroAoSalvar) {
-        auto& tela = M5Cardputer.Display;
-        cabecalho("Energia");
-        desenharBateria();
-        escrever("Apagar tela após", 120, 52, 220, Tema::texto);
-        tela.drawRoundRect(38, 67, 164, 29, 4, Tema::destaque);
-        escrever("<", 54, 72, 16, Tema::titulo, 1.5f);
-        escrever(Energia::tempo.valor().nome, 120, 72, 110, Tema::destaque, 1.5f);
-        escrever(">", 186, 72, 16, Tema::titulo, 1.5f);
-        if (erroAoSalvar) escrever("Falha ao salvar", 120, 99, 224, Tema::titulo);
-        else if (Energia::testandoAzul()) escrever("Teste do LED azul", 120, 101, 224, Tema::destaque);
-        else if (Energia::testandoLed()) escrever("Teste do LED verde", 120, 101, 224, Tema::ativo);
-        else escrever("L: testar LED", 120, 101, 224, Tema::secundario);
-        dica("Enter: salvar   Esc: cancelar");
+        M5Cardputer.Display.fillRect(0, 22, 240, 94, Tema::fundo);
+        if (bateria.valida()) {
+            char info[32];
+            snprintf(info, sizeof info, "%d%%    %d mV", bateria.nivel, bateria.mv);
+            escrever(info, 120, 42, 224, Tema::texto, 2.0f);
+        } else escrever("Bateria indisponível", 120, 45, 224, Tema::texto, 1.25f);
+        const bool carga = Energia::indicadorVerde();
+        escrever(carga ? Energia::estadoCarga() : "Sem indicação de carga",
+                 120, 82, 224, carga ? Tema::ativo : Tema::secundario);
+        dica("Enter / Esc: voltar");
     }
 
     void desenharRelogio(const Relogio::Edicao& r, bool erro) {
@@ -171,24 +156,24 @@ namespace Menu {
         dica("Enter / Esc: voltar");
     }
 
-    void desenharAjuste(const Ajuste* edicao, bool erroAoSalvar, bool erroPrevia) {
-        auto& tela = M5Cardputer.Display;
-        const bool audio = edicao == &Ajustes::volume;
-        cabecalho(audio ? "Áudio" : "Tela");
-        char valor[24];
-        snprintf(valor, sizeof(valor), "%s  %d%%", audio ? "Volume" : "Brilho", edicao->percentual());
-        const int centro = tela.width() / 2;
-        constexpr int inicioConteudo = 21;
-        const int meio = (inicioConteudo + inicioRodape()) / 2;
-        constexpr int largura = 200;
-        escrever(valor, centro, meio - 34, 210, Tema::texto, 1.5f);
-        tela.drawRoundRect(centro - largura / 2 - 3, meio - 8, largura + 6, 16, 3, Tema::secundario);
-        const int preenchido = edicao->percentual() * largura / 100;
-        if (preenchido) tela.fillRect(centro - largura / 2, meio - 5, preenchido, 10, Tema::destaque);
-        escrever(erroAoSalvar ? "Falha ao salvar. Tente novamente" :
-                 erroPrevia ? "Prévia indisponível" : "<   Ajustar   >",
-                 centro, meio + 22, 226, (erroAoSalvar || erroPrevia) ? Tema::titulo : Tema::secundario);
-        dica("Enter: salvar   Esc: cancelar");
+    void desenharTela(PainelTela::Item linha, bool bloqueio, bool erro, bool erroPrevia) {
+        cabecalho("Tela e Notificação");
+        char brilho[8], volume[8];
+        snprintf(brilho, sizeof brilho, "%d%%", Ajustes::brilho.percentual());
+        snprintf(volume, sizeof volume, "%d%%", Ajustes::volume.percentual());
+        constexpr Icones::Simbolo icones[] = {
+            Icones::Voltar, Icones::Tela, Icones::Audio, Icones::Timer, Icones::Cadeado
+        };
+        const char* valores[] = {nullptr, brilho, volume, Energia::tempo.valor().nome, bloqueio ? "Sim" : "Não"};
+        const unsigned inicio = inicioLista(linha);
+        for (unsigned i = inicio; i < PainelTela::Total && i < inicio + linhasVisiveis; ++i) {
+            const float escala = i == PainelTela::Bloqueio ? 0.86f : i == PainelTela::Inatividade ? 1.25f : 1.5f;
+            linhaLista(i - inicio, i == linha, icones[i], PainelTela::nomes[i], valores[i], false, escala);
+        }
+        rolagemLista(inicio, PainelTela::Total);
+        dica(erro ? "Falha ao salvar. Enter: tentar de novo" :
+             erroPrevia ? "Prévia indisponível   Esc: cancelar" :
+             linha ? "< > ajustar  Enter: OK  Esc: cancelar" : "Enter / Esc: cancelar");
     }
 
 }
