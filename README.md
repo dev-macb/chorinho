@@ -10,10 +10,48 @@ Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu h
 |---|---|
 | `,` e `/` (setas esquerda e direita) | Percorrer Apps, Módulos, Ferramentas, Arquivo e Configurações, com retorno circular |
 | `;` e `.` (cima e baixo) | Percorrer as opções do submenu |
-| Enter | Abrir a categoria ou confirmar **Voltar** |
+| Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
 | Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
 
-O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As outras opções mostram “Em desenvolvimento” e ainda não executam ações. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. Exceto por **Configurações → Tela**, **Áudio**, **Energia**, **Conectividade**, **Sistema** e **Sobre**, as outras opções mostram “Em desenvolvimento” e ainda não executam ações. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+
+## Brilho da tela
+
+Em **Configurações → Tela**, pressione Enter para abrir o ajuste. Use `,` e `/` para diminuir e aumentar o brilho em passos de 5 pontos percentuais (5% a 100%). A tela muda imediatamente. Enter salva na NVS e Esc ou Backspace restaura o valor anterior. O brilho salvo é aplicado antes do banner. O padrão é 80%.
+
+Para verificar na placa, salve 40%, reinicie e confira o valor. Ajuste para 60%, cancele e confirme que o brilho voltou a 40%.
+
+## Volume
+
+Em **Configurações → Áudio**, pressione Enter. Use `,` e `/` para ajustar o volume de 0% a 100% em passos de 5 pontos percentuais. Cada mudança produz um bip curto, exceto em 0% (mudo). Enter salva na NVS. Esc ou Backspace cancela a prévia e restaura o volume anterior. O padrão é 30%.
+
+Na placa, salve 20%, reinicie e confira o valor. Reduza até 0%, confirme o silêncio e cancele. O volume deve voltar a 20% sem alterar o brilho.
+
+## Energia
+
+Em **Configurações → Energia**, consulte a carga estimada e a tensão da bateria, atualizadas a cada cinco segundos. Se a leitura for inválida, a tela indica que a bateria está indisponível.
+
+Use `,` e `/` para escolher entre Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min e 10 min. Enter grava o prazo na NVS. Esc ou Backspace descarta a alteração. A inatividade desliga apenas a iluminação da tela. O firmware continua funcionando.
+
+Para testar, salve 15 s, reinicie e aguarde sem tocar no teclado. Pressione Enter e confira se a tela volta ao brilho anterior sem abrir nenhuma opção. Solte e pressione novamente para navegar.
+
+## Conectividade
+
+Em **Configurações → Conectividade**, use as setas verticais para escolher Wi-Fi ou Bluetooth e Enter para ligar ou desligar. Voltar e Esc retornam a Configurações. A tela indica o estado de cada rádio. Cada alteração é salva separadamente na NVS e aplicada no próximo boot. Ambos começam desligados.
+
+O Wi-Fi funciona em modo estação. Bluetooth ativa o controlador BLE do ESP32-S3. Ligar um rádio não inicia conexão, anúncio, busca ou pareamento. Se a gravação falhar, o firmware tenta desfazer a mudança e exibe um aviso.
+
+Para testar na placa, ligue apenas o Wi-Fi, reinicie e confira os dois estados. Repita apenas com Bluetooth e depois com ambos. Desligue os dois e verifique novamente após reiniciar.
+
+## Sistema
+
+Em **Configurações → Sistema**, escolha **Reiniciar** para manter as preferências ou **Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
+
+A confirmação começa em **Cancelar**. Use a seta direita e Enter para executar. Esc ou Backspace cancela mesmo com a ação selecionada. Se a limpeza falhar, o dispositivo exibe um erro e não reinicia.
+
+## Sobre
+
+Em **Configurações → Sobre**, pressione Enter para consultar a versão do Chorinho, a placa configurada, o modelo e a frequência da CPU, a RAM interna disponível para alocação (heap livre, total e mínimo livre desde a inicialização) e a capacidade da flash. Os valores são lidos ao abrir a tela. Enter, Esc ou Backspace retorna a Configurações com Sobre selecionado.
 
 ## Uso diário
 
@@ -25,7 +63,7 @@ No PowerShell, na raiz do projeto:
 .\chorinho.cmd portas
 ```
 
-- **testar** executa quatro testes simulados do backup, três da sequência de abertura e sete de navegação.
+- **testar** executa quatro testes simulados do backup, três da sequência de abertura, nove de brilho, volume, energia e conectividade e dez de navegação.
 - **compilar** gera `.pio/build/cardputer/firmware.bin`. Esse arquivo contém somente a aplicação.
 - **portas** lista os dispositivos seriais.
 
@@ -64,17 +102,19 @@ Após reiniciar, confira o banner, a animação e os cinco ícones do menu. Veri
 
 ## Organização do código
 
+A lógica independente do Cardputer fica em `include/core/` e é usada nos testes nativos. Em `src/ui/`, cada tela agrupa sua implementação e seus recursos. O tema é compartilhado entre as telas.
+
 [main.cpp](src/main.cpp) inicializa o Cardputer e atualiza a tela ativa a cada passagem pelo `loop()`. A abertura usa o tempo decorrido desde a inicialização e não bloqueia a atualização do dispositivo.
 
 | Arquivo | Responsabilidade |
 |---|---|
-| [Tema.h](src/Tema.h) | Versão e cores compartilhadas |
-| [SequenciaAbertura.h](include/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
-| [Abertura.cpp](src/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
-| [Cachorro.cpp](src/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
-| [Menu.cpp](src/Menu.cpp) | Teclado, status, carrossel e tela de retorno |
-| [Icones.h](src/Icones.h) | Contornos em pixel art de 16 × 16 |
-| [MenuPrincipal.h](include/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/Navegacao.h) |
+| [Tema.h](src/ui/Tema.h) | Versão e cores compartilhadas |
+| [SequenciaAbertura.h](include/core/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
+| [Abertura.cpp](src/ui/abertura/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
+| [Cachorro.cpp](src/ui/abertura/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
+| [Menu.cpp](src/ui/menu/Menu.cpp) | Teclado, status, carrossel e submenus |
+| [Icones.h](src/ui/menu/Icones.h) | Ícones do carrossel e dos submenus |
+| [MenuPrincipal.h](include/core/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/core/Navegacao.h) |
 
 Consulte os [testes do menu](test/test_navegacao/test_main.cpp) e a [especificação](docs/especificacao.md) do escopo futuro.
 

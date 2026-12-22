@@ -1,6 +1,7 @@
-#include <Navegacao.h>
-#include <MenuPrincipal.h>
+#include <core/Navegacao.h>
+#include <core/MenuPrincipal.h>
 #include <unity.h>
+#include <core/Sistema.h>
 
 void setUp() {}
 void tearDown() {}
@@ -78,7 +79,7 @@ void teste_listas_circulares() {
         TEST_ASSERT_EQUAL_STRING("Voltar", Menu::itens[i][menu.linha()]);
         menu.aplicar(Menu::Acao::Cima);
         TEST_ASSERT_EQUAL_UINT(totais[i] - 1, menu.linha());
-        TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Confirmar));
+        if (i != 4) TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Confirmar));
         menu.aplicar(Menu::Acao::Baixo);
         TEST_ASSERT_EQUAL_UINT(0, menu.linha());
         menu.aplicar(Menu::Acao::Voltar);
@@ -86,8 +87,67 @@ void teste_listas_circulares() {
     }
 }
 
+void teste_sobre_preserva_foco() {
+    using Menu::Acao;
+    Menu::Estado menu;
+    menu.aplicar(Acao::Esquerda);
+    menu.aplicar(Acao::Confirmar);
+    menu.aplicar(Acao::Cima);
+    TEST_ASSERT_EQUAL_STRING("Sobre", Menu::itens[menu.categoria()][menu.linha()]);
+    const Acao saidas[] = {Acao::Voltar, Acao::Confirmar};
+    for (auto saida : saidas) {
+        TEST_ASSERT_TRUE(menu.aplicar(Acao::Confirmar));
+        TEST_ASSERT_TRUE(menu.emSobre());
+        TEST_ASSERT_FALSE(menu.aplicar(Acao::Baixo));
+        TEST_ASSERT_TRUE(menu.aplicar(saida));
+        TEST_ASSERT_FALSE(menu.emSobre());
+        TEST_ASSERT_TRUE(menu.sobreSelecionado());
+    }
+}
+
+void teste_sistema_confirmacoes() {
+    using namespace Menu;
+    using Pedido = Sistema::Pedido;
+    Sistema sistema;
+    sistema.abrir();
+    TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
+    for (int i = 1; i <= 2; ++i) {
+        sistema.aplicar(Acao::Baixo);
+        TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Pedido::Nenhum);
+        TEST_ASSERT_FALSE(sistema.confirma());
+        TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Pedido::Nenhum);
+        TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Lista);
+        sistema.aplicar(Acao::Confirmar);
+        sistema.aplicar(Acao::Direita);
+        TEST_ASSERT_TRUE(sistema.aplicar(Acao::Voltar) == Pedido::Nenhum);
+        TEST_ASSERT_EQUAL_UINT(i, sistema.linha());
+        sistema.aplicar(Acao::Confirmar);
+        TEST_ASSERT_FALSE(sistema.confirma());
+        sistema.aplicar(Acao::Direita);
+        const auto esperado = i == 1 ? Pedido::Reiniciar : Pedido::Restaurar;
+        TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == esperado);
+    }
+}
+
+void teste_sistema_erro_e_retorno() {
+    using namespace Menu;
+    Sistema sistema;
+    sistema.abrir();
+    sistema.aplicar(Acao::Cima);
+    sistema.falha();
+    TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Sistema::Pedido::Nenhum);
+    TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Lista);
+    sistema.aplicar(Acao::Baixo);
+    TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
+    sistema.aplicar(Acao::Confirmar);
+    TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Fechado);
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_sistema_confirmacoes);
+    RUN_TEST(teste_sistema_erro_e_retorno);
+    RUN_TEST(teste_sobre_preserva_foco);
     RUN_TEST(teste_listas_circulares);
     RUN_TEST(teste_carrossel_circular);
     RUN_TEST(teste_enter_abre_e_volta_em_cada_categoria);

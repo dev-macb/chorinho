@@ -1,31 +1,37 @@
 #include "Abertura.h"
 #include "Cachorro.h"
-#include "Tema.h"
-#include <SequenciaAbertura.h>
+#include "ui/Tema.h"
+#include <core/SequenciaAbertura.h>
 #include <M5Cardputer.h>
 
 namespace {
+    constexpr int margemInferior = 2;
+
+    void desenharVersao(uint16_t fundo) {
+        auto& tela = M5Cardputer.Display;
+        tela.setFont(&fonts::Font0);
+        tela.setTextSize(1);
+        const int xVersao = (tela.width() - tela.textWidth(Tema::versao)) / 2;
+        const int yVersao = tela.height() - tela.fontHeight() - margemInferior;
+        tela.fillRect(0, yVersao, tela.width(), tela.height() - yVersao, fundo);
+        tela.setTextColor(Tema::titulo, fundo);
+        tela.drawString(Tema::versao, xVersao, yVersao);
+    }
+
     void desenharBanner(uint16_t texto, uint16_t fundo) {
         auto& tela = M5Cardputer.Display;
         tela.startWrite();
         tela.setTextColor(texto, fundo);
-        constexpr int margemInferior = 2;
         tela.setFont(&fonts::Font0);
         tela.setTextSize(1);
         const int espaco = tela.fontHeight();
-        const int xVersao = (tela.width() - tela.textWidth(Tema::versao)) / 2;
-        const int yVersao = tela.height() - espaco - margemInferior;
-
         // As maiúsculas da Font0 ocupam 7 das 8 linhas da fonte.
-        const int alturaTitulo = yVersao - espaco;
+        const int alturaTitulo = tela.height() - margemInferior - 2 * espaco;
         tela.fillRect(0, 0, tela.width(), espaco, fundo);
         tela.setTextSize(5, (alturaTitulo + 0.5f) / 7);
         tela.drawString("CHORINHO", 0, espaco);
 
-        tela.setTextSize(1);
-        tela.fillRect(0, yVersao, tela.width(), tela.height() - yVersao, fundo);
-        tela.setTextColor(Tema::titulo, fundo);
-        tela.drawString(Tema::versao, xVersao, yVersao);
+        desenharVersao(fundo);
         tela.endWrite();
     }
 }
@@ -44,8 +50,9 @@ bool Abertura::atualizar(uint32_t tempoDecorrido) {
             desenharBanner(Tema::destaque, Tema::fundo);
         } else if (atual == Etapa::Invertido) {
             desenharBanner(Tema::fundo, Tema::destaque);
-        } else if (!Cachorro::iniciar()) {
-            return true;
+        } else {
+            if (!Cachorro::iniciar()) return true;
+            desenharVersao(Tema::fundo);
         }
         anterior = atual;
     }

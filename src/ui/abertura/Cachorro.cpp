@@ -1,6 +1,6 @@
 #include "Cachorro.h"
-#include "Tema.h"
-#include <SequenciaAbertura.h>
+#include "ui/Tema.h"
+#include <core/SequenciaAbertura.h>
 #include <M5Cardputer.h>
 #include <cmath>
 #include <initializer_list>

@@ -1,4 +1,4 @@
-#include <SequenciaAbertura.h>
+#include <core/SequenciaAbertura.h>
 #include <unity.h>
 
 using Abertura::Etapa;

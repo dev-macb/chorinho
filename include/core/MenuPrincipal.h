@@ -20,6 +20,7 @@ namespace Menu {
 
     class Estado {
         Navegacao<2> navegacao;
+        bool sobre = false;
 
     public:
         size_t categoria() const { return navegacao.selecaoRaiz(); }
@@ -27,6 +28,25 @@ namespace Menu {
         size_t anterior() const { return (categoria() + quantidade - 1) % quantidade; }
         size_t proxima() const { return (categoria() + 1) % quantidade; }
 
+        bool telaSelecionada() const {
+            return noSubmenu() && categoria() == 4 && linha() == 1;
+        }
+        bool audioSelecionado() const {
+            return noSubmenu() && categoria() == 4 && linha() == 2;
+        }
+        bool energiaSelecionada() const {
+            return noSubmenu() && categoria() == 4 && linha() == 3;
+        }
+        bool conectividadeSelecionada() const {
+            return noSubmenu() && categoria() == 4 && linha() == 4;
+        }
+        bool sistemaSelecionado() const {
+            return noSubmenu() && categoria() == 4 && linha() == 5;
+        }
+        bool sobreSelecionado() const {
+            return noSubmenu() && categoria() == 4 && linha() == 6;
+        }
+        bool emSobre() const { return sobre; }
         size_t linha() const { return navegacao.selecionado(); }
         size_t total() const {
             const auto& lista = itens[categoria()];
@@ -36,9 +56,18 @@ namespace Menu {
         }
 
         bool aplicar(Acao acao) {
+            if (sobre) {
+                if (acao != Acao::Voltar && acao != Acao::Confirmar) return false;
+                sobre = false;
+                return true;
+            }
             if (acao == Acao::Voltar) return navegacao.voltar();
             if (acao == Acao::Confirmar) {
                 if (!noSubmenu()) return navegacao.entrar();
+                if (sobreSelecionado()) {
+                    sobre = true;
+                    return true;
+                }
                 return linha() == 0 && navegacao.voltar();
             }
             if (noSubmenu()) {
