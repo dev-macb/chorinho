@@ -5,6 +5,19 @@
 #include <cstring>
 
 namespace Menu {
+    constexpr unsigned linhasVisiveis = 4;
+
+    inline unsigned inicioLista(unsigned atual) {
+        return atual < linhasVisiveis ? 0 : atual + 1 - linhasVisiveis;
+    }
+
+    inline void rolagemLista(unsigned inicio, unsigned total) {
+        if (total <= linhasVisiveis) return;
+        auto& lcd = M5Cardputer.Display;
+        lcd.drawFastVLine(231, 23, 94, Tema::secundario);
+        lcd.fillRect(230, 23 + inicio * 94 / total, 3, linhasVisiveis * 94 / total, Tema::destaque);
+    }
+
     // Mede com a fonte ativa e corta somente entre caracteres UTF-8.
     inline void nomeLimitado(const char* nome, int x, int y, int largura) {
         auto& tela = M5Cardputer.Display;

@@ -31,9 +31,19 @@ Nos menus, pressione G0 para mostrar o cachorro caminhando e farejando em um cic
 
 Ao abrir, o Chorinho tenta montar o microSD sem formatar e mostra espaço total, usado e livre do sistema de arquivos em unidades decimais (1 GB = 1.000 MB). O cachorro gira por pelo menos um segundo na montagem e nas novas tentativas. Nas pastas, a animação aparece se a leitura passar de 120 ms. Esc solicita a saída assim que a leitura terminar. A barra indica a porcentagem usada. Enter abre a raiz. Após Voltar, aparecem as pastas em ordem alfabética e depois os arquivos, também em ordem alfabética, com fonte regular. O explorador relê o diretório a cada troca de página para manter o consumo de memória limitado. Use cima e baixo para percorrer a lista em páginas de quatro linhas. As setas na lateral indicam páginas disponíveis. A lista usa os mesmos ícones de seleção e cores dos submenus e abrevia nomes longos com reticências. Enter abre pastas ou mostra os detalhes do arquivo. A tela apresenta extensão, tamanho decimal, bytes, última modificação registrada no cartão e pasta. A data depende do relógio que gravou o arquivo. As setas laterais percorrem nomes longos nos detalhes. Esc ou Backspace sobe um nível mantendo o foco. Saia do resumo para desmontar o cartão antes de removê-lo.
 
-**Formatação** — No resumo do cartão montado, a ajuda desliza em loop. Pressione `f` para abrir a confirmação com Cancelar selecionado. Esc ou Enter em Cancelar volta ao resumo. Seta direita e Enter em Formatar apagam os dados do cartão e recriam o volume FAT/FAT32. Faça backup antes. Não remova o cartão nem desligue o aparelho durante a operação. O firmware tenta remontar o cartão ao terminar.
+Para formatar, acesse **Configurações → Sistema → Armazenamento → Formatar cartão SD**.
 
 A navegação não altera os arquivos. O caminho da pasta admite até 32 níveis e 255 bytes incluindo o prefixo `/sd`. Se o cartão estiver ausente ou houver erro de leitura, verifique o encaixe e pressione Enter para tentar novamente. Esc retorna ao menu Arquivo.
+
+### Ações do explorador
+
+Na lista do cartão, pressione **A** para abrir **Ações**. **Nova pasta** cria uma pasta no diretório aberto, inclusive quando a seleção está em Voltar. **Renomear** aparece com um arquivo ou pasta selecionado. Em arquivos, o cursor começa antes da extensão. Para **Copiar** ou **Mover**, selecione um arquivo e escolha a ação. Abra a pasta de destino e use **A → Colar**, inclusive sobre Voltar. O destino é sempre a pasta aberta. X limpa a seleção pendente. A transferência é de um arquivo por vez, dentro do cartão SD.
+
+Se o nome já existir, informe outro nome ou pressione Esc para voltar. O destino existente é preservado. Na cópia, a barra acompanha os bytes transferidos. Esc interrompe a cópia e o firmware tenta remover o arquivo parcial. Para mover, a barra indica o prazo de um segundo para cancelar antes da troca de caminho no cartão. Após a conclusão, o foco passa para o arquivo no destino. Não remova o cartão durante a transferência.
+
+Digite o nome e use Backspace para apagar. Fn com esquerda ou direita move o cursor. Fn com cima ou baixo vai ao início ou fim. Enter salva e volta à lista. Esc cancela a edição e retorna às ações. O explorador recusa nomes inválidos ou já existentes. Não remova o cartão durante a gravação.
+
+**Excluir** remove um arquivo ou uma pasta vazia. Confira o nome na confirmação. Nomes longos deslizam na tela. A seleção começa em **Cancelar**. Use a seta direita e Enter para confirmar no botão vermelho **Excluir**. Esc volta às ações. A exclusão é permanente. Pastas com conteúdo são preservadas.
 
 ### Prévia de arquivos
 
@@ -83,13 +93,15 @@ Para testar na placa, ligue apenas o Wi-Fi, reinicie e confira os dois estados. 
 
 ## Sistema
 
-Em **Configurações → Sistema**, escolha **Reiniciar** para manter as preferências. Abra **Definições → Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
+Em **Configurações → Sistema → Armazenamento → Formatar cartão SD**, o firmware verifica a leitura do cartão e abre a confirmação com **Cancelar** selecionado. Esc ou Enter em Cancelar retorna a Armazenamento. Seta direita e Enter em **Formatar** apagam todos os dados e recriam o volume FAT/FAT32. Faça backup antes. Não remova o cartão nem desligue o aparelho durante a operação.
+
+Em **Configurações → Sistema**, escolha **Reiniciar** para manter as preferências. Abra **Armazenamento → Restaurar padrões** para limpar as preferências do Chorinho e reiniciar com brilho de 80%, volume de 30% e tempo de inatividade em Nunca e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
 
 A confirmação começa em **Cancelar**. Use a seta direita e Enter para executar. Esc ou Backspace cancela mesmo com a ação selecionada. Se a limpeza falhar, o dispositivo exibe um erro e não reinicia.
 
 ### Configurações no cartão SD
 
-Em **Configurações → Sistema → Definições**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
+Em **Configurações → Sistema → Armazenamento**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
 
 O [exemplo de fábrica](docs/chorinho.json) pode ser copiado para a raiz do cartão. A inicialização normal usa a NVS e independe do cartão. O firmware lê as chaves das versões anteriores até salvar o novo perfil. Restaurar padrões também redefine os extras e preserva o arquivo do cartão.
 

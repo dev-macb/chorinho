@@ -183,7 +183,7 @@ Listas com quatro a cinco linhas visíveis, rolagem vertical, texto truncado ou 
 
 Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones azuis pixelados e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
 
-Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela, as setas horizontais ajustam o brilho de 5% a 100%, Enter salva na NVS e Esc cancela. Em Configurações → Áudio, os mesmos controles ajustam o volume de 0% a 100% com prévia sonora, exceto em 0%. Configurações → Energia mostra carga estimada e tensão e permite salvar o prazo de inatividade na NVS. A primeira tecla restaura a iluminação sem executar ações. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com preferências independentes na NVS e ambos desligados por padrão. Configurações → Sistema permite reiniciar ou restaurar as preferências do Chorinho e reiniciar. Ambas as ações exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
+Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela, as setas horizontais ajustam o brilho de 5% a 100%, Enter salva na NVS e Esc cancela. Em Configurações → Áudio, os mesmos controles ajustam o volume de 0% a 100% com prévia sonora, exceto em 0%. Configurações → Energia mostra carga estimada e tensão e permite salvar o prazo de inatividade na NVS. A primeira tecla restaura a iluminação sem executar ações. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com preferências independentes na NVS e ambos desligados por padrão. Configurações → Sistema permite reiniciar e ajustar a data e a hora. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
 
 ### Hierarquia
 
@@ -214,7 +214,14 @@ Menu principal
     ├── Áudio
     ├── Energia
     ├── Conectividade
-    ├── Sistema (reiniciar, restaurar padrões, salvar no SD, ler do SD)
+    ├── Sistema
+    │   ├── Reiniciar
+    │   ├── Data e Hora
+    │   └── Armazenamento
+    │       ├── Ler do SD
+    │       ├── Salvar no SD
+    │       ├── Restaurar padrões
+    │       └── Formatar cartão SD
     └── Sobre
 ```
 

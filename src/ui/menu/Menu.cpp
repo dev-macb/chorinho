@@ -45,7 +45,8 @@ namespace {
         if (teclado.isKeyPressed('.')) return Acao::Baixo;
         if (teclado.isPressed() == 1) {
             if (emEnergia && teclado.isKeyPressed('l')) return Acao::TestarLed;
-            if (teclado.isKeyPressed('f')) return Acao::Formatar;
+            if (teclado.isKeyPressed('x')) return Acao::LimparTransferencia;
+            if (teclado.isKeyPressed('a')) return Acao::Acoes;
             if (!estado.noSubmenu()) {
                 for (int i = 0; i < 5; ++i)
                     if (teclado.isKeyPressed('1' + i)) return Acao(int(Acao::Numero1) + i);
@@ -140,6 +141,10 @@ namespace {
                 erroAoSalvar = false;
                 return true;
             }
+            if (pedido == Sistema::Pedido::PrepararFormato) {
+                Explorador::abrirFormatacao();
+                return true;
+            }
             if (pedido == Sistema::Pedido::Exportar || pedido == Sistema::Pedido::Importar) {
                 Config::transferir(pedido == Sistema::Pedido::Importar);
                 return true;
@@ -147,7 +152,7 @@ namespace {
             if (pedido == Sistema::Pedido::Restaurar && !Config::restaurar()) {
                 Serial.println("Falha ao restaurar preferencias");
                 sistema.falha();
-            } else if (pedido != Sistema::Pedido::Nenhum) {
+            } else if (pedido == Sistema::Pedido::Restaurar || pedido == Sistema::Pedido::Reiniciar) {
                 ESP.restart();
             }
             return true;
@@ -298,6 +303,11 @@ void Menu::atualizar() {
     if (!Energia::permitirEntrada()) return;
     if (emEnergia && testeAnterior != Energia::testandoLed()) desenharConteudo();
     if (Explorador::verificar()) desenharConteudo();
+    if (Explorador::editando()) {
+        anterior = lerTeclado();
+        if (Explorador::editar()) desenharConteudo();
+        return;
+    }
     const Acao acao = lerTeclado();
     const bool estavaNoSubmenu = estado.noSubmenu();
     if (acao != anterior && tratarAcao(acao)) {

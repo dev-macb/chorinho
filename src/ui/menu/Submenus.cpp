@@ -11,17 +11,16 @@ namespace Menu {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
         constexpr Icones::Simbolo iconesRede[] = {Icones::Voltar, Icones::Wifi, Icones::Bluetooth};
-        constexpr const char* opcoes[][Sistema::quantidade] = {
-            {"Voltar", "Reiniciar", "Data e Hora", "Definições"},
-            {"Voltar", "Restaurar padrões", "Salvar no SD", "Ler do SD"}
+        constexpr const char* opcoes[][Sistema::itensArmazenamento] = {
+            {"Voltar", "Reiniciar", "Data e Hora", "Armazenamento"},
+            {"Voltar", "Ler do SD", "Salvar no SD", "Restaurar padrões", "Formatar cartão SD"}
         };
-        constexpr Icones::Simbolo simbolos[][Sistema::quantidade] = {
-            {Icones::Voltar, Icones::Energia, Icones::Relogio, Icones::Sistema},
-            {Icones::Voltar, Icones::Sistema, Icones::Salvar, Icones::Carregar}
+        constexpr Icones::Simbolo simbolos[][Sistema::itensArmazenamento] = {
+            {Icones::Voltar, Icones::Energia, Icones::Relogio, Icones::Interno},
+            {Icones::Voltar, Icones::Carregar, Icones::Salvar, Icones::Sistema, Icones::Cartao}
         };
-        const bool definicoes = sistema.emDefinicoes();
-        auto& tela = M5Cardputer.Display;
-        cabecalho(emConectividade ? "Conectividade" : definicoes ? "Definições" : emSistema ? "Sistema" : nomes[estado.categoria()]);
+        const bool armazenamento = sistema.emArmazenamento();
+        cabecalho(emConectividade ? "Conectividade" : armazenamento ? "Armazenamento" : emSistema ? "Sistema" : nomes[estado.categoria()]);
         if (sistema.fase() == Sistema::Fase::Ocupado) {
             escrever(sistema.pedido() == Sistema::Pedido::Exportar ? "Salvando no SD..." : "Lendo do SD...", 120, 56, 224, Tema::texto, 1.5f);
             dica("Não remova o cartão");
@@ -52,26 +51,23 @@ namespace Menu {
             }
             return;
         }
-        constexpr size_t visiveis = 4;
         const size_t atual = emConectividade ? linhaRadio : emSistema ? sistema.linha() : estado.linha();
-        const size_t total = emConectividade ? 3 : emSistema ? Sistema::quantidade : estado.total();
-        const size_t inicio = atual < visiveis ? 0 : atual - visiveis + 1;
-        for (size_t i = inicio; i < total && i < inicio + visiveis; ++i) {
-            const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[definicoes][i] : Icones::submenus[estado.categoria()][i];
-            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[definicoes][i] : itens[estado.categoria()][i];
+        const size_t total = emConectividade ? 3 : emSistema ? sistema.quantidade() : estado.total();
+        const size_t inicio = inicioLista(atual);
+        for (size_t i = inicio; i < total && i < inicio + linhasVisiveis; ++i) {
+            const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[armazenamento][i] : Icones::submenus[estado.categoria()][i];
+            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[armazenamento][i] : itens[estado.categoria()][i];
             const bool radio = emConectividade && i > 0;
             const bool ligado = radio && Conectividade::ativo(radios[i - 1]);
             const char* status = radio ? (ligado ? "Ligado" : "Desligado") : nullptr;
             linhaLista(i - inicio, i == atual, simbolo, nome, status, ligado);
         }
-        if (total > visiveis) {
-            tela.drawFastVLine(231, 23, 94, Tema::secundario);
-            tela.fillRect(230, 23 + inicio * 94 / total, 3, visiveis * 94 / total, Tema::destaque);
-        }
+        rolagemLista(inicio, total);
         if (!atual) dica("Enter / Esc: voltar");
         else if (emConectividade) dica(Conectividade::aviso(radios[atual - 1]));
-        else if (definicoes) dica("Enter: selecionar   Esc: voltar");
-        else if (emSistema && atual == Sistema::linhaDefinicoes) dica("Enter: abrir definições");
+        else if (armazenamento && sistema.pedido() == Sistema::Pedido::PrepararFormato) dica("Enter: revisar formatação");
+        else if (armazenamento) dica("Enter: selecionar   Esc: voltar");
+        else if (emSistema && atual == Sistema::linhaArmazenamento) dica("Enter: abrir armazenamento");
         else if (emSistema && atual == Sistema::linhaDataHora) dica("Enter: ajustar data e hora");
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");

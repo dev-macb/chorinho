@@ -1,4 +1,6 @@
 #include "Cartao.h"
+#include "TransferenciaSD.h"
+#include <core/AcoesSD.h>
 #include <SPI.h>
 #include <SD.h>
 #include <vfs_api.h>
@@ -6,6 +8,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <cerrno>
+#include <unistd.h>
 
 namespace Cartao {
     // A unidade FAT é atribuída pelo driver ao montar, nunca presumida como 0.
@@ -92,6 +95,135 @@ namespace Cartao {
     bool listar() {
         sd.pasta.linha = 0;
         return carregar(nullptr, 0);
+    }
+
+    static bool focalizar(const Entrada& alvo) {
+        // Localiza a página do nome novo sem guardar o diretório inteiro.
+        auto* dir = opendir(sd.pasta.caminho);
+        if (!dir) return false;
+        unsigned linha = 1;
+        bool achou = false;
+        errno = 0;
+        while (auto* item = readdir(dir)) {
+            if (!strcmp(item->d_name, ".") || !strcmp(item->d_name, "..")) continue;
+            if (item->d_type != DT_DIR && item->d_type != DT_REG) continue;
+            Entrada entrada{};
+            if (strlen(item->d_name) >= sizeof entrada.nome) break;
+            strcpy(entrada.nome, item->d_name);
+            entrada.diretorio = item->d_type == DT_DIR;
+            const int ordem = comparar(entrada, alvo);
+            if (ordem < 0) ++linha;
+            if (!ordem) achou = true;
+        }
+        const bool ok = !errno;
+        closedir(dir);
+        if (!ok) return false;
+        if (!achou) return listar();
+        sd.pasta.linha = linha;
+        return carregar(&alvo, sd.pasta.indice() - (sd.pasta.inicio() == 0), true);
+    }
+
+    bool gravarNome(const char* nome, bool novaPasta, const char*& aviso) {
+        if (!presente() || memcmp(setorInicial, setor, sizeof setor)) return false;
+        if (!novaPasta && !sd.pasta.linha) return false;
+        Entrada alvo{};
+        alvo.diretorio = novaPasta || sd.atual().diretorio;
+        aviso = erroNome(nome, sd.pasta, alvo.diretorio);
+        if (aviso) return true;
+        if (!novaPasta && !strcmp(nome, sd.atual().nome)) return true;
+        strcpy(alvo.nome, nome);
+        char destino[520], origem[520];
+        snprintf(destino, sizeof destino, "%s/%s", sd.pasta.caminho, nome);
+        struct stat info{};
+        if (!stat(destino, &info)) {
+            aviso = "Este nome já existe";
+            return true;
+        }
+        if (errno != ENOENT) return false;
+        if (!novaPasta) {
+            snprintf(origem, sizeof origem, "%s/%s", sd.pasta.caminho, sd.atual().nome);
+            if (stat(origem, &info) || bool(S_ISDIR(info.st_mode)) != alvo.diretorio) return false;
+        }
+        if (novaPasta ? mkdir(destino, 0777) : rename(origem, destino)) {
+            const int erro = errno;
+            if (!presente()) return false;
+            aviso = erro == ENOSPC ? "Sem espaço no cartão" : "Não foi possível salvar";
+            return true;
+        }
+        sd.usado = unidade.usedBytes();
+        return focalizar(alvo);
+    }
+
+    static void prepararMovimento(Transferencia& t) {
+        // Janela de cancelamento antes da operação indivisível de renomear.
+        for (int i = 0; i < 25 && t.avancar(i * 4); ++i) delay(40);
+    }
+
+    bool colar(Transferencia& t) {
+        if (!presente() || memcmp(setorInicial, setor, sizeof setor) || !t.pendente() ||
+            erroNome(t.nome, sd.pasta, false)) return false;
+        char destino[520];
+        snprintf(destino, sizeof destino, "%s/%s", sd.pasta.caminho, t.nome);
+        t.resultado = transferir(t, destino, sd.total - sd.usado, prepararMovimento);
+        if (!presente()) return false;
+        if (t.resultado == Transferencia::SemOrigem) t.limpar();
+        if (t.resultado == Transferencia::Parcial) {
+            sd.usado = unidade.usedBytes();
+            return listar();
+        }
+        if (t.resultado != Transferencia::Sucesso) return true;
+        t.progresso.store(Transferencia::concluida);
+        Entrada alvo{};
+        strcpy(alvo.nome, t.nome);
+        t.limpar();
+        sd.usado = unidade.usedBytes();
+        return focalizar(alvo);
+    }
+
+    bool excluir(const char*& aviso) {
+        aviso = nullptr;
+        auto& pasta = sd.pasta;
+        if (!pasta.linha || pasta.indice() >= sd.quantidade || !presente() ||
+            memcmp(setorInicial, setor, sizeof setor)) return false;
+        const Entrada alvo = sd.atual();
+        if (!*alvo.nome || !strcmp(alvo.nome, ".") || !strcmp(alvo.nome, "..") ||
+            strchr(alvo.nome, '/') || strchr(alvo.nome, 92)) return false;
+        char caminho[520];
+        snprintf(caminho, sizeof caminho, "%s/%s", pasta.caminho, alvo.nome);
+        struct stat info{};
+        if (stat(caminho, &info) || !(alvo.diretorio ? S_ISDIR(info.st_mode) : S_ISREG(info.st_mode)))
+            return false;
+
+        if (alvo.diretorio) {
+            auto* dir = opendir(caminho);
+            if (!dir) return false;
+            bool vazia = true;
+            errno = 0;
+            while (auto* item = readdir(dir)) {
+                if (!strcmp(item->d_name, ".") || !strcmp(item->d_name, "..")) continue;
+                vazia = false;
+                break;
+            }
+            const bool ok = !errno;
+            if (closedir(dir) || !ok) return false;
+            if (!vazia) {
+                aviso = "A pasta não está vazia";
+                return true;
+            }
+        }
+        // rmdir também recusa pastas que receberam conteúdo após a verificação.
+        if (alvo.diretorio ? rmdir(caminho) : unlink(caminho)) {
+            if (!presente()) return false;
+            aviso = "Não foi possível excluir";
+            return true;
+        }
+        sd.usado = unidade.usedBytes();
+        // O sucessor ocupa a mesma linha. No fim da lista, recua uma posição.
+        const bool ultimo = !sd.mais && pasta.indice() + 1 == sd.quantidade;
+        if (ultimo) --pasta.linha;
+        if (!pasta.linha) return listar();
+        const unsigned antes = pasta.indice() + unsigned(ultimo) - (pasta.inicio() == 0);
+        return carregar(&alvo, antes);
     }
 
     bool mover(bool abaixo) {

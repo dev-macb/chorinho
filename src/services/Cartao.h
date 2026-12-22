@@ -1,5 +1,6 @@
 #pragma once
 #include <core/OrdemSD.h>
+#include <core/TransferenciaSD.h>
 #include <cstdio>
 #include <ctime>
 
@@ -18,6 +19,10 @@ namespace Cartao {
     bool presente();
     void fechar();
     bool listar();
+    // Falhas recuperáveis mantêm o editor aberto com um aviso.
+    bool gravarNome(const char* nome, bool novaPasta, const char*& aviso);
+    bool colar(Transferencia& t);
+    bool excluir(const char*& aviso);
     bool mover(bool abaixo);
     FILE* abrirLeitura();
     struct Metadados {

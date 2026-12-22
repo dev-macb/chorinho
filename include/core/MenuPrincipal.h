@@ -3,7 +3,7 @@
 #include "Navegacao.h"
 
 namespace Menu {
-    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar, Formatar, TestarLed, Numero1, Numero2, Numero3, Numero4, Numero5 };
+    enum class Acao { Nenhuma, Esquerda, Direita, Cima, Baixo, Confirmar, Voltar, Acoes, LimparTransferencia, TestarLed, Numero1, Numero2, Numero3, Numero4, Numero5 };
     constexpr const char* nomes[] = {
         "Apps", "Módulos", "Ferramentas", "Arquivo", "Configurações"
     };

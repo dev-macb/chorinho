@@ -4,8 +4,11 @@
 namespace Explorador {
     bool aberto();
     void abrir();
+    void abrirFormatacao();
     void abrirInterno();
     bool verificar();
+    bool editando();
+    bool editar();
     bool tratar(Menu::Acao acao);
     void desenhar();
 }

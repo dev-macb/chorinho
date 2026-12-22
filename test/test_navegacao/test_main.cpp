@@ -1,4 +1,7 @@
 #include <core/Navegacao.h>
+#include <core/AcoesSD.h>
+#include <core/TransferenciaSD.h>
+#include <core/EntradaTexto.h>
 #include <core/MenuPrincipal.h>
 #include <unity.h>
 #include <core/Relogio.h>
@@ -122,9 +125,10 @@ void teste_sistema_confirmacoes() {
         if (esperado == Pedido::Restaurar) {
             sistema.aplicar(Acao::Baixo);
             sistema.aplicar(Acao::Confirmar);
-            TEST_ASSERT_TRUE(sistema.emDefinicoes());
+            TEST_ASSERT_TRUE(sistema.emArmazenamento());
             TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
-            sistema.aplicar(Acao::Baixo);
+            sistema.aplicar(Acao::Cima);
+            sistema.aplicar(Acao::Cima);
         }
         TEST_ASSERT_TRUE(sistema.pedido() == esperado);
         TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Pedido::Nenhum);
@@ -134,7 +138,7 @@ void teste_sistema_confirmacoes() {
         sistema.aplicar(Acao::Confirmar);
         sistema.aplicar(Acao::Direita);
         TEST_ASSERT_TRUE(sistema.aplicar(Acao::Voltar) == Pedido::Nenhum);
-        TEST_ASSERT_EQUAL_UINT(1, sistema.linha());
+        TEST_ASSERT_EQUAL_UINT(esperado == Pedido::Reiniciar ? 1 : 3, sistema.linha());
         sistema.aplicar(Acao::Confirmar);
         TEST_ASSERT_FALSE(sistema.confirma());
         sistema.aplicar(Acao::Direita);
@@ -148,19 +152,20 @@ void teste_sistema_erro_e_retorno() {
     sistema.abrir();
     sistema.aplicar(Acao::Cima);
     sistema.aplicar(Acao::Confirmar);
-    sistema.aplicar(Acao::Baixo);
+    sistema.aplicar(Acao::Cima);
+    sistema.aplicar(Acao::Cima);
     sistema.falha();
     sistema.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Lista);
     TEST_ASSERT_TRUE(sistema.pedido() == Sistema::Pedido::Restaurar);
     sistema.aplicar(Acao::Voltar);
-    TEST_ASSERT_FALSE(sistema.emDefinicoes());
-    TEST_ASSERT_EQUAL_UINT(Sistema::linhaDefinicoes, sistema.linha());
+    TEST_ASSERT_FALSE(sistema.emArmazenamento());
+    TEST_ASSERT_EQUAL_UINT(Sistema::linhaArmazenamento, sistema.linha());
     sistema.aplicar(Acao::Confirmar);
     TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
     sistema.aplicar(Acao::Confirmar);
-    TEST_ASSERT_FALSE(sistema.emDefinicoes());
-    TEST_ASSERT_EQUAL_UINT(Sistema::linhaDefinicoes, sistema.linha());
+    TEST_ASSERT_FALSE(sistema.emArmazenamento());
+    TEST_ASSERT_EQUAL_UINT(Sistema::linhaArmazenamento, sistema.linha());
     sistema.aplicar(Acao::Voltar);
     TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Fechado);
 }
@@ -268,7 +273,7 @@ void teste_confirmacao_sd() {
     c.aplicar(Acao::Esquerda);
     TEST_ASSERT_TRUE(c.aplicar(Acao::Confirmar) == Resultado::Cancelar);
     c.aplicar(Acao::Direita);
-    TEST_ASSERT_TRUE(c.aplicar(Acao::Confirmar) == Resultado::Formatar);
+    TEST_ASSERT_TRUE(c.aplicar(Acao::Confirmar) == Resultado::Confirmar);
 }
 
 void teste_rodape_sd() {
@@ -299,14 +304,35 @@ void teste_sd_ordem_alfabetica() {
     TEST_ASSERT_TRUE(comparar({"a", false}, {"á", false}) != 0);
 }
 
+void teste_formatacao_somente_em_armazenamento() {
+    using namespace Menu;
+    Sistema s;
+    s.abrir();
+    TEST_ASSERT_EQUAL_UINT(4, s.quantidade());
+    s.aplicar(Acao::Cima);
+    s.aplicar(Acao::Confirmar);
+    TEST_ASSERT_TRUE(s.emArmazenamento());
+    TEST_ASSERT_EQUAL_UINT(5, s.quantidade());
+    TEST_ASSERT_EQUAL_UINT(0, s.linha());
+    s.aplicar(Acao::Cima);
+    TEST_ASSERT_TRUE(s.aplicar(Acao::Confirmar) == Sistema::Pedido::PrepararFormato);
+    TEST_ASSERT_TRUE(s.fase() == Sistema::Fase::Lista);
+    TEST_ASSERT_EQUAL_UINT(4, s.linha());
+    TEST_ASSERT_FALSE(s.confirma());
+    s.aplicar(Acao::Baixo);
+    TEST_ASSERT_EQUAL_UINT(0, s.linha());
+    s.aplicar(Acao::Voltar);
+    TEST_ASSERT_EQUAL_UINT(Sistema::linhaArmazenamento, s.linha());
+}
+
 void teste_sistema_sd() {
     using namespace Menu;
     Sistema s;
     s.abrir();
     s.aplicar(Acao::Cima);
     s.aplicar(Acao::Confirmar);
-    TEST_ASSERT_TRUE(s.emDefinicoes());
-    s.aplicar(Acao::Cima);
+    TEST_ASSERT_TRUE(s.emArmazenamento());
+    s.aplicar(Acao::Baixo);
     for (auto pedido : {Sistema::Pedido::Importar, Sistema::Pedido::Exportar}) {
         s.aplicar(Acao::Confirmar);
         TEST_ASSERT_FALSE(s.confirma());
@@ -318,9 +344,9 @@ void teste_sistema_sd() {
         TEST_ASSERT_TRUE(s.aplicar(Acao::Confirmar) == Sistema::Pedido::Nenhum);
         s.concluir(true, "OK");
         s.aplicar(Acao::Voltar);
-        TEST_ASSERT_TRUE(s.emDefinicoes());
+        TEST_ASSERT_TRUE(s.emArmazenamento());
         TEST_ASSERT_TRUE(s.pedido() == pedido);
-        s.aplicar(Acao::Cima);
+        s.aplicar(Acao::Baixo);
     }
 }
 
@@ -487,8 +513,98 @@ void teste_relogio_calendario() {
     TEST_ASSERT_EQUAL_INT(0, salvo.tm_sec);
 }
 
+void teste_acoes_dependem_da_selecao() {
+    using A = Cartao::Acoes;
+    A a;
+    a.abrir(false);
+    TEST_ASSERT_EQUAL_INT(A::Voltar, a.atual());
+    a.mover(true);
+    TEST_ASSERT_EQUAL_INT(A::NovaPasta, a.atual());
+    a.mover(true);
+    TEST_ASSERT_EQUAL_INT(A::Colar, a.atual());
+    TEST_ASSERT_FALSE(a.disponivel());
+    a.mover(true);
+    TEST_ASSERT_EQUAL_INT(A::Voltar, a.atual());
+    a.abrir(true);
+    a.mover(false);
+    TEST_ASSERT_EQUAL_INT(A::Excluir, a.atual());
+    TEST_ASSERT_TRUE(a.disponivel());
+    a.mover(true);
+    a.mover(true);
+    a.mover(true);
+    TEST_ASSERT_EQUAL_INT(A::Renomear, a.atual());
+    TEST_ASSERT_TRUE(a.disponivel());
+}
+
+void teste_transferencia_selecao_e_cancelamento() {
+    using T = Cartao::Transferencia;
+    using A = Cartao::Acoes;
+    T t;
+    TEST_ASSERT_FALSE(t.pendente());
+    TEST_ASSERT_FALSE(A::disponivel(A::Copiar, true));
+    TEST_ASSERT_FALSE(A::disponivel(A::Mover, true));
+    TEST_ASSERT_TRUE(A::disponivel(A::Mover, false));
+    TEST_ASSERT_FALSE(t.selecionar("/sd", "../teste", true));
+    TEST_ASSERT_TRUE(t.selecionar("/sd/pasta", "arquivo.txt", true));
+    TEST_ASSERT_EQUAL_STRING("/sd/pasta/arquivo.txt", t.origem);
+    TEST_ASSERT_TRUE(t.afetada("/sd/pasta", "arquivo.txt"));
+    TEST_ASSERT_TRUE(t.afetada("/sd", "pasta"));
+    TEST_ASSERT_FALSE(t.afetada("/sd", "past"));
+    TEST_ASSERT_FALSE(t.afetada("/sd/pasta", "arquivo"));
+    TEST_ASSERT_FALSE(t.afetada("/sd/outra", "arquivo.txt"));
+    TEST_ASSERT_EQUAL_STRING("arquivo.txt", t.nome);
+    TEST_ASSERT_TRUE(A::disponivel(A::Colar, true, t.pendente()));
+    t.iniciar();
+    TEST_ASSERT_TRUE(t.avancar(50));
+    t.cancelar();
+    TEST_ASSERT_FALSE(t.avancar(T::finalizando));
+    TEST_ASSERT_TRUE(t.cancelou());
+    t.iniciar();
+    TEST_ASSERT_TRUE(t.avancar(T::finalizando));
+    t.cancelar();
+    TEST_ASSERT_FALSE(t.cancelou());
+    t.limpar();
+    TEST_ASSERT_FALSE(A::disponivel(A::Colar, false, t.pendente()));
+}
+
+void teste_entrada_edita_sem_quebrar_utf8() {
+    EntradaTexto<8> campo;
+    TEST_ASSERT_TRUE(campo.iniciar("aç.txt"));
+    for (int i = 0; i < 4; ++i) campo.esquerda();
+    campo.esquerda();
+    TEST_ASSERT_EQUAL_UINT(1, campo.cursor());
+    campo.direita();
+    campo.apagar();
+    TEST_ASSERT_EQUAL_STRING("a.txt", campo.texto());
+    TEST_ASSERT_TRUE(campo.inserir('2'));
+    TEST_ASSERT_EQUAL_STRING("a2.txt", campo.texto());
+    campo.inicio();
+    campo.apagar();
+    TEST_ASSERT_TRUE(campo.inserir('A'));
+    campo.fim();
+    TEST_ASSERT_TRUE(campo.inserir('!'));
+    TEST_ASSERT_FALSE(campo.inserir('X'));
+    TEST_ASSERT_FALSE(campo.iniciar("123456789"));
+    TEST_ASSERT_EQUAL_STRING("Aa2.txt!", campo.texto());
+}
+
+void teste_nomes_sd() {
+    Cartao::Pasta pasta;
+    for (const char* nome : {"", ".", "..", "a/b", "x:y", "a*", " fim", "fim ", "fim.", "a?", "a|b"})
+        TEST_ASSERT_NOT_NULL(Cartao::erroNome(nome, pasta, false));
+    TEST_ASSERT_NULL(Cartao::erroNome("Teste 1.2", pasta, true));
+    TEST_ASSERT_NULL(Cartao::erroNome(".oculto", pasta, false));
+    pasta.nivel = 32;
+    TEST_ASSERT_NOT_NULL(Cartao::erroNome("outro", pasta, true));
+    TEST_ASSERT_NULL(Cartao::erroNome("notas.txt", pasta, false));
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_acoes_dependem_da_selecao);
+    RUN_TEST(teste_transferencia_selecao_e_cancelamento);
+    RUN_TEST(teste_entrada_edita_sem_quebrar_utf8);
+    RUN_TEST(teste_nomes_sd);
     RUN_TEST(teste_relogio_campos_circulares);
     RUN_TEST(teste_relogio_calendario);
     RUN_TEST(teste_extensoes);
@@ -496,6 +612,7 @@ int main() {
     RUN_TEST(teste_paginas_texto);
     RUN_TEST(teste_texto_binario);
     RUN_TEST(teste_sistema_sd);
+    RUN_TEST(teste_formatacao_somente_em_armazenamento);
     RUN_TEST(teste_perfil_json);
     RUN_TEST(teste_perfil_invalido);
     RUN_TEST(teste_sd_ordem_alfabetica);

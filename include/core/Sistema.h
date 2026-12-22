@@ -4,11 +4,13 @@
 namespace Menu {
     class Sistema {
     public:
-        enum class Pedido { Nenhum, Reiniciar, Restaurar, Exportar, Importar };
+        enum class Pedido { Nenhum, Reiniciar, Restaurar, Exportar, Importar, PrepararFormato };
         enum class Fase { Fechado, Lista, DataHora, Confirmacao, Ocupado, Sucesso, Erro };
         static constexpr size_t linhaDataHora = 2;
-        static constexpr size_t linhaDefinicoes = 3;
-        static constexpr size_t quantidade = linhaDefinicoes + 1;
+        static constexpr size_t linhaArmazenamento = 3;
+        static constexpr size_t itensSistema = linhaArmazenamento + 1;
+        static constexpr size_t itensArmazenamento = 5;
+        size_t quantidade() const { return emArmazenamento() ? itensArmazenamento : itensSistema; }
         const char* mensagem() const { return aviso; }
         void concluir(bool ok, const char* texto) {
             etapa = ok ? Fase::Sucesso : Fase::Erro;
@@ -16,11 +18,11 @@ namespace Menu {
         }
         Fase fase() const { return etapa; }
         size_t linha() const { return navegacao.selecionado(); }
-        bool emDefinicoes() const { return !navegacao.naRaiz(); }
+        bool emArmazenamento() const { return !navegacao.naRaiz(); }
         Pedido pedido() const {
-            constexpr Pedido acoes[] = {Pedido::Nenhum, Pedido::Restaurar, Pedido::Exportar, Pedido::Importar};
-            static_assert(sizeof acoes / sizeof *acoes == quantidade, "Ações de definições");
-            if (emDefinicoes()) return acoes[linha()];
+            constexpr Pedido acoes[] = {Pedido::Nenhum, Pedido::Importar, Pedido::Exportar, Pedido::Restaurar, Pedido::PrepararFormato};
+            static_assert(sizeof acoes / sizeof *acoes == itensArmazenamento, "Ações de armazenamento");
+            if (emArmazenamento()) return acoes[linha()];
             return linha() == 1 ? Pedido::Reiniciar : Pedido::Nenhum;
         }
         bool confirma() const { return sim; }
@@ -29,14 +31,16 @@ namespace Menu {
 
         Pedido aplicar(Acao acao) {
             if (etapa == Fase::Lista) {
-                if (acao == Acao::Cima) navegacao.selecionar((linha() + quantidade - 1) % quantidade);
-                if (acao == Acao::Baixo) navegacao.selecionar((linha() + 1) % quantidade);
+                const auto total = quantidade();
+                if (acao == Acao::Cima) navegacao.selecionar((linha() + total - 1) % total);
+                if (acao == Acao::Baixo) navegacao.selecionar((linha() + 1) % total);
                 if (acao == Acao::Voltar || (acao == Acao::Confirmar && !linha())) {
                     if (!navegacao.voltar()) etapa = Fase::Fechado;
                 } else if (acao == Acao::Confirmar) {
                     sim = false;
-                    if (!emDefinicoes() && linha() == linhaDefinicoes) navegacao.entrar();
-                    else if (!emDefinicoes() && linha() == linhaDataHora) etapa = Fase::DataHora;
+                    if (!emArmazenamento() && linha() == linhaArmazenamento) navegacao.entrar();
+                    else if (!emArmazenamento() && linha() == linhaDataHora) etapa = Fase::DataHora;
+                    else if (pedido() == Pedido::PrepararFormato) return Pedido::PrepararFormato;
                     else if (pedido() != Pedido::Nenhum) etapa = Fase::Confirmacao;
                 }
             } else if (etapa == Fase::Confirmacao) {

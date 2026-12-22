@@ -1,4 +1,6 @@
 #include "Explorador.h"
+#include "ui/componentes/CampoTexto.h"
+#include <core/AcoesSD.h>
 #include "Visualizador.h"
 #include "config/Preferencias.h"
 #include "ui/componentes/Lista.h"
@@ -13,9 +15,18 @@
 
 namespace Explorador {
     using namespace Menu;
-    enum class Tela { Fechada, Lendo, Erro, ConfirmarFormato, Formatado, ErroFormato, Resumo, Lista, Arquivo, Previa, Interno };
+    enum class Tela { Fechada, Lendo, Erro, ConfirmarFormato, Formatado, ErroFormato, Resumo, Lista, Acoes, Nome, AvisoTransferencia, ConfirmarExclusao, ErroExclusao, Arquivo, Previa, Interno };
+    static Cartao::Acoes acoes;
+    static Cartao::Transferencia transferencia;
+    static int ultimoProgresso = -2;
+    static uint32_t fimTransferencia;
+    static CampoTexto<255> campo;
+    static const char* avisoExclusao = nullptr;
+    static const char* avisoNome = nullptr;
     static Interno::Consulta interno;
     static Tela tela = Tela::Fechada;
+    static bool formatacao = false;
+    static bool afetaOrigem = false;
     static uint32_t consulta;
     static Cartao::Metadados arquivo;
     static unsigned paginaNome;
@@ -23,24 +34,33 @@ namespace Explorador {
     static uint32_t inicioDica;
     static int ultimoX = -1;
 
-    static void ajudaResumo() {
-        constexpr char texto[] = "Enter: explorar    F: formatar cartão SD    Esc: voltar";
+    static bool exibeOrigem() {
+        return tela == Tela::Acoes && acoes.atual() == Cartao::Acoes::Colar && transferencia.pendente();
+    }
+
+    static void textoDeslizante() {
         auto& lcd = M5Cardputer.Display;
-        const int y = inicioRodape();
+        const bool excluir = tela == Tela::ConfirmarExclusao;
+        const char* mensagem = excluir ? Cartao::dados().atual().nome : transferencia.nome;
+        const int rodape = inicioRodape();
+        const int y = excluir ? 52 : rodape;
+        const int altura = lcd.height() - rodape;
         const int largura = lcd.width() - 12;
-        const int x = Cartao::deslocamento(millis() - inicioDica, lcd.textWidth(texto) - largura, Config::atual().passoMs);
+        const int excesso = lcd.textWidth(mensagem) - largura;
+        const int x = Cartao::deslocamento(millis() - inicioDica, excesso, Config::atual().passoMs);
         if (x == ultimoX) return;
         ultimoX = x;
-        lcd.setClipRect(6, y, largura, lcd.height() - y);
-        lcd.fillRect(6, y, largura, lcd.height() - y, Tema::fundo);
-        lcd.setTextColor(Tema::dica);
-        lcd.drawString(texto, 6 - x, y);
+        lcd.setClipRect(6, y, largura, altura);
+        lcd.fillRect(6, y, largura, altura, Tema::fundo);
+        lcd.setTextColor(excluir ? Tema::texto : Tema::dica);
+        lcd.drawString(mensagem, excesso < 0 ? 6 - excesso / 2 : 6 - x, y);
         lcd.clearClipRect();
     }
 
     bool aberto() { return tela != Tela::Fechada; }
 
     static void falha() {
+        transferencia.limpar();
         Visualizador::liberar();
         Cartao::fechar();
         tela = Tela::Erro;
@@ -81,12 +101,116 @@ namespace Explorador {
         return imediato;
     }
 
+    void abrirFormatacao() {
+        formatacao = true;
+        confirmacao = {};
+        transferencia.limpar();
+        iniciarLeitura(Cartao::montar, Tela::ConfirmarFormato, true);
+    }
+
     void abrir() {
+        formatacao = false;
+        transferencia.limpar();
         iniciarLeitura(Cartao::montar, Tela::Resumo, true);
+    }
+
+    static bool colar() { return Cartao::colar(transferencia); }
+
+    static bool iniciarColagem() {
+        transferencia.iniciar();
+        return iniciarLeitura(colar, Tela::Lista, true);
+    }
+
+    static void editarNome(const char* nome, bool arquivo) {
+        campo.abrir(nome);
+        const char* ponto = strrchr(nome, '.');
+        if (arquivo && ponto && ponto != nome)
+            while (campo.entrada.cursor() > size_t(ponto - nome)) campo.entrada.esquerda();
+        avisoNome = nullptr;
+        tela = Tela::Nome;
+    }
+
+    static void barra(unsigned preenchido, const char* rotulo) {
+        auto& lcd = M5Cardputer.Display;
+        lcd.drawRoundRect(17, 94, 206, 23, 3, Tema::secundario);
+        if (preenchido) lcd.fillRect(20, 97, preenchido, 17, Tema::destaque);
+        // Mantém o contraste do texto nas duas partes da barra.
+        if (preenchido) {
+            lcd.setClipRect(20, 97, preenchido, 17);
+            escrever(rotulo, 120, 98, 86, Tema::fundo, 1.25f);
+        }
+        if (preenchido < 200) {
+            lcd.setClipRect(20 + preenchido, 97, 200 - preenchido, 17);
+            escrever(rotulo, 120, 98, 86, Tema::dica, 1.25f);
+        }
+        lcd.clearClipRect();
+    }
+
+    static void progresso(uint32_t tempo) {
+        using T = Cartao::Transferencia;
+        if (leitura.animando) Cachorro::atualizar(tempo, 58, 1.45f);
+        const int atual = transferencia.progresso.load();
+        if (atual == ultimoProgresso) return;
+        ultimoProgresso = atual;
+        if (atual == T::concluida) fimTransferencia = millis();
+        const int percentual = atual == T::concluida ? 100 : atual >= T::finalizando ? 99 : atual;
+        auto& lcd = M5Cardputer.Display;
+        lcd.fillRect(8, 94, 224, 24, Tema::fundo);
+        if (atual == T::cancelando) {
+            escrever("Cancelando...", 120, 99, 220, Tema::texto);
+        } else {
+            char valor[12];
+            snprintf(valor, sizeof valor, "%d%%", percentual);
+            barra(percentual * 2, valor);
+        }
+        lcd.fillRect(0, inicioRodape(), 240, 14, Tema::fundo);
+        dica(atual < 0 || atual >= T::finalizando ? "Aguarde... Não remova o cartão" :
+             transferencia.mover ? "Esc: cancelar antes de mover" : "Esc: cancelar");
+    }
+
+    static bool excluir() {
+        const auto& sd = Cartao::dados();
+        afetaOrigem = transferencia.afetada(sd.pasta.caminho, sd.atual().nome);
+        return Cartao::excluir(avisoExclusao);
+    }
+
+    static bool gravarNome() {
+        const auto& sd = Cartao::dados();
+        afetaOrigem = acoes.atual() == Cartao::Acoes::Renomear &&
+                      strcmp(campo.entrada.texto(), sd.atual().nome) &&
+                      transferencia.afetada(sd.pasta.caminho, sd.atual().nome);
+        return Cartao::gravarNome(campo.entrada.texto(), acoes.atual() == Cartao::Acoes::NovaPasta, avisoNome);
+    }
+
+    bool editando() { return tela == Tela::Nome; }
+
+    bool editar() {
+        using Campo = CampoTexto<255>;
+        switch (campo.ler()) {
+            case Campo::Nenhum: return false;
+            case Campo::Cancelar: tela = Tela::Acoes; break;
+            case Campo::Limite: avisoNome = "Nome muito longo"; break;
+            case Campo::Alterado: avisoNome = nullptr; break;
+            case Campo::Confirmar:
+                avisoNome = nullptr;
+                if (acoes.atual() == Cartao::Acoes::Colar) {
+                    avisoNome = Cartao::erroNome(campo.entrada.texto(), Cartao::dados().pasta, false);
+                    if (avisoNome) return true;
+                    strcpy(transferencia.nome, campo.entrada.texto());
+                    return iniciarColagem();
+                }
+                return iniciarLeitura(gravarNome, Tela::Lista);
+        }
+        return true;
     }
 
     static bool atualizarLeitura() {
         const uint32_t tempo = millis() - leitura.inicio;
+        if (leitura.executar == colar) {
+            progresso(tempo);
+            if (ultimoProgresso == Cartao::Transferencia::concluida &&
+                (tempo < 550 || millis() - fimTransferencia < 220)) return false;
+        }
         if (leitura.pronta.load() && (leitura.cancelar || leitura.executar != Cartao::montar ||
                                       tempo >= uint32_t(Config::atual().leituraMs))) {
             if (leitura.animando) Cachorro::finalizar();
@@ -96,6 +220,18 @@ namespace Explorador {
                 tela = Tela::Fechada;
             } else if (leitura.sucesso) {
                 tela = leitura.destino;
+                if (leitura.executar == colar) {
+                    using T = Cartao::Transferencia;
+                    if (transferencia.resultado == T::Conflito) {
+                        editarNome(transferencia.nome, true);
+                        avisoNome = "Nome em uso. Escolha outro.";
+                    } else if (transferencia.resultado != T::Sucesso) tela = Tela::AvisoTransferencia;
+                }
+                if (afetaOrigem && ((leitura.executar == excluir && !avisoExclusao) ||
+                                   (leitura.executar == gravarNome && !avisoNome)))
+                    transferencia.limpar();
+                if (leitura.executar == gravarNome && avisoNome) tela = Tela::Nome;
+                if (leitura.executar == excluir && avisoExclusao) tela = Tela::ErroExclusao;
                 consulta = millis();
             } else {
                 falha();
@@ -107,11 +243,12 @@ namespace Explorador {
             leitura.exibir = true;
             return true;
         }
-        if (leitura.animando) Cachorro::atualizar(tempo, 72);
+        if (leitura.animando && leitura.executar != colar) Cachorro::atualizar(tempo, 72);
         return false;
     }
 
     void abrirInterno() {
+        formatacao = false;
         interno = Interno::consultar();
         tela = Tela::Interno;
     }
@@ -119,7 +256,7 @@ namespace Explorador {
     bool verificar() {
         if (tela == Tela::Lendo) return atualizarLeitura();
         if (tela == Tela::Interno || tela == Tela::ErroFormato) return false;
-        if (tela == Tela::Resumo) ajudaResumo();
+        if (exibeOrigem() || tela == Tela::ConfirmarExclusao) textoDeslizante();
         if (!aberto() || tela == Tela::Erro || millis() - consulta < 2000) return false;
         consulta = millis();
         if (Cartao::presente()) return false;
@@ -134,42 +271,98 @@ namespace Explorador {
 
     bool tratar(Acao acao) {
         if (tela == Tela::Lendo) {
-            if (acao == Acao::Voltar && leitura.executar != Cartao::formatar) leitura.cancelar = true;
+            if (leitura.executar == colar) {
+                if (acao == Acao::Voltar) transferencia.cancelar();
+                return false;
+            }
+            if (acao == Acao::Voltar && leitura.executar != Cartao::formatar &&
+                leitura.executar != gravarNome && leitura.executar != excluir) leitura.cancelar = true;
             return false;
         }
         const auto& sd = Cartao::dados();
         const bool voltar = acao == Acao::Voltar;
         const bool enter = acao == Acao::Confirmar;
+        if (tela == Tela::Lista && acao == Acao::LimparTransferencia && transferencia.pendente()) {
+            transferencia.limpar();
+            return true;
+        }
+        if (tela == Tela::Lista && acao == Acao::Acoes) {
+            acoes.abrir(sd.pasta.linha != 0);
+            tela = Tela::Acoes;
+            return true;
+        }
+        if (tela == Tela::AvisoTransferencia) {
+            if (!voltar && !enter) return false;
+            tela = Tela::Lista;
+            return true;
+        }
+        if (tela == Tela::Acoes) {
+            using A = Cartao::Acoes;
+            if (voltar || (enter && acoes.atual() == A::Voltar)) tela = Tela::Lista;
+            else if (acao == Acao::Cima || acao == Acao::Baixo) acoes.mover(acao == Acao::Baixo);
+            else if (!enter || !A::disponivel(acoes.atual(), sd.atual().diretorio, transferencia.pendente()))
+                return false;
+            else if (acoes.atual() == A::Copiar || acoes.atual() == A::Mover) {
+                if (!transferencia.selecionar(sd.pasta.caminho, sd.atual().nome, acoes.atual() == A::Mover))
+                    return false;
+                tela = Tela::Lista;
+            } else if (acoes.atual() == A::Colar) {
+                avisoNome = Cartao::erroNome(transferencia.nome, sd.pasta, false);
+                if (!avisoNome) return iniciarColagem();
+                editarNome(transferencia.nome, true);
+                avisoNome = "Escolha outro nome";
+            } else if (acoes.atual() == A::Excluir) {
+                confirmacao = {};
+                inicioDica = millis();
+                tela = Tela::ConfirmarExclusao;
+            } else {
+                const bool renomear = acoes.atual() == A::Renomear;
+                editarNome(renomear ? sd.atual().nome : "", renomear && !sd.atual().diretorio);
+            }
+            return true;
+        }
         if (tela == Tela::Interno) {
             if (voltar) tela = Tela::Fechada;
             else if (enter) abrirInterno();
             else return false;
             return true;
         }
-        if (tela == Tela::Resumo && acao == Acao::Formatar) {
-            confirmacao = {};
-            tela = Tela::ConfirmarFormato;
+        if (tela == Tela::ErroExclusao) {
+            if (!enter && !voltar) return false;
+            tela = Tela::Lista;
             return true;
         }
-        if (tela == Tela::ConfirmarFormato) {
+        if (tela == Tela::ConfirmarExclusao || tela == Tela::ConfirmarFormato) {
+            const bool exclusao = tela == Tela::ConfirmarExclusao;
             using Resultado = Cartao::Confirmacao::Resultado;
             const auto resultado = confirmacao.aplicar(acao);
-            if (resultado == Resultado::Formatar)
+            if (resultado == Resultado::Confirmar) {
+                if (exclusao) return iniciarLeitura(excluir, Tela::Lista);
+                transferencia.limpar();
                 return iniciarLeitura(Cartao::formatar, Tela::Formatado, true);
-            if (resultado == Resultado::Cancelar) tela = Tela::Resumo;
+            }
+            if (resultado == Resultado::Cancelar) {
+                if (exclusao) tela = Tela::Acoes;
+                else {
+                    Cartao::fechar();
+                    tela = Tela::Fechada;
+                }
+            }
             return true;
         }
-        if (tela == Tela::Formatado) {
+        if (tela == Tela::Formatado || tela == Tela::ErroFormato) {
             if (!enter && !voltar) return false;
-            tela = Tela::Resumo;
+            Cartao::fechar();
+            tela = Tela::Fechada;
             return true;
         }
-        if (tela == Tela::Erro || tela == Tela::ErroFormato || tela == Tela::Resumo) {
+        if (tela == Tela::Erro || tela == Tela::Resumo) {
             if (voltar) {
                 Cartao::fechar();
                 tela = Tela::Fechada;
             } else if (!enter) return false;
-            else if (tela != Tela::Resumo) abrir();
+            else if (formatacao) abrirFormatacao();
+            else if (tela == Tela::Erro) abrir();
             else return iniciarLeitura([] { return Cartao::presente() && Cartao::listar(); }, Tela::Lista);
         } else if (tela == Tela::Previa) {
             if (voltar || enter) {
@@ -238,22 +431,9 @@ namespace Explorador {
         espaco("Total", dados.total, 23);
         espaco("Usado", dados.usado, 46);
         espaco("Livre", dados.livre(), 69);
-        auto& lcd = M5Cardputer.Display;
-        lcd.drawRoundRect(17, 94, 206, 23, 3, Tema::secundario);
-        const unsigned preenchido = dados.barra();
-        if (preenchido) lcd.fillRect(20, 97, preenchido, 17, Tema::destaque);
         char rotulo[20];
         snprintf(rotulo, sizeof rotulo, "%u%% usado", dados.percentual());
-        // A cor do texto acompanha a divisão entre a área usada e a livre.
-        if (preenchido) {
-            lcd.setClipRect(20, 97, preenchido, 17);
-            escrever(rotulo, 120, 98, 86, Tema::fundo, 1.25f);
-        }
-        if (preenchido < 200) {
-            lcd.setClipRect(20 + preenchido, 97, 200 - preenchido, 17);
-            escrever(rotulo, 120, 98, 86, Tema::dica, 1.25f);
-        }
-        lcd.clearClipRect();
+        barra(dados.barra(), rotulo);
     }
 
     static void lista() {
@@ -274,8 +454,43 @@ namespace Explorador {
         if (sd.pasta.inicio()) lcd.fillTriangle(229, 30, 235, 30, 232, 25, Tema::destaque);
         if (sd.mais) lcd.fillTriangle(229, 110, 235, 110, 232, 115, Tema::destaque);
         if (!sd.pasta.inicio() && sd.quantidade == 1) escrever("Pasta vazia", 120, 70, 224, Tema::texto);
-        dica(!sd.pasta.linha ? "Enter / Esc: voltar" :
-             sd.atual().diretorio ? "Enter: abrir   Esc: voltar" : "Enter: detalhes   Esc: voltar");
+        if (transferencia.pendente()) {
+            dica(transferencia.mover ? "Mover: A > Colar   X: cancelar" : "Copiar: A > Colar   X: cancelar");
+            return;
+        }
+        dica(!sd.pasta.linha ? "A: ações   Enter / Esc: voltar" :
+             sd.atual().diretorio ? "A: ações  Enter: abrir  Esc: voltar" : "A: ações  Enter: detalhes  Esc: voltar");
+    }
+
+    static void menuAcoes() {
+        using A = Cartao::Acoes;
+        struct Opcao { const char* nome; Icones::Simbolo icone; };
+        constexpr Opcao opcoes[] = {
+            {"Voltar", Icones::Voltar}, {"Nova pasta", Icones::Pasta}, {"Renomear", Icones::Editar},
+            {"Copiar", Icones::Copiar}, {"Mover", Icones::Mover}, {"Colar", Icones::Colar},
+            {"Excluir", Icones::Excluir}
+        };
+        static_assert(sizeof opcoes / sizeof *opcoes == A::Total, "Ações do cartão");
+        cabecalho("Ações");
+        const bool pasta = Cartao::dados().atual().diretorio;
+        const bool pendente = transferencia.pendente();
+        const unsigned inicio = inicioLista(acoes.linha);
+        const unsigned total = acoes.quantidade();
+        for (unsigned i = inicio; i < total && i < inicio + linhasVisiveis; ++i) {
+            const auto item = acoes.item(i);
+            const auto& opcao = opcoes[item];
+            linhaLista(i - inicio, i == acoes.linha, opcao.icone, opcao.nome,
+                       A::disponivel(item, pasta, pendente) ? nullptr : item == A::Colar ? "Vazio" : "Só arquivo");
+        }
+        rolagemLista(inicio, total);
+        if (!acoes.linha) dica("Enter / Esc: voltar");
+        else if (exibeOrigem()) {
+            inicioDica = millis();
+            ultimoX = -1;
+            textoDeslizante();
+        } else if (acoes.atual() == A::Colar) dica("Escolha Copiar ou Mover antes");
+        else if (!A::disponivel(acoes.atual(), pasta, pendente)) dica("Disponível apenas para arquivos");
+        else dica("Enter: selecionar   Esc: voltar");
     }
 
     static void detalhes() {
@@ -315,11 +530,20 @@ namespace Explorador {
 
     void desenhar() {
         if (tela == Tela::Lendo) {
-            cabecalho("Cartão SD");
+            const bool colando = leitura.executar == colar;
+            cabecalho(formatacao ? "Formatar cartão SD" : colando ? (transferencia.mover ? "Mover" : "Copiar") : "Cartão SD");
             if (!leitura.animando) leitura.animando = Cachorro::iniciar(false);
+            if (colando) {
+                ultimoProgresso = -2;
+                if (!leitura.animando) escrever("Transferindo...", 120, 52, 224, Tema::texto);
+                progresso(millis() - leitura.inicio);
+                return;
+            }
             if (leitura.animando) Cachorro::atualizar(0, 72);
             else escrever("Animação indisponível", 120, 62, 224, Tema::perigo, 1.25f);
-            dica(leitura.executar == Cartao::formatar ? "Formatando... Não remova o cartão" :
+            dica(leitura.executar == excluir ? "Excluindo... Não remova o cartão" :
+                 leitura.executar == gravarNome ? "Salvando... Não remova o cartão" :
+                 leitura.executar == Cartao::formatar ? "Formatando... Não remova o cartão" :
                  "Lendo cartão...   Esc: cancelar");
             return;
         }
@@ -337,7 +561,47 @@ namespace Explorador {
         }
         if (tela == Tela::Previa) return Visualizador::desenhar();
         if (tela == Tela::Lista) return lista();
-        cabecalho(tela == Tela::Arquivo ? "Arquivo" : "Cartão SD");
+        if (tela == Tela::Acoes) return menuAcoes();
+        if (tela == Tela::ConfirmarExclusao) {
+            cabecalho("Excluir");
+            confirmar(sd.atual().diretorio ? "Excluir pasta?" : "Excluir arquivo?", "",
+                      "Excluir", confirmacao.selecionado, true);
+            ultimoX = -1;
+            textoDeslizante();
+            return;
+        }
+        if (tela == Tela::AvisoTransferencia) {
+            using T = Cartao::Transferencia;
+            cabecalho(transferencia.mover ? "Mover" : "Copiar");
+            const char* texto = "Falha na transferência";
+            switch (transferencia.resultado) {
+                case T::Cancelada: texto = "Operação cancelada"; break;
+                case T::SemEspaco: texto = "Sem espaço no cartão"; break;
+                case T::SemOrigem: texto = "Origem indisponível"; break;
+                case T::Parcial: texto = "Cópia incompleta no destino"; break;
+                default: break;
+            }
+            escrever(texto, 120, 56, 224, transferencia.resultado == T::Cancelada ? Tema::texto : Tema::perigo, 1.5f);
+            dica("Enter / Esc: voltar");
+            return;
+        }
+        if (tela == Tela::ErroExclusao) {
+            cabecalho("Excluir");
+            escrever(avisoExclusao, 120, 55, 224, Tema::perigo, 1.5f);
+            dica("Enter / Esc: voltar");
+            return;
+        }
+        if (tela == Tela::Nome) {
+            const bool nova = acoes.atual() == Cartao::Acoes::NovaPasta;
+            cabecalho(nova ? "Nova pasta" : acoes.atual() == Cartao::Acoes::Colar ? "Colar" : "Renomear");
+            escrever(nova ? "Nome da pasta" : "Novo nome", 120, 31, 224, Tema::secundario);
+            campo.desenhar(51);
+            escrever(avisoNome ? avisoNome : "Fn + setas: mover cursor", 120, 91, 224,
+                     avisoNome ? Tema::perigo : Tema::secundario);
+            dica("Enter: salvar   Esc: cancelar");
+            return;
+        }
+        cabecalho(formatacao ? "Armazenamento" : tela == Tela::Arquivo ? "Arquivo" : "Cartão SD");
         if (tela == Tela::ConfirmarFormato) {
             confirmar("Formatar cartão SD?", "Todos os dados serão apagados!",
                       "Formatar", confirmacao.selecionado, true);
@@ -347,12 +611,10 @@ namespace Explorador {
         } else if (tela == Tela::Erro || tela == Tela::ErroFormato) {
             escrever(tela == Tela::ErroFormato ? "Falha ao formatar" : "Cartão indisponível", 120, 40, 224, Tema::perigo, 1.5f);
             escrever("Verifique o cartão SD e a leitura", 120, 75, 224, Tema::secundario);
-            dica("Enter: tentar de novo   Esc: voltar");
+            dica(tela == Tela::ErroFormato ? "Enter / Esc: voltar" : "Enter: tentar de novo   Esc: voltar");
         } else if (tela == Tela::Resumo) {
             resumo({sd.total, sd.usado});
-            inicioDica = millis();
-            ultimoX = -1;
-            ajudaResumo();
+            dica("Enter: explorar   Esc: voltar");
         } else {
             detalhes();
         }
