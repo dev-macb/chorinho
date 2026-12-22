@@ -12,6 +12,7 @@
 #include <atomic>
 #include <algorithm>
 #include <core/ControleSD.h>
+#include <core/Rolagem.h>
 #include "ui/abertura/Cachorro.h"
 
 namespace Explorador {
@@ -50,7 +51,7 @@ namespace Explorador {
         const int altura = lcd.height() - rodape;
         const int largura = lcd.width() - 12;
         const int excesso = lcd.textWidth(mensagem) - largura;
-        const int x = Cartao::deslocamento(millis() - inicioDica, excesso, Config::atual().passoMs);
+        const int x = Rolagem::deslocamento(millis() - inicioDica, excesso, Config::atual().passoMs);
         if (x == ultimoX) return;
         ultimoX = x;
         lcd.setClipRect(6, y, largura, altura);

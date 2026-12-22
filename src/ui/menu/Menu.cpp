@@ -33,7 +33,7 @@ namespace {
     size_t linhaRadio = 0;
     bool emTela = false;
     PainelTela::Item linhaTela = PainelTela::Brilho;
-    bool iniciarBloqueado = true;
+    bool iniciarBloqueado = false;
     Relogio::Edicao relogio(tm{});
     bool erroPrevia = false;
     bool erroAoSalvar = false;
@@ -234,6 +234,7 @@ namespace {
     }
 
     void desenharConteudo() {
+        pararRolagemLista();
         auto& tela = M5Cardputer.Display;
         tela.startWrite();
         tela.fillRect(0, 21, tela.width(), tela.height() - 21, Tema::fundo);
@@ -411,6 +412,7 @@ void Menu::atualizar() {
         desenharConteudo();
     }
     anterior = acao;
+    atualizarRolagemLista();
 
     const bool bateria = sistema.fase() == Sistema::Fase::Bateria;
     if (!FerramentaRelogio::aberta() && (!estado.noSubmenu() || bateria) && renovarStatus(mudouCarga)) {

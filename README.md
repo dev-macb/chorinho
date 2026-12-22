@@ -2,7 +2,7 @@
 
 Firmware para o **M5Stack Cardputer v1.1**, com tela horizontal de 240 × 135 px.
 
-Na versão `0.2.0-dev`, após o banner e a animação do cachorro, o aparelho abre a tela de bloqueio por padrão. Pressione G0 para acessar o menu horizontal. A categoria selecionada aparece maior no centro, entre as duas vizinhas. Os cinco marcadores indicam a posição no carrossel.
+Na versão `0.2.0-dev`, após o banner e a animação do cachorro, o aparelho abre o menu horizontal por padrão. Pressione G0 para alternar entre o menu e a tela de bloqueio. A categoria selecionada aparece maior no centro, entre as duas vizinhas. Os cinco marcadores indicam a posição no carrossel.
 
 ## Controles
 
@@ -15,7 +15,7 @@ Na versão `0.2.0-dev`, após o banner e a animação do cachorro, o aparelho ab
 | Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
 | Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
 
-O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Data e Hora**. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. Quando o texto do item selecionado ultrapassa o espaço disponível, ele desliza com pausas no início e no fim. O ícone e o valor ficam fixos. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Data e Hora**. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
 
 ## Data e Hora
 
@@ -137,7 +137,7 @@ Em **Configurações → Tela e Notificação**, use cima e baixo para seleciona
 - **Brilho** varia de 5% a 100% em passos de 5 pontos percentuais, com prévia imediata. O padrão é 80%.
 - **Áudio** ajusta o volume de 0% a 100% em passos de 5 pontos percentuais. Cada mudança produz um bip curto, exceto em 0% (mudo). O padrão é 30%.
 - **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade desliga apenas a iluminação. A primeira tecla reacende a tela sem executar ações.
-- **Iniciar na tela de bloqueio** começa em Sim. Escolha Não para abrir o menu diretamente após a animação. G0 continua disponível nos dois modos.
+- **Iniciar na tela de bloqueio** começa em Não. Escolha Sim para abrir a tela de bloqueio após a animação. G0 continua disponível nos dois modos.
 
 Para verificar na placa, salve 40%, reinicie e confira o valor. Ajuste para 60%, cancele e confirme que o brilho voltou a 40%.
 
@@ -178,12 +178,12 @@ O JSON aceita até 2.048 bytes em UTF-8, versão 1, cinco campos obrigatórios e
 | Campo | Valores |
 |---|---|
 | `brilho`, `volume` | Múltiplos de 5 até 100, mínimos de 5 e 0 respectivamente |
-| `iniciarBloqueado` | Opcional, `true` por padrão e `false` para abrir o menu |
+| `iniciarBloqueado` | Opcional, `false` por padrão e `true` para iniciar no bloqueio |
 | `inatividade` | 0, 15, 30, 60, 120, 300 ou 600 segundos |
 | `wifi`, `ble` | `true` ou `false` |
 | `extras.leituraMs` | Tempo mínimo da montagem do SD de 0 a 5.000 ms |
 | `extras.tomHz` | Frequência da prévia sonora de 100 a 2.000 Hz |
-| `extras.passoMs` | Tempo por pixel da ajuda do SD de 10 a 200 ms |
+| `extras.passoMs` | Tempo por pixel dos textos deslizantes dos submenus e do SD de 10 a 200 ms |
 
 Os extras omitidos usam os valores de fábrica. Outras chaves dentro de `extras` são preservadas sem execução. A profundidade máxima é de cinco níveis. O perfil normalizado também deve caber em 2.048 bytes. Evite incluir segredos pois o arquivo contém texto simples.
 

@@ -167,8 +167,7 @@ namespace Menu {
         const char* valores[] = {nullptr, brilho, volume, Energia::tempo.valor().nome, bloqueio ? "Sim" : "Não"};
         const unsigned inicio = inicioLista(linha);
         for (unsigned i = inicio; i < PainelTela::Total && i < inicio + linhasVisiveis; ++i) {
-            const float escala = i == PainelTela::Bloqueio ? 0.86f : i == PainelTela::Inatividade ? 1.25f : 1.5f;
-            linhaLista(i - inicio, i == linha, icones[i], PainelTela::nomes[i], valores[i], false, escala);
+            linhaLista(i - inicio, i == linha, icones[i], PainelTela::nomes[i], valores[i]);
         }
         rolagemLista(inicio, PainelTela::Total);
         dica(erro ? "Falha ao salvar. Enter: tentar de novo" :

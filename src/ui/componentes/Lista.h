@@ -49,8 +49,12 @@ namespace Menu {
         }
     }
 
+    void pararRolagemLista();
+    void atualizarRolagemLista();
+    void iniciarRolagemLista(const char* nome, int y, int largura, int excesso, bool documento);
+
     inline void linhaLista(unsigned linha, bool foco, Icones::Simbolo simbolo,
-                           const char* nome, const char* status = nullptr, bool ativo = false, float escala = 1.5f) {
+                           const char* nome, const char* status = nullptr, bool ativo = false) {
         auto& tela = M5Cardputer.Display;
         const int y = 23 + 24 * linha;
         if (foco) tela.drawRoundRect(8, y, 218, 22, 3, Tema::destaque);
@@ -66,8 +70,17 @@ namespace Menu {
             tela.drawString(status, direita, y + 5);
             direita -= 6;
         }
-        tela.setTextSize(escala, 1.5f);
+        tela.setTextSize(1.5f);
         tela.setTextColor(corTexto);
-        nomeLimitado(nome, 39, y + 2, direita - 39);
+        const int largura = direita - 39;
+        if (foco) {
+            pararRolagemLista();
+            const int excesso = tela.textWidth(nome) - largura;
+            if (excesso > 0 && largura > 0) {
+                iniciarRolagemLista(nome, y + 2, largura, excesso, simbolo == Icones::Documento);
+                return;
+            }
+        }
+        nomeLimitado(nome, 39, y + 2, largura);
     }
 }

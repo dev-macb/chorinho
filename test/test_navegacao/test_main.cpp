@@ -14,6 +14,7 @@
 #include <core/Mp3.h>
 #include <core/Simulacao.h>
 #include <core/ControleSD.h>
+#include <core/Rolagem.h>
 #include <core/Espaco.h>
 #include <core/Sistema.h>
 #include <config/PerfilJson.h>
@@ -318,12 +319,14 @@ void teste_confirmacao_sd() {
 }
 
 void teste_rodape_sd() {
-    TEST_ASSERT_EQUAL_INT(0, Cartao::deslocamento(1200, 20));
-    TEST_ASSERT_EQUAL_INT(10, Cartao::deslocamento(1550, 20));
-    TEST_ASSERT_EQUAL_INT(20, Cartao::deslocamento(1900, 20));
-    TEST_ASSERT_EQUAL_INT(20, Cartao::deslocamento(3099, 20));
-    TEST_ASSERT_EQUAL_INT(0, Cartao::deslocamento(3100, 20));
-    TEST_ASSERT_EQUAL_INT(0, Cartao::deslocamento(1500, -1));
+    TEST_ASSERT_EQUAL_INT(0, Rolagem::deslocamento(2000, 0));
+    TEST_ASSERT_EQUAL_INT(5, Rolagem::deslocamento(1300, 20, 20));
+    TEST_ASSERT_EQUAL_INT(0, Rolagem::deslocamento(1200, 20));
+    TEST_ASSERT_EQUAL_INT(10, Rolagem::deslocamento(1550, 20));
+    TEST_ASSERT_EQUAL_INT(20, Rolagem::deslocamento(1900, 20));
+    TEST_ASSERT_EQUAL_INT(20, Rolagem::deslocamento(3099, 20));
+    TEST_ASSERT_EQUAL_INT(0, Rolagem::deslocamento(3100, 20));
+    TEST_ASSERT_EQUAL_INT(0, Rolagem::deslocamento(1500, -1));
 }
 
 void teste_sd_ordem_alfabetica() {
@@ -389,7 +392,7 @@ void teste_sistema_sd() {
 void teste_perfil_json() {
     Config::Perfil origem, copia;
     origem.brilho = 35;
-    origem.iniciarBloqueado = false;
+    origem.iniciarBloqueado = true;
     origem.volume = 0;
     origem.wifi = true;
     origem.inatividade = 120;
@@ -401,7 +404,7 @@ void teste_perfil_json() {
     TEST_ASSERT_TRUE(Config::escrever(origem, texto));
     TEST_ASSERT_TRUE(Config::ler(texto, copia));
     TEST_ASSERT_EQUAL_INT(35, copia.brilho);
-    TEST_ASSERT_FALSE(copia.iniciarBloqueado);
+    TEST_ASSERT_TRUE(copia.iniciarBloqueado);
     TEST_ASSERT_EQUAL_INT(0, copia.volume);
     TEST_ASSERT_TRUE(copia.wifi);
     TEST_ASSERT_FALSE(copia.ble);
@@ -416,7 +419,7 @@ void teste_perfil_invalido() {
     Config::Perfil p;
     const std::string base = R"({"versao":1,"padroes":{"brilho":45,"volume":20,"wifi":true,"ble":false,"inatividade":0})";
     TEST_ASSERT_TRUE(Config::ler(base + "}", p));
-    TEST_ASSERT_TRUE(p.iniciarBloqueado);
+    TEST_ASSERT_FALSE(p.iniciarBloqueado);
     TEST_ASSERT_FALSE(Config::ler(base.substr(0, base.size()-1) + R"(,"iniciarBloqueado":"sim"}})", p));
     TEST_ASSERT_EQUAL_INT(1000, p.leituraMs);
     p.brilho = 60;
