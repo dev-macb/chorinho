@@ -13,7 +13,19 @@ Na versão `0.2.0-dev`, o banner e a animação do cachorro dão lugar ao menu h
 | Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
 | Esc (tecla de crase) ou Backspace | Voltar ao menu principal mantendo a seleção |
 
-O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. Exceto por **Configurações → Tela**, **Áudio**, **Energia**, **Conectividade**, **Sistema** e **Sobre**, as outras opções mostram “Em desenvolvimento” e ainda não executam ações. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. A sincronização ainda não foi implementada. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+
+## Arquivo → Cartão SD
+
+Ao abrir, o Chorinho tenta montar o microSD sem formatar e mostra espaço total, usado e livre do sistema de arquivos em unidades decimais (1 GB = 1.000 MB). O cachorro gira durante a montagem e nas leituras que levam mais de 120 ms. Esc solicita a saída assim que a leitura terminar. A barra indica a porcentagem usada. Enter abre a raiz. Use cima e baixo para percorrer a lista em páginas de quatro linhas. As setas na lateral indicam páginas disponíveis. A lista usa os mesmos ícones de seleção e cores dos submenus e abrevia nomes longos com reticências. Enter abre pastas ou mostra o tamanho de um arquivo em bytes. As setas laterais percorrem nomes longos nos detalhes. Esc ou Backspace sobe um nível mantendo o foco. Saia do resumo para desmontar o cartão antes de removê-lo.
+
+O explorador é somente leitura. O caminho da pasta admite até 32 níveis e 255 bytes incluindo o prefixo `/sd`. Se o cartão estiver ausente ou houver erro de leitura, verifique o encaixe e pressione Enter para tentar novamente. Esc retorna ao menu Arquivo.
+
+## Arquivo → Interno
+
+A tela mostra o espaço total, usado e livre do sistema de arquivos SPIFFS em unidades decimais (kB, MB, GB e TB) e a barra com o percentual usado. Enter atualiza os dados. Esc ou Backspace retorna a Arquivo. O cálculo exclui o firmware, a NVS e as demais áreas reservadas. A capacidade útil pode ser menor que a partição de 1,57 MB devido aos metadados do sistema de arquivos.
+
+Se o SPIFFS não puder ser montado, a tela informa a capacidade da partição quando disponível e sinaliza a ausência de dados de uso. A consulta não formata a memória.
 
 ## Brilho da tela
 
@@ -63,7 +75,7 @@ No PowerShell, na raiz do projeto:
 .\chorinho.cmd portas
 ```
 
-- **testar** executa quatro testes simulados do backup, três da sequência de abertura, nove de brilho, volume, energia e conectividade e dez de navegação.
+- **testar** executa quatro testes simulados do backup, três da sequência de abertura, nove de brilho, volume, energia e conectividade e quinze de navegação e armazenamento.
 - **compilar** gera `.pio/build/cardputer/firmware.bin`. Esse arquivo contém somente a aplicação.
 - **portas** lista os dispositivos seriais.
 

@@ -28,6 +28,12 @@ namespace Menu {
         size_t anterior() const { return (categoria() + quantidade - 1) % quantidade; }
         size_t proxima() const { return (categoria() + 1) % quantidade; }
 
+        bool internoSelecionado() const {
+            return noSubmenu() && categoria() == 3 && linha() == 2;
+        }
+        bool cartaoSelecionado() const {
+            return noSubmenu() && categoria() == 3 && linha() == 1;
+        }
         bool telaSelecionada() const {
             return noSubmenu() && categoria() == 4 && linha() == 1;
         }

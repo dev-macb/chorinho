@@ -1,6 +1,6 @@
 #include "Submenus.h"
 #include "Texto.h"
-#include "Icones.h"
+#include "Lista.h"
 #include "services/Ajustes.h"
 #include "services/Energia.h"
 #include <cstdio>
@@ -37,33 +37,13 @@ namespace Menu {
         const size_t atual = emConectividade ? linhaRadio : emSistema ? sistema.linha() : estado.linha();
         const size_t total = (emConectividade || emSistema) ? 3 : estado.total();
         const size_t inicio = atual < visiveis ? 0 : atual - visiveis + 1;
-        tela.setTextSize(1.5f);
         for (size_t i = inicio; i < total && i < inicio + visiveis; ++i) {
-            const int y = 23 + 24 * (i - inicio);
-            if (i == atual) tela.drawRoundRect(8, y, 218, 22, 3, Tema::destaque);
-            const auto corIcone = i == atual ? Tema::titulo : Tema::secundario;
             const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[i] : Icones::submenus[estado.categoria()][i];
-            const auto& icone = Icones::simbolos[simbolo];
-            for (int linha = 0; linha < 8; ++linha) {
-                for (int x = 0; x < 8; ++x) {
-                    if (icone[linha] & (0x80 >> x)) {
-                        tela.fillRect(15 + 2 * x, y + 3 + 2 * linha, 2, 2, corIcone);
-                    }
-                }
-            }
+            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[i] : itens[estado.categoria()][i];
             const bool radio = emConectividade && i > 0;
             const bool ligado = radio && Conectividade::ativo(radios[i - 1]);
-            const auto corTexto = i == atual ? Tema::destaque : Tema::secundario;
-            tela.setTextColor(corTexto);
-            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[i] : itens[estado.categoria()][i];
-            tela.drawString(nome, 39, y + 2);
-            if (radio) {
-                tela.setTextSize(1);
-                tela.setTextColor(ligado ? Tema::ativo : corTexto);
-                const char* status = ligado ? "Ligado" : "Desligado";
-                tela.drawString(status, 218 - tela.textWidth(status), y + 5);
-                tela.setTextSize(1.5f);
-            }
+            const char* status = radio ? (ligado ? "Ligado" : "Desligado") : nullptr;
+            linhaLista(i - inicio, i == atual, simbolo, nome, status, ligado);
         }
         if (total > visiveis) {
             tela.drawFastVLine(231, 23, 94, Tema::secundario);
@@ -74,6 +54,8 @@ namespace Menu {
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
         else if (estado.conectividadeSelecionada()) dica("Enter: configurar rádios");
         else if (estado.sistemaSelecionado()) dica("Enter: abrir sistema");
+        else if (estado.internoSelecionado()) dica("Enter: consultar espaço");
+        else if (estado.cartaoSelecionado()) dica("Enter: consultar cartão");
         else if (estado.telaSelecionada()) dica("Enter: ajustar brilho");
         else if (estado.audioSelecionado()) dica("Enter: ajustar volume");
         else if (estado.energiaSelecionada()) dica("Enter: bateria e tela");

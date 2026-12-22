@@ -1,4 +1,5 @@
 #include "Menu.h"
+#include "Explorador.h"
 #include "services/Ajustes.h"
 #include "services/Energia.h"
 #include "services/Conectividade.h"
@@ -83,6 +84,15 @@ namespace {
 
     bool tratarAcao(Acao acao) {
         if (acao == Acao::Nenhuma) return false;
+        if (Explorador::aberto()) return Explorador::tratar(acao);
+        if (acao == Acao::Confirmar && estado.internoSelecionado()) {
+            Explorador::abrirInterno();
+            return true;
+        }
+        if (acao == Acao::Confirmar && estado.cartaoSelecionado()) {
+            Explorador::abrir();
+            return true;
+        }
         if (emConectividade) {
             if (acao == Acao::Voltar || (acao == Acao::Confirmar && !linhaRadio))
                 emConectividade = false;
@@ -146,7 +156,8 @@ namespace {
         auto& tela = M5Cardputer.Display;
         tela.startWrite();
         tela.fillRect(0, 21, tela.width(), tela.height() - 21, Tema::fundo);
-        if (emEnergia) desenharEnergia(erroAoSalvar);
+        if (Explorador::aberto()) Explorador::desenhar();
+        else if (emEnergia) desenharEnergia(erroAoSalvar);
         else if (edicao) desenharAjuste(edicao, erroAoSalvar, erroPrevia);
         else if (estado.emSobre()) desenharSobre();
         else if (estado.noSubmenu()) desenharSubmenu(estado, sistema, emConectividade, linhaRadio);
@@ -193,6 +204,7 @@ void Menu::iniciar() {
 
 void Menu::atualizar() {
     if (!Energia::permitirEntrada()) return;
+    if (Explorador::verificar()) desenharConteudo();
     const Acao acao = lerTeclado();
     const bool estavaNoSubmenu = estado.noSubmenu();
     if (acao != anterior && tratarAcao(acao)) {

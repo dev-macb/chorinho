@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 namespace Cachorro {
-    bool iniciar();
-    void atualizar(uint32_t tempoCorrida);
+    bool iniciar(bool limparTela = true);
+    void atualizar(uint32_t tempoCorrida, int centroY = -1);
     void finalizar();
 }

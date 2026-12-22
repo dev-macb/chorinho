@@ -66,17 +66,17 @@ namespace {
     }
 }
 
-bool Cachorro::iniciar() {
+bool Cachorro::iniciar(bool limparTela) {
     quadro.setPsram(false);
     if (!quadro.createSprite(lado, lado)) {
         return false;
     }
     proximoQuadro = 0;
-    M5Cardputer.Display.fillScreen(Tema::fundo);
+    if (limparTela) M5Cardputer.Display.fillScreen(Tema::fundo);
     return true;
 }
 
-void Cachorro::atualizar(uint32_t tempoCorrida) {
+void Cachorro::atualizar(uint32_t tempoCorrida, int centroY) {
     if (tempoCorrida < proximoQuadro) return;
     proximoQuadro = tempoCorrida + intervaloQuadro;
 
@@ -86,7 +86,7 @@ void Cachorro::atualizar(uint32_t tempoCorrida) {
     desenharCachorro(angulo);
 
     auto& tela = M5Cardputer.Display;
-    quadro.pushRotateZoom(&tela, tela.width() / 2, tela.height() / 2, 0, 2, 2);
+    quadro.pushRotateZoom(&tela, tela.width() / 2, centroY < 0 ? tela.height() / 2 : centroY, 0, 2, 2);
 }
 
 void Cachorro::finalizar() {
