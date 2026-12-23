@@ -48,6 +48,18 @@ A tela permanece acesa. O teclado fica bloqueado, exceto para responder aos avis
 
 **Ferramentas** (tecla 3) reúne Relógio, Reprodutor de áudio, Gravador e Diagnóstico. A partir de Voltar, pressione cima para ir direto ao Diagnóstico.
 
+### Módulos → Infravermelho
+
+Abra **TV**, **Som**, **Ar-condicionado** ou **Enviar código**. As três grades permitem percorrer os botões com as setas. Os comandos das grades aparecem em cinza enquanto faltarem perfis de aparelhos. A temperatura inicial de 16 °C é uma indicação da grade e ficará ajustável com um perfil.
+
+Em **Enviar código**, use ↑ e ↓ para escolher o campo. Em **Protocolo**, use ◀ e ▶ para alternar entre NEC e NEC estendido. Digite o endereço e o comando pelo teclado físico. Backspace apaga o último caractere no campo. O endereço aceita até dois dígitos em NEC e até quatro em NEC estendido. O comando aceita até dois em ambos. O prefixo `0x` é opcional. Os valores inválidos ficam em vermelho.
+
+Enter abre a confirmação com **Cancelar** selecionado. Confira o endereço, o comando e o protocolo. Use ▶ para selecionar **Transmitir** e pressione Enter. Esc volta da confirmação ou interrompe uma transmissão ainda em curso.
+
+O cabeçalho informa a disponibilidade do periférico e o resultado do envio. **Enviado** significa que o RMT concluiu a emissão de um quadro. A resposta só pode ser confirmada no aparelho de destino. O módulo funciona localmente, apenas em transmissão, com um quadro por envio. O Cardputer v1.1 tem emissor IR no GPIO44 e não tem receptor para captura ou aprendizagem. A validação física está pendente no checklist da seção 10. [Pinagem do Cardputer v1.1](https://docs.m5stack.com/en/core/Cardputer_v1.1) · [API interna de IR](docs/interface.md#infravermelho) · [Checklist](docs/especificacao.md#validação-no-cardputer)
+
+### Teclados e simulação
+
 **Módulos → Bluetooth → Teclado** permite digitar pelo teclado físico do Cardputer em um computador ou celular com suporte a teclado BLE. Abra a opção e procure **Chorinho** nas configurações Bluetooth do outro dispositivo. Se aparecer um código de seis dígitos no Cardputer, digite-o no dispositivo que está fazendo o pareamento. Solte as teclas e aguarde **Teclado ativo**.
 
 Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e **Fn + Backspace** para sair. O bloqueio e os avisos do relógio encerram a sessão. O modo Bluetooth não envia teclas pelo cabo. Ao sair, o firmware restaura o estado anterior do rádio e mantém a preferência salva em Conectividade.

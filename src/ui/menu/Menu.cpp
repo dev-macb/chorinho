@@ -7,6 +7,7 @@
 #include "TecladoFisico.h"
 #include "Diagnostico.h"
 #include "Relogio.h"
+#include "Infravermelho.h"
 #include "ui/componentes/Lista.h"
 #include "Configuracoes.h"
 #include <core/MenuPrincipal.h>
@@ -62,6 +63,7 @@ namespace {
         else if (estado.reprodutorSelecionado()) Explorador::abrirAudio();
         else if (estado.tecladoUsbSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Usb);
         else if (estado.tecladoBluetoothSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Bluetooth);
+        else if (estado.infravermelhoSelecionado()) ControleIR::abrir();
         else if (estado.badUsbSelecionado()) Explorador::abrirScripts();
         else if (estado.internoSelecionado()) Explorador::abrirInterno();
         else if (estado.cartaoSelecionado()) Explorador::abrir();
@@ -78,6 +80,7 @@ namespace {
         if (FerramentaRelogio::aberta()) FerramentaRelogio::desenhar();
         else if (TecladoFisico::aberto()) TecladoFisico::desenhar();
         else if (Gravador::aberto()) Gravador::desenhar();
+        else if (ControleIR::aberto()) ControleIR::desenhar();
         else if (Diagnostico::aberto()) Diagnostico::desenhar();
         else if (Explorador::aberto()) Explorador::desenhar();
         else if (estado.noSubmenu()) Configuracoes::desenhar(estado);
@@ -93,6 +96,7 @@ namespace {
         UI_COMPLETA();
         EventosGlobais::prepararTela(!estado.noSubmenu());
         anterior = lerTeclado();
+        if (ControleIR::aberto()) ControleIR::sincronizarTeclas();
         desenharConteudo();
     }
 }
@@ -115,6 +119,12 @@ void Menu::atualizar() {
         return;
     }
     if (!EventosGlobais::permitirEntrada()) return;
+    if (ControleIR::aberto()) {
+        if (ControleIR::atualizar()) desenharConteudo();
+        anterior = lerTeclado();
+        atualizarRolagemLista();
+        return;
+    }
     FerramentaRelogio::atualizar();
     if (Gravador::atualizar() || Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
     if (TecladoFisico::aberto()) {
