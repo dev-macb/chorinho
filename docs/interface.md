@@ -4,16 +4,24 @@ A tela tem 240 × 135 pixels. O cabeçalho ocupa as linhas 0 a 19, o separador f
 
 As listas exibem quatro linhas de 22 pixels com passo de 24 pixels. O texto começa em `Layout::Lista::texto`, inclusive durante a rolagem. A grade do diagnóstico usa `Layout::Grade`. As posições específicas de uma tela ficam junto ao código que a desenha.
 
+## Camadas
+
+`app` → `ui` → `services` → `config` → `core`. Cada camada pode usar as que estão abaixo, nunca as de cima. `app` guarda o ciclo principal e os eventos globais. Para alterar o perfil, use `Config::alterar`, que muda só os campos informados, valida e grava. Depois de mover ou criar arquivos, execute:
+
+```powershell
+python scripts/verificar_camadas.py
+```
+
 ## Como acrescentar uma tela
 
-1. Coloque as regras que podem ser testadas no computador em `include/core`. Mantenha o acesso ao hardware em `src/services`.
-2. Em `src/ui/menu`, receba os dados necessários para desenhar a tela. O carrossel recebe `const Estado&` e deixa a navegação com o controlador em `Menu.cpp`.
+1. Coloque as regras que podem ser testadas no computador na pasta do assunto em `include/core`. Mantenha o acesso ao hardware em `src/services`.
+2. Em uma pasta própria de `src/ui/telas`, receba os dados necessários para desenhar a tela. O carrossel recebe `const Estado&` e deixa a navegação com o controlador em `Aplicacao.cpp`.
 3. Use as cores de `Tema.h`, `cabecalho`, `escrever` e `dica` de `Texto.h`. Para opções, use `linhaLista` e `rolagemLista`. Cadastre o símbolo em `Icones.h` na ordem do enum.
 4. Ao trocar de tela, deixe `desenharConteudo` parar a rolagem e limpar a área abaixo do separador. Para um título comum, `cabecalho` já limpa o topo. Ao restaurar a barra de status, use `EventosGlobais::restaurarStatus()` para recompor todos os campos.
 
 ## Navegação e configurações
 
-Em `Menu.cpp`, encaminhe a entrada à ferramenta aberta antes de consultar a seleção do submenu. O explorador tem prioridade sobre as configurações enquanto a tela de formatação está aberta. Ao sair, o menu de armazenamento mantém a seleção. `Configuracoes.cpp` guarda os valores em edição e acompanha o resultado da importação e da exportação.
+Em `Aplicacao.cpp`, encaminhe a entrada à ferramenta aberta antes de consultar a seleção do submenu. O explorador tem prioridade sobre as configurações enquanto a tela de formatação está aberta. Ao sair, o menu de armazenamento mantém a seleção. `Configuracoes.cpp` guarda os valores em edição e acompanha o resultado da importação e da exportação.
 
 Em `NavegacaoExplorador.h`, use `navegarLista` para a lista de arquivos, `navegarPrevia` para o visualizador e `navegarTela` para as telas de informação e reprodução. Essas funções recebem o estado e devolvem um comando sem acessar o cartão ou a tela. Para acrescentar um destino, teste primeiro a decisão em `test/test_navegacao/test_explorador.h` e implemente o efeito em `Explorador.cpp`.
 

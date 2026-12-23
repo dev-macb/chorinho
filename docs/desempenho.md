@@ -54,7 +54,7 @@ UI_H,id,maior_heap_usado_B,ultimo_heap_livre_B,min_heap_livre_B,descartes_acumul
 
 A fila fixa guarda quatro janelas. Se estiver cheia, o firmware descarta a nova janela e incrementa o contador. As linhas saem fora do trecho cronometrado, uma por passagem do loop quando há espaço. A coleta tem custo próprio, mesmo com o monitor fechado. As telas usam identificadores estáticos sem nomes de arquivos, texto digitado ou códigos de pareamento.
 
-O coletor em `include/core/MetricasUI.h` pertence ao loop da interface. Use os escopos de `src/ui/Desempenho.h` somente nessa tarefa. O escopo externo absorve desenhos aninhados, incluindo rolagem inicial, ícones e componentes. Mantenha os nomes de tela curtos, sem vírgulas e com duração estática.
+O coletor em `include/core/interface/MetricasUI.h` pertence ao loop da interface. Use os escopos de `src/ui/Desempenho.h` somente nessa tarefa. O escopo externo absorve desenhos aninhados, incluindo rolagem inicial, ícones e componentes. Mantenha os nomes de tela curtos, sem vírgulas e com duração estática.
 
 ## Roteiro de comparação
 

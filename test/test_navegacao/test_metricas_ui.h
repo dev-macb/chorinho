@@ -1,5 +1,5 @@
 #pragma once
-#include <core/MetricasUI.h>
+#include <core/interface/MetricasUI.h>
 #include <unity.h>
 
 static void teste_metricas_custo() {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <stdint.h>
-#include <core/MenuPrincipal.h>
+#include <core/interface/MenuPrincipal.h>
 
 // Cada linha representa 16 pixels, do bit mais significativo ao menor.
 namespace Icones {

@@ -1,6 +1,6 @@
 #include "Desempenho.h"
 #ifdef CHORINHO_MEDIR_UI
-#include <core/MetricasUI.h>
+#include <core/interface/MetricasUI.h>
 #include <Arduino.h>
 
 namespace MetricasUI {

@@ -1,5 +1,5 @@
 #pragma once
-#include <core/Inatividade.h>
+#include <core/energia/Inatividade.h>
 #include <string>
 
 namespace Config {
