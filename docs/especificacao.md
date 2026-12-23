@@ -129,13 +129,12 @@ Apps externos / Ferramentas nativas
 chorinho/
 ├── src/
 │   ├── main.cpp
+│   ├── app/
 │   ├── config/
 │   ├── services/
 │   └── ui/
-│       ├── abertura/
-│       ├── bloqueio/
 │       ├── componentes/
-│       ├── menu/
+│       ├── telas/
 │       ├── Layout.h
 │       └── Tema.h
 ├── include/

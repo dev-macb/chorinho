@@ -268,29 +268,29 @@ A lógica independente do Cardputer fica em `include/core/` e é usada nos teste
 | Arquivo | Responsabilidade |
 |---|---|
 | [Tema.h](src/ui/Tema.h) | Cores compartilhadas |
-| [SequenciaAbertura.h](include/core/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
-| [Abertura.cpp](src/ui/abertura/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
-| [Cachorro.cpp](src/ui/abertura/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
-| [Menu.cpp](src/ui/menu/Menu.cpp) | Teclado, navegação e coordenação das telas |
-| [Configuracoes.cpp](src/ui/menu/Configuracoes.cpp) | Edição dos ajustes e acompanhamento das operações do sistema |
-| [NavegacaoExplorador.h](include/core/NavegacaoExplorador.h) | Regras de navegação do cartão, áudio, prévia e armazenamento interno |
-| [Explorador.cpp](src/ui/menu/Explorador.cpp) | Execução de comandos e transições do explorador |
-| [VistaExplorador.cpp](src/ui/menu/VistaExplorador.cpp) | Telas, rolagem e progresso das operações no cartão |
-| [OperacaoSD.h](include/core/OperacaoSD.h) | Publicação do resultado, espera e cancelamento de leituras |
-| [TarefaSD.cpp](src/services/TarefaSD.cpp) | Criação e encerramento de tarefas do SD no FreeRTOS |
-| [EventosGlobais.cpp](src/ui/menu/EventosGlobais.cpp) | Bloqueio, avisos, energia e atualização do cabeçalho |
-| [Notificacoes.h](include/core/Notificacoes.h) | Pilha de notificações, rodízio das cenas e limites da bateria baixa |
-| [Chorinho.h](include/core/Chorinho.h) | Movimento do cachorro e dos objetos do bloqueio, com [testes sem placa](test/test_abertura/test_main.cpp) |
-| [Cena.h](src/ui/bloqueio/Cena.h) | Desenho das cenas do bloqueio em grade de 120 × 67 pontos |
-| [Carrossel.cpp](src/ui/menu/Carrossel.cpp) | Categorias e paginação do menu principal |
+| [SequenciaAbertura.h](include/core/interface/SequenciaAbertura.h) | Tempos e etapas da abertura, com [testes sem placa](test/test_abertura/test_main.cpp) |
+| [Abertura.cpp](src/ui/telas/abertura/Abertura.cpp) | Desenho do banner, inversão de cores e transição para a corrida |
+| [Cachorro.cpp](src/ui/telas/abertura/Cachorro.cpp) | Desenho, movimento e liberação da memória da animação |
+| [Aplicacao.cpp](src/app/Aplicacao.cpp) | Teclado, navegação e coordenação das telas |
+| [Configuracoes.cpp](src/ui/telas/configuracoes/Configuracoes.cpp) | Edição dos ajustes e acompanhamento das operações do sistema |
+| [NavegacaoExplorador.h](include/core/armazenamento/NavegacaoExplorador.h) | Regras de navegação do cartão, áudio, prévia e armazenamento interno |
+| [Explorador.cpp](src/ui/telas/explorador/Explorador.cpp) | Execução de comandos e transições do explorador |
+| [VistaExplorador.cpp](src/ui/telas/explorador/VistaExplorador.cpp) | Telas, rolagem e progresso das operações no cartão |
+| [OperacaoSD.h](include/core/armazenamento/OperacaoSD.h) | Publicação do resultado, espera e cancelamento de leituras |
+| [TarefaSD.cpp](src/services/armazenamento/TarefaSD.cpp) | Criação e encerramento de tarefas do SD no FreeRTOS |
+| [EventosGlobais.cpp](src/app/EventosGlobais.cpp) | Bloqueio, avisos, energia e atualização do cabeçalho |
+| [Notificacoes.h](include/core/bloqueio/Notificacoes.h) | Pilha de notificações, rodízio das cenas e limites da bateria baixa |
+| [Chorinho.h](include/core/bloqueio/Chorinho.h) | Movimento do cachorro e dos objetos do bloqueio, com [testes sem placa](test/test_abertura/test_main.cpp) |
+| [Cena.h](src/ui/telas/bloqueio/Cena.h) | Desenho das cenas do bloqueio em grade de 120 × 67 pontos |
+| [Carrossel.cpp](src/ui/telas/menu/Carrossel.cpp) | Categorias e paginação do menu principal |
 | [BarraStatus.cpp](src/ui/componentes/BarraStatus.cpp) | Atualização independente da hora, dos ícones e da bateria |
-| [Desenho.h](include/core/Desenho.h) | Trechos de ícones e atualização parcial das barras do gravador |
-| [Submenus.cpp](src/ui/menu/Submenus.cpp) | Desenho das listas e telas de Configurações |
+| [Desenho.h](include/core/interface/Desenho.h) | Trechos de ícones e atualização parcial das barras do gravador |
+| [Submenus.cpp](src/ui/telas/menu/Submenus.cpp) | Desenho das listas e telas de Configurações |
 | [Layout.h](src/ui/Layout.h) | Dimensões, espaçamentos, escalas de texto e linhas afetadas pela seleção |
 | [Lista.h](src/ui/componentes/Lista.h) | Foco, valores, rolagem e redesenho parcial de listas |
 | [Texto.h](src/ui/componentes/Texto.h) | Cabeçalhos, texto centralizado e dicas brancas na borda inferior |
 | [Icones.h](src/ui/componentes/Icones.h) | Ícones do carrossel e dos submenus |
-| [MenuPrincipal.h](include/core/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/core/Navegacao.h) |
+| [MenuPrincipal.h](include/core/interface/MenuPrincipal.h) | Categorias e ações sobre a [pilha de navegação](include/core/interface/Navegacao.h) |
 
 Consulte o [guia da interface](docs/interface.md), os [testes do menu](test/test_navegacao/test_main.cpp) e a [especificação](docs/especificacao.md) do escopo futuro.
 

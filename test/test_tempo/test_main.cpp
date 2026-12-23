@@ -1,9 +1,10 @@
 #include <unity.h>
 #include <initializer_list>
-#include <core/Inatividade.h>
-#include <core/Disfarce.h>
-#include <core/PainelRelogio.h>
-#include <core/Relogio.h>
+#include <core/energia/Inatividade.h>
+#include <core/interface/MenuPrincipal.h>
+#include <core/bloqueio/Disfarce.h>
+#include <core/relogio/PainelRelogio.h>
+#include <core/relogio/Relogio.h>
 
 using namespace Tempo;
 using Menu::Acao;

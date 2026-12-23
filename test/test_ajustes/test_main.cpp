@@ -1,8 +1,8 @@
-#include <core/Ajuste.h>
+#include <core/sistema/Ajuste.h>
 #include <unity.h>
-#include <core/Carga.h>
-#include <core/Radio.h>
-#include <core/Inatividade.h>
+#include <core/energia/Carga.h>
+#include <core/conectividade/Radio.h>
+#include <core/energia/Inatividade.h>
 
 void setUp() {}
 void tearDown() {}

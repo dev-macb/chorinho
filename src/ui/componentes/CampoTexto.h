@@ -1,6 +1,6 @@
 #pragma once
 #include "Texto.h"
-#include <core/EntradaTexto.h>
+#include <core/interface/EntradaTexto.h>
 
 namespace Menu {
     template<size_t N>

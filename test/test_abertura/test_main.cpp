@@ -1,7 +1,7 @@
-#include "../../src/ui/bloqueio/Cena.h"
-#include <core/SequenciaAbertura.h>
+#include "../../src/ui/telas/bloqueio/Cena.h"
+#include <core/interface/SequenciaAbertura.h>
 #include <unity.h>
-#include <core/Disfarce.h>
+#include <core/bloqueio/Disfarce.h>
 
 using Abertura::Etapa;
 using Abertura::etapaEm;

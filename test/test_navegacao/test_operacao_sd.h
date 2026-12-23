@@ -1,5 +1,5 @@
 #pragma once
-#include <core/OperacaoSD.h>
+#include <core/armazenamento/OperacaoSD.h>
 #include <unity.h>
 #include <initializer_list>
 
