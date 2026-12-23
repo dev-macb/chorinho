@@ -3,6 +3,7 @@
 #include "Configuracoes.h"
 #include "Explorador.h"
 #include "Gravador.h"
+#include "Infravermelho.h"
 #include "Relogio.h"
 #include "TecladoFisico.h"
 #include "config/Preferencias.h"
@@ -151,6 +152,7 @@ namespace EventosGlobais {
         if (aviso != Tempo::Nenhum) {
             TecladoFisico::fechar();
             Gravador::interromper();
+            ControleIR::suspender();
             Tempo::tocarAviso();
         }
         using Bloqueio::Evento;
@@ -160,6 +162,7 @@ namespace EventosGlobais {
             case Evento::Entrar:
                 TecladoFisico::fechar();
                 Gravador::interromper();
+                ControleIR::suspender();
                 Explorador::pararSimulacao();
                 Reprodutor::pausar();
                 avisoVisivel = Tempo::Nenhum;

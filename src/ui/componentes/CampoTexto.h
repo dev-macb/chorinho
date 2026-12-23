@@ -3,25 +3,26 @@
 #include <core/EntradaTexto.h>
 
 namespace Menu {
+    inline uint64_t teclasFisicasPressionadas() {
+        uint64_t mapa = 0;
+        for (auto p : M5Cardputer.Keyboard.keyList())
+            mapa |= uint64_t(1) << (p.y * 14 + p.x);
+        return mapa;
+    }
+
     template<size_t N>
     class CampoTexto {
         uint64_t anteriores = 0;
-        static uint64_t teclas() {
-            uint64_t mapa = 0;
-            for (auto p : M5Cardputer.Keyboard.keyList())
-                mapa |= uint64_t(1) << (p.y * 14 + p.x);
-            return mapa;
-        }
     public:
         enum Resultado { Nenhum, Alterado, Confirmar, Cancelar, Limite };
         EntradaTexto<N> entrada;
         void abrir(const char* inicial) {
             entrada.iniciar(inicial);
-            anteriores = teclas();
+            anteriores = teclasFisicasPressionadas();
         }
         Resultado ler() {
             auto& teclado = M5Cardputer.Keyboard;
-            const auto mapa = teclas();
+            const auto mapa = teclasFisicasPressionadas();
             const auto novas = mapa & ~anteriores;
             anteriores = mapa;
             if (!novas) return Nenhum;

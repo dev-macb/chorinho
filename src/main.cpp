@@ -7,6 +7,7 @@
 #include "config/Preferencias.h"
 #include "services/Ajustes.h"
 #include "services/Conectividade.h"
+#include "services/Infravermelho.h"
 
 namespace {
     constexpr int rotacaoHorizontal = 0;
@@ -25,6 +26,7 @@ void setup() {
     Config::iniciar();
     Ajustes::iniciar();
     Conectividade::iniciar();
+    Infravermelho::iniciar();
     Serial.printf("Chorinho %s | %s\n", Firmware::versao, Firmware::placa);
     Serial.printf("Tela: %d x %d\n", tela.width(), tela.height());
     inicioAbertura = millis();

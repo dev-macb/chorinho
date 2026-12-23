@@ -12,4 +12,5 @@ namespace Tema {
     constexpr uint16_t perigo = 0xF986;
     constexpr uint16_t destaque = 0x3DFF;
     constexpr uint16_t paisagem = 0x1AD1;
+    constexpr uint16_t desabilitado = 0x7BEF;
 }
