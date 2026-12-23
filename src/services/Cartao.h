@@ -19,6 +19,8 @@ namespace Cartao {
     bool garantirPasta(const char* caminho);
     bool formatar();
     bool presente();
+    // Consulta sem acessar o cartão, segura durante uma operação.
+    bool montado();
     void fechar();
     bool listar();
     bool montarScripts();

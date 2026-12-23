@@ -3,12 +3,23 @@
 #include <freertos/task.h>
 
 namespace Cartao {
+    static std::atomic<unsigned> tarefas{0};
+
+    bool operando() { return tarefas.load() != 0; }
+
     bool Detalhe::criarTarefa(const char* nome, void (*entrada)(void*), void* contexto) {
         constexpr unsigned pilha = 10240;
-        return xTaskCreate(entrada, nome, pilha, contexto, 1, nullptr) == pdPASS;
+        // Conta antes de criar: a tarefa pode terminar antes do retorno.
+        ++tarefas;
+        if (xTaskCreate(entrada, nome, pilha, contexto, 1, nullptr) == pdPASS) return true;
+        --tarefas;
+        return false;
     }
 
-    void Detalhe::finalizarTarefa() { vTaskDelete(nullptr); }
+    void Detalhe::finalizarTarefa() {
+        --tarefas;
+        vTaskDelete(nullptr);
+    }
 
     void TarefaSD::processar(void* contexto) {
         auto& tarefa = *static_cast<TarefaSD*>(contexto);
