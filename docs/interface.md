@@ -29,6 +29,16 @@ No explorador, `iniciarLeitura` recebe a operação e a tela de destino. `Tarefa
 - Esc em uma leitura solicita a saída. O controlador espera a publicação antes de liberar os recursos.
 - A transferência arbitra o cancelamento pelo progresso atômico. Salvar nomes, excluir e formatar ignoram pedidos de cancelamento durante a escrita.
 
+## Infravermelho
+
+O submenu abre quatro opções. Use `linhaLista` no menu e no formulário e `botaoGrade` nos controles. `moverGrade` percorre duas colunas e trata a última célula larga do ar-condicionado. Ao mover o foco, repinte as duas células afetadas. Ao trocar de protocolo, repinte o protocolo e o endereço, cuja faixa muda. A confirmação reaproveita os botões de `Confirmacao.h` e começa em Cancelar.
+
+Em `include/core/Infravermelho.h`, `Formulario::aplicar` produz o pedido de envio após a confirmação explícita. `Codigo` contém a variante NEC, o endereço de 8 ou 16 bits e o comando de 8 bits. O codificador gera um único quadro com o comando e seu complemento. Para NEC clássico, gera também o complemento do endereço. As três grades aguardam perfis locais por modelo e mantêm cinza os botões sem comando mapeado.
+
+Em `src/services/Infravermelho.h`, `iniciar()` configura o canal 3 do RMT e deixa o boot seguir em caso de falha. O LED RGB usa o canal 0 via Arduino. `emissor()` informa disponibilidade, estado e motivo de falha. `transmitir(codigo)` deve ser chamado no loop após a confirmação. Seu retorno indica se a emissão iniciou. `atualizar()` consulta o periférico e para o canal se houver erro ou se o prazo de 150 ms expirar. `cancelar()` para o canal se o quadro ainda estiver em transmissão. A UI apresenta **Enviado** após a conclusão do RMT. A disponibilidade indica que o periférico foi configurado. O driver não mede a luz do LED nem recebe resposta do aparelho.
+
+O quadro NEC cabe em um bloco do RMT no ESP32-S3. O serviço carrega o quadro inteiro no periférico e lê os bits de conclusão e erro do canal sem depender de uma tarefa bloqueada. Esc, o disfarce e os avisos do relógio podem cancelar um envio em curso. [Driver RMT do ESP32-S3](https://docs.espressif.com/projects/esp-idf/en/v4.4.8/esp32s3/api-reference/peripherals/rmt.html)
+
 ## Eventos globais
 
 `EventosGlobais::atualizar` roda antes da navegação. O resultado `Menu` libera o processamento normal. `Consumido` encerra o ciclo. `Restaurar` recompõe a tela e sincroniza a tecla anterior. Um aviso sobre o bloqueio preserva a posição da animação e impede que G0 libere o menu durante o aviso.

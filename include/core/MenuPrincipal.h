@@ -48,6 +48,9 @@ namespace Menu {
             return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 2;
         }
         bool tecladoBluetoothSelecionado() const { return emBluetooth() && linha() == 1; }
+        bool infravermelhoSelecionado() const {
+            return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 3;
+        }
         bool usbSelecionado() const {
             return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 4;
         }

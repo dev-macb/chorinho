@@ -436,13 +436,24 @@ Testes nativos não comprovam comunicação física.
 | SD indisponível/removido | Falha tratada e nova tentativa |
 | Wi-Fi próprio | Descobrir, conectar, desconectar e cancelar |
 | BLE autorizado | Descobrir, exibir detalhes e cancelar |
-| IR | Comando selecionado em aparelho próprio |
+| IR | Ver checklist abaixo para formulário NEC e controles |
 | Áudio | Teste curto com volume adequado |
 | USB | Serial CDC e teclado físico HID |
 | App válido | Copiar novo manifesto ao SD, atualizar, abrir e sair sem recompilar |
 | App inválido | Rejeição sem travar |
 | Uso repetido | Alternar ferramentas e observar heap mínimo/estabilidade |
 | Reiniciar | Menu e configurações recuperados |
+
+#### Checklist de Infravermelho (RF16)
+
+- [ ] No Cardputer v1.1, abrir as três grades. Conferir foco azul, rótulos legíveis e comandos sem perfil em cinza com motivo. Conferir que Enter sobre um comando sem perfil não inicia transmissão.
+- [ ] Em **Enviar código**, alternar entre NEC e NEC estendido, digitar com o teclado físico e conferir que valores inválidos bloqueiam o envio. Conferir Cancelar como seleção inicial e Esc preservando os campos.
+- [ ] Confirmar um comando NEC conhecido em aparelho próprio. Observar **Enviando…** e **Enviado**, verificar a reação do aparelho e registrar firmware, modelo, variante NEC, endereço, comando e efeito observado.
+- [ ] Repetir o envio com o indicador RGB verde ativo e conferir que o indicador e o IR continuam funcionando.
+- [ ] Em bancada, conferir que cancelar interrompe um quadro ainda ativo e que um novo envio funciona em seguida. Com falha de inicialização induzida em bancada, conferir boot normal, indicação de indisponibilidade e envio bloqueado.
+- [ ] Com os perfis definidos, conferir no aparelho próprio todos os comandos mapeados, inclusive o ajuste e envio da temperatura do ar-condicionado.
+
+Validação física pendente. O firmware desta etapa aguarda os modelos dos aparelhos para mapear os controles das grades.
 
 ## 11. Build, gravação e recuperação
 
