@@ -1,0 +1,7 @@
+.vscode/
+.pio/
+.venv/
+artifacts/
+flash.bin
+*.partial
+__pycache__/
