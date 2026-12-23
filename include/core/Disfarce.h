@@ -1,5 +1,5 @@
 #pragma once
-#include "Passeio.h"
+#include <stdint.h>
 
 namespace Bloqueio {
     enum class Evento { Menu, Entrar, Animar, Sair, Aguardar, Aviso };
@@ -35,7 +35,7 @@ namespace Bloqueio {
                 return ativo ? Evento::Entrar : Evento::Sair;
             }
             if (ativo) {
-                tempo = (tempo + (agora - anterior)) % Passeio::periodo;
+                tempo += agora - anterior;
                 anterior = agora;
                 return Evento::Animar;
             }

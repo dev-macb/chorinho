@@ -11,4 +11,5 @@ namespace Tema {
     constexpr uint16_t ativo = 0x47EC;
     constexpr uint16_t perigo = 0xF986;
     constexpr uint16_t destaque = 0x3DFF;
+    constexpr uint16_t paisagem = 0x1AD1;
 }

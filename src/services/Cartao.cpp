@@ -11,6 +11,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <cerrno>
+#include <atomic>
 #include <unistd.h>
 
 namespace Cartao {
@@ -32,12 +33,16 @@ namespace Cartao {
     static uint8_t setorInicial[512];
     static Dados sd;
     static uint8_t setor[512];
+    static std::atomic<bool> conectado{false};
 
     const Dados& dados() { return sd; }
 
     void fechar() {
+        conectado.store(false);
         unidade.end();
     }
+
+    bool montado() { return conectado.load(); }
 
     bool presente() {
         return unidade.cardType() != CARD_NONE && unidade.readRAW(setor, 0);
@@ -57,6 +62,7 @@ namespace Cartao {
         SPI.begin(40, 39, 14, cs);
         if (!unidade.begin(cs, SPI, 25000000, "/sd", 5, false) || !presente()) return false;
         memcpy(setorInicial, setor, sizeof setor);
+        conectado.store(true);
         return true;
     }
 

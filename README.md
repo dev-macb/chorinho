@@ -25,7 +25,22 @@ O menu e o disfarce usam o relógio do sistema. Sem hora válida, o editor come�
 
 ## Disfarce
 
-Nos menus, pressione G0 para mostrar o cachorro caminhando e farejando em um ciclo de 64 segundos. O cabeçalho mostra a hora e a bateria como no menu principal. A tela permanece acesa. O teclado fica bloqueado, exceto para responder aos avisos do Relógio. Pressione G0 novamente para retomar a seleção ou o ajuste em andamento. O disfarce não exige senha.
+Nos menus, pressione G0 para mostrar o Chorinho em seu quintal, como em um bichinho virtual. As cenas indicam o que está ativo no aparelho:
+
+| Notificação | Cena | Objeto em laranja |
+| --- | --- | --- |
+| Cartão SD montado | Rói o osso. Durante uma operação, cava | Osso |
+| Contagem, soneca ou alarme ligado | Corre atrás da bolinha | Bolinha |
+| Bluetooth ligado | Brinca com um passarinho | Passarinho |
+| Wi-Fi ligado | Senta e levanta as orelhas para a antena | Antena |
+| Bateria baixa | Deita ao lado do pote vazio | Pote |
+| Carregando | Come e abana o rabo | Ração |
+
+Cada cena dura pelo menos dez segundos e só troca ao terminar o movimento. Uma notificação nova é a próxima a aparecer. A bateria baixa volta a cada duas cenas. Sem notificações, o cachorro passeia, fareja e cochila. O aviso de bateria baixa aparece em 15% e some em 20% ou ao carregar.
+
+No cabeçalho, os ícones de SD, relógio, Bluetooth e Wi-Fi ficam à esquerda da hora, com o item em cena em laranja. A bateria fica verde ao carregar e vermelha quando baixa. O cartão conta como conectado enquanto está montado, por exemplo com o explorador aberto.
+
+A tela permanece acesa. O teclado fica bloqueado, exceto para responder aos avisos do Relógio. Pressione G0 novamente para retomar a seleção ou o ajuste em andamento. O disfarce não exige senha.
 
 ## Módulos e Ferramentas
 
@@ -264,8 +279,11 @@ A lógica independente do Cardputer fica em `include/core/` e é usada nos teste
 | [OperacaoSD.h](include/core/OperacaoSD.h) | Publicação do resultado, espera e cancelamento de leituras |
 | [TarefaSD.cpp](src/services/TarefaSD.cpp) | Criação e encerramento de tarefas do SD no FreeRTOS |
 | [EventosGlobais.cpp](src/ui/menu/EventosGlobais.cpp) | Bloqueio, avisos, energia e atualização do cabeçalho |
+| [Notificacoes.h](include/core/Notificacoes.h) | Pilha de notificações, rodízio das cenas e limites da bateria baixa |
+| [Chorinho.h](include/core/Chorinho.h) | Movimento do cachorro e dos objetos do bloqueio, com [testes sem placa](test/test_abertura/test_main.cpp) |
+| [Cena.h](src/ui/bloqueio/Cena.h) | Desenho das cenas do bloqueio em grade de 120 × 67 pontos |
 | [Carrossel.cpp](src/ui/menu/Carrossel.cpp) | Categorias e paginação do menu principal |
-| [BarraStatus.cpp](src/ui/componentes/BarraStatus.cpp) | Atualização independente da hora, do ícone e da bateria |
+| [BarraStatus.cpp](src/ui/componentes/BarraStatus.cpp) | Atualização independente da hora, dos ícones e da bateria |
 | [Desenho.h](include/core/Desenho.h) | Trechos de ícones e atualização parcial das barras do gravador |
 | [Submenus.cpp](src/ui/menu/Submenus.cpp) | Desenho das listas e telas de Configurações |
 | [Layout.h](src/ui/Layout.h) | Dimensões, espaçamentos, escalas de texto e linhas afetadas pela seleção |

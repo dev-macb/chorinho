@@ -33,6 +33,14 @@ No explorador, `iniciarLeitura` recebe a operação e a tela de destino. `Tarefa
 
 `EventosGlobais::atualizar` roda antes da navegação. O resultado `Menu` libera o processamento normal. `Consumido` encerra o ciclo. `Restaurar` recompõe a tela e sincroniza a tecla anterior. Um aviso sobre o bloqueio preserva a posição da animação e impede que G0 libere o menu durante o aviso.
 
+## Cenas do bloqueio
+
+`EventosGlobais` reúne os sinais do aparelho em `Bloqueio::Sinais`. O estado do SD é lido a cada quadro e os demais a cada cinco segundos ou quando a carga muda. `Pilha` decide a próxima cena e `Motor` avança em passos fixos de 40 ms. `Cena` só desenha, sem alterar o motor.
+
+Para acrescentar uma notificação, inclua o item em `Item`, o sinal em `Motor::notificar`, uma função de cena com entrada, ciclo e saída e o objeto em `Cena`. Se ela tiver ícone, mantenha-a antes de `Baixa` e atualize `desenharIcones` em `BarraStatus.cpp`. Quatro ícones ocupam todo o espaço à esquerda da hora.
+
+Chame `comecarCiclo` quando a pose estiver pronta: é nesse momento que a vez do item é contada. Restaure na saída todas as poses alteradas, porque a cena seguinte parte delas.
+
 ## Atualização parcial
 
 Para mover a seleção dentro de uma lista, calcule `Linhas::mudanca(antes, atual)`. Se a janela mudou, solicite o desenho completo. Caso contrário, use `atualizarLinhas` e filtre os itens com `linhas.inclui(i - inicio)`. A função interrompe a rolagem anterior, limpa as linhas afetadas e o rodapé e chama o desenho dentro de uma transação. O cabeçalho e o indicador de posição permanecem na tela. Na lista paginada do SD, use os índices locais somente dentro da mesma página.

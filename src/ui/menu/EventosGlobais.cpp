@@ -6,9 +6,12 @@
 #include "Relogio.h"
 #include "TecladoFisico.h"
 #include "config/Preferencias.h"
+#include "services/Cartao.h"
+#include "services/Conectividade.h"
 #include "services/Energia.h"
 #include "services/Relogio.h"
 #include "services/Reprodutor.h"
+#include "services/TarefaSD.h"
 #include "services/Tempo.h"
 #include "ui/bloqueio/Bloqueio.h"
 #include "ui/componentes/BarraStatus.h"
@@ -22,14 +25,44 @@ namespace EventosGlobais {
     static Tempo::Aviso avisoVisivel = Tempo::Nenhum;
     static uint32_t inicioAviso;
     static bool mudouCarga;
+    static Status status;
+    static Bloqueio::Sinais sinais;
+
+    // O SD é consultado a cada quadro. Os demais sinais acompanham o relógio e a bateria.
+    static void mostrarNotificacoes(bool forcar = false) {
+        sinais.sd = Cartao::montado();
+        sinais.operando = Cartao::operando();
+        Bloqueio::notificar(sinais);
+        const auto cena = Bloqueio::cena();
+        status.bateriaBaixa = Bloqueio::bateriaBaixa();
+        status.icones = Bloqueio::icones();
+        status.emCena = unsigned(cena) < Bloqueio::totalIcones ? int(cena) : -1;
+        desenharStatus(status, forcar);
+    }
 
     static void atualizarStatus(bool forcar = false) {
         tm horario = {};
         const bool horaValida = Relogio::ler(horario);
         const auto bateria = Energia::lerBateria();
-        desenharStatus({horaValida ? horario.tm_hour * 60 + horario.tm_min : -1,
-                        bateria.valida() ? bateria.nivel : -1,
-                        Energia::indicadorVerde(), Tempo::motor.temFuncaoAtiva(horaValida)}, forcar);
+        status.minutoDoDia = horaValida ? horario.tm_hour * 60 + horario.tm_min : -1;
+        status.nivel = bateria.valida() ? bateria.nivel : -1;
+        status.carregando = Energia::indicadorVerde();
+        const bool relogio = Tempo::motor.temFuncaoAtiva(horaValida);
+        if (disfarce.bloqueado()) {
+            using Conectividade::Radio;
+            sinais.relogio = relogio;
+            sinais.bluetooth = Conectividade::ativo(Radio::Ble);
+            sinais.wifi = Conectividade::ativo(Radio::Wifi);
+            sinais.carregando = status.carregando;
+            sinais.nivel = status.nivel;
+            mostrarNotificacoes(forcar);
+            return;
+        }
+        // O menu principal mostra somente o relógio.
+        status.bateriaBaixa = false;
+        status.icones = relogio ? 1u << unsigned(Bloqueio::Item::Relogio) : 0;
+        status.emCena = -1;
+        desenharStatus(status, forcar);
     }
 
     static bool renovarStatus() {
@@ -69,6 +102,8 @@ namespace EventosGlobais {
     static void desenharBloqueio(uint32_t tempo = 0) {
         UI_COMPLETA();
         UI_TELA("bloqueio");
+        // Depois de um aviso, a cena continua de onde parou.
+        if (!tempo) Bloqueio::reiniciar();
         prepararTela(true);
         Bloqueio::iniciar(tempo);
     }
@@ -134,6 +169,7 @@ namespace EventosGlobais {
             case Evento::Animar:
                 if (renovarStatus()) atualizarStatus();
                 Bloqueio::atualizar(disfarce.instante());
+                mostrarNotificacoes();
                 return Resultado::Consumido;
             case Evento::Sair:
                 Energia::permitirEntrada(true);

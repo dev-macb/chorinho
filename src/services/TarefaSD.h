@@ -16,6 +16,9 @@ namespace Cartao {
         }, contexto);
     }
 
+    // Indica tarefa de SD em execução, qualquer que seja o fluxo que a criou.
+    bool operando();
+
     // Instância persistente. Só o controlador inicia e consome operações.
     class TarefaSD {
         CicloSD ciclo;
