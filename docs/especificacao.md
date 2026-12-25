@@ -4,7 +4,7 @@
 
 O diagnóstico de hardware está disponível em **Ferramentas → Diagnóstico**. As seções seguintes reúnem o escopo planejado e as decisões de interface já aplicadas. Consulte o [README](../README.md) para o comportamento atual e para compilar e testar.
 
-**Situação na versão 0.2.0-dev.** Além do escopo original, o firmware já tem relógio, reprodutor de MP3 e WAV, gravador e teclado HID por USB e Bluetooth. Ainda não foram implementados os aplicativos, a busca e a conexão Wi-Fi, a busca BLE, a transmissão IR, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI.
+**Situação na versão 0.2.0-dev.** Além do escopo original, o firmware já tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth e busca passiva BLE. Ainda não foram implementados os aplicativos, a busca e a conexão Wi-Fi, a transmissão IR, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI.
 
 ## 1. Visão e objetivo
 
@@ -202,7 +202,10 @@ Menu principal
 ├── Módulos
 │   ├── Wi-Fi
 │   ├── Bluetooth
-│   │   └── Teclado (digitação física via BLE)
+│   │   ├── Enumerar (nome anunciado, endereço e RSSI)
+│   │   ├── Teclado (digitação física via BLE)
+│   │   ├── BadBLE (prévia e simulação visual local)
+│   │   └── SpamBLE (em desenvolvimento)
 │   ├── Infravermelho
 │   ├── USB
 │   │   ├── Teclado (digitação pelo cabo USB)

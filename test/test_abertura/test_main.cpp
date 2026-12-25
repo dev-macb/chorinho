@@ -66,6 +66,19 @@ void teste_aviso_preserva_bloqueio() {
     TEST_ASSERT_TRUE(controle.atualizar(1240, false, false) == Evento::Menu);
 }
 
+void teste_animacao_pausa_com_tela_apagada() {
+    using Bloqueio::Evento;
+    Bloqueio::Controle controle;
+    controle.iniciar(0, true);
+    TEST_ASSERT_TRUE(controle.atualizar(14990, false, false) == Evento::Animar);
+    controle.pausar(15000);
+    controle.pausar(90000);
+    TEST_ASSERT_TRUE(controle.bloqueado());
+    TEST_ASSERT_EQUAL_UINT32(14990, controle.instante());
+    TEST_ASSERT_TRUE(controle.atualizar(90010, false, false) == Evento::Animar);
+    TEST_ASSERT_EQUAL_UINT32(15000, controle.instante());
+}
+
 void teste_bloqueio_inicial() {
     using Bloqueio::Evento;
     Bloqueio::Controle controle;
@@ -273,6 +286,7 @@ int main() {
     RUN_TEST(teste_rodizio_atende_todos_sem_saltos);
     RUN_TEST(teste_bloqueio_inicial);
     RUN_TEST(teste_aviso_preserva_bloqueio);
+    RUN_TEST(teste_animacao_pausa_com_tela_apagada);
     RUN_TEST(teste_disfarce_bloqueia_teclas_ate_soltar);
     RUN_TEST(teste_animacao_continua_com_estouro_do_relogio);
     RUN_TEST(teste_banner_inverte_uma_vez_por_130_ms);

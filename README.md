@@ -40,7 +40,7 @@ Cada cena dura pelo menos dez segundos e só troca ao terminar o movimento. Uma 
 
 No cabeçalho, os ícones de SD, relógio, Bluetooth e Wi-Fi ficam à esquerda da hora, com o item em cena em laranja. A bateria fica verde ao carregar e vermelha quando baixa. O cartão conta como conectado enquanto está montado, por exemplo com o explorador aberto.
 
-A tela permanece acesa. O teclado fica bloqueado, exceto para responder aos avisos do Relógio. Pressione G0 novamente para retomar a seleção ou o ajuste em andamento. O disfarce não exige senha.
+A opção **Apagar tela após** também vale no disfarce. Com a tela apagada, qualquer tecla ou G0 apenas reacende a iluminação e mantém o bloqueio. Com a tela acesa, pressione G0 para retomar a seleção ou o ajuste em andamento. O teclado fica bloqueado, exceto para responder aos avisos do Relógio. O disfarce não exige senha.
 
 ## Módulos e Ferramentas
 
@@ -58,19 +58,35 @@ Enter abre a confirmação com **Cancelar** selecionado. Confira o endereço, o 
 
 O cabeçalho informa a disponibilidade do periférico e o resultado do envio. **Enviado** significa que o RMT concluiu a emissão de um quadro. A resposta só pode ser confirmada no aparelho de destino. O módulo funciona localmente, apenas em transmissão, com um quadro por envio. O Cardputer v1.1 tem emissor IR no GPIO44 e não tem receptor para captura ou aprendizagem. A validação física está pendente no checklist da seção 10. [Pinagem do Cardputer v1.1](https://docs.m5stack.com/en/core/Cardputer_v1.1) · [API interna de IR](docs/interface.md#infravermelho) · [Checklist](docs/especificacao.md#validação-no-cardputer)
 
+### Módulos → Bluetooth → Enumerar
+
+O cachorro gira durante a busca passiva de cinco segundos. A tela lista até 32 dispositivos anunciantes por intensidade do sinal (RSSI), do maior para o menor. Quando o anúncio não inclui um nome, aparece o endereço anunciado.
+
+Use cima e baixo para percorrer a lista e Enter para ver nome, endereço e sinal. **Nova busca** substitui a lista. Esc volta ou cancela a busca em andamento. Uma busca já iniciada pode terminar durante o bloqueio, e o resultado fica disponível ao voltar. O rádio retorna ao estado anterior após a busca. A tela consulta apenas os dados de anúncio e não conecta nem pareia.
+
 ### Teclados e simulação
 
-**Módulos → Bluetooth → Teclado** permite digitar pelo teclado físico do Cardputer em um computador ou celular com suporte a teclado BLE. Abra a opção e procure **Chorinho** nas configurações Bluetooth do outro dispositivo. Se aparecer um código de seis dígitos no Cardputer, digite-o no dispositivo que está fazendo o pareamento. Solte as teclas e aguarde **Teclado ativo**.
+**Módulos → Bluetooth → Teclado** permite digitar pelo teclado físico do Cardputer em um computador ou celular com suporte a teclado BLE. Abra a opção e procure **Chorinho** em **Parear novo dispositivo** nas configurações Bluetooth do Android. Siga o que aparece no Cardputer:
 
-Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e **Fn + Backspace** para sair. O bloqueio e os avisos do relógio encerram a sessão. O modo Bluetooth não envia teclas pelo cabo. Ao sair, o firmware restaura o estado anterior do rádio e mantém a preferência salva em Conectividade.
+- **Compare os códigos.** Se os seis dígitos coincidirem, pressione **Enter** no Cardputer e confirme também no Android. Se forem diferentes, pressione **Backspace** para recusar.
+- **Digite o código aqui.** Digite no Cardputer os seis dígitos que aparecem no outro dispositivo e pressione **Enter**. **Backspace** apaga o último dígito.
+- **Código de pareamento.** Digite no outro dispositivo os seis dígitos que aparecem no Cardputer.
+
+O cachorro gira durante a inicialização e as esperas de conexão. Solte as teclas e aguarde **Teclado ativo**.
+
+Se o outro dispositivo já tiver um pareamento do firmware anterior, remova **Chorinho** das configurações Bluetooth dele antes de parear de novo. Em caso de falha, a tela indica a etapa e a serial a 115200 baud registra eventos com o prefixo `BLE:`. Para verificar a reconexão, saia com Fn + Backspace, abra o teclado novamente e confirme se o outro dispositivo volta a receber teclas.
+
+Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e **Fn + Backspace** para sair. O bloqueio e os avisos do relógio pausam o envio de teclas, preservam uma conexão pronta e encerram tentativas de pareamento em andamento. Ao voltar, solte as teclas para retomar a digitação. Se o outro dispositivo se desconectar durante a pausa, o Chorinho volta a anunciar o teclado quando a tela do teclado reaparecer. Ao sair, o firmware restaura o estado anterior do rádio e mantém a preferência salva em Conectividade.
 
 **Módulos → USB → Teclado** permite digitar no computador usando o teclado físico do Cardputer. Use um cabo USB de dados, abra a opção e solte as teclas. O computador determina o layout de digitação. Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e Fn + Backspace para sair. O bloqueio e os avisos do relógio encerram o modo teclado.
 
 O dispositivo apresenta as interfaces de teclado HID e serial CDC desde a inicialização. A porta COM pode mudar após a atualização. As teclas físicas só são transmitidas pelo cabo com o modo Teclado USB aberto.
 
-**Módulos → USB → BadUSB** faz uma simulação visual local. Em `/scripts` na raiz do SD, coloque arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página.
+**Módulos → USB → BadUSB** e **Módulos → Bluetooth → BadBLE** abrem a mesma simulação visual local. Em `/scripts` na raiz do SD, coloque arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página. No BadBLE, o cachorro gira durante a montagem e as leituras do cartão.
 
-Enter inicia o destaque desde o começo, uma linha de tela a cada 900 ms, até o limite de 256 páginas. O LED fica vermelho durante a simulação. Enter ou Esc interrompe e mantém a página atual. Na prévia, Esc volta à lista. A simulação não interpreta comandos nem envia teclas por USB.
+Enter inicia o destaque desde o começo, uma linha de tela a cada 900 ms, até o limite de 256 páginas. O LED fica vermelho durante a simulação. Enter ou Esc interrompe e mantém a página atual. Na prévia, Esc volta à lista. A simulação apenas exibe o texto na tela do Cardputer.
+
+**SpamBLE** aparece como **Em desenvolvimento** no menu Bluetooth.
 
 ## Ferramentas → Reprodutor de áudio
 
@@ -163,7 +179,7 @@ Em **Configurações → Tela e Notificação**, use cima e baixo para seleciona
 
 - **Brilho** varia de 5% a 100% em passos de 5 pontos percentuais, com prévia imediata. O padrão é 80%.
 - **Áudio** ajusta o volume de 0% a 100% em passos de 5 pontos percentuais. Cada mudança produz um bip curto, exceto em 0% (mudo). O padrão é 30%.
-- **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade desliga apenas a iluminação. O prazo não corre no disfarce, no modo teclado USB ou Bluetooth, com o microfone do gravador aberto, durante a reprodução de áudio nem na simulação de scripts. A primeira tecla reacende a tela sem executar ações.
+- **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade desliga apenas a iluminação. O prazo não corre no modo teclado USB ou Bluetooth, com o microfone do gravador aberto, durante a reprodução de áudio nem na simulação de scripts. A primeira tecla reacende a tela sem executar ações.
 - **Iniciar na tela de bloqueio** começa em Não. Escolha Sim para abrir a tela de bloqueio após a animação. G0 continua disponível nos dois modos.
 
 Para verificar na placa, salve 40%, reinicie e confira o valor. Ajuste para 60%, cancele e confirme que o brilho voltou a 40%.

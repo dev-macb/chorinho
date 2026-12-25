@@ -33,12 +33,23 @@ namespace Menu {
         if (estado.emUsb() || estado.emBluetooth()) {
             const bool ble = estado.emBluetooth();
             constexpr Icones::Simbolo usb[] = {Icones::Voltar, Icones::Teclado, Icones::BadUsb};
+            constexpr Icones::Simbolo bluetooth[] = {
+                Icones::Voltar, Icones::Bluetooth, Icones::Teclado, Icones::Terminal, Icones::Perifericos
+            };
+            static_assert(sizeof bluetooth / sizeof *bluetooth == sizeof itensBluetooth / sizeof *itensBluetooth,
+                          "Ícones do submenu Bluetooth");
             if (linhas.completa()) cabecalho(ble ? "Bluetooth" : "USB");
-            for (size_t i = 0; i < estado.total(); ++i)
-                if (linhas.inclui(i)) linhaLista(i, estado.linha() == i, usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
+            const size_t total = estado.total();
+            const size_t inicio = inicioLista(estado.linha());
+            for (size_t i = inicio; i < total && i < inicio + linhasVisiveis; ++i)
+                if (linhas.inclui(i - inicio)) linhaLista(i - inicio, estado.linha() == i,
+                                                       ble ? bluetooth[i] : usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
+            if (linhas.completa()) rolagemLista(inicio, total);
             dica(estado.tecladoBluetoothSelecionado() ? "Enter: usar teclado Bluetooth" :
+                 estado.enumeracaoBleSelecionada() ? "Enter: buscar dispositivos" :
                  estado.tecladoUsbSelecionado() ? "Enter: usar teclado USB" :
-                 estado.badUsbSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
+                 estado.spamBleSelecionado() ? "Em desenvolvimento" :
+                 estado.badUsbSelecionado() || estado.badBleSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
             return;
         }
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
