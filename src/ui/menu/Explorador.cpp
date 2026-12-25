@@ -25,6 +25,7 @@ namespace Explorador {
     static unsigned paginaNome;
     static Cartao::Confirmacao confirmacao;
     static uint32_t inicioDica;
+    static bool mostrarLeiturasScripts;
 
     static Vista vista() {
         return {tela, modo, Cartao::dados(), acoes, transferencia, interno, arquivo, campo,
@@ -52,7 +53,7 @@ namespace Explorador {
         }
         destinoLeitura = destino;
         tela = Tela::Lendo;
-        return tarefa.estado().exibir();
+        return tarefa.estado().exibir() || (modo == Modo::Scripts && mostrarLeiturasScripts);
     }
 
     void desenhar() {
@@ -84,8 +85,9 @@ namespace Explorador {
         iniciarLeitura(Cartao::montarAudio, Tela::Lista, Operacao::Montar);
     }
 
-    void abrirScripts() {
+    void abrirScripts(bool mostrarLeituras) {
         modo = Modo::Scripts;
+        mostrarLeiturasScripts = mostrarLeituras;
         transferencia.limpar();
         iniciarLeitura(Cartao::montarScripts, Tela::Lista, Operacao::Montar);
     }
@@ -185,7 +187,7 @@ namespace Explorador {
             return false;
 
         const auto resultado = tarefa.consultar(agora, Config::atual().leituraMs);
-        if (resultado == Situacao::Exibir) return true;
+        if (resultado == Situacao::Exibir) return modo != Modo::Scripts || !mostrarLeiturasScripts;
         if (resultado == Situacao::Aguardar) {
             if (op != Operacao::Transferir) IndicadorSD::animar(tempo);
             return false;
@@ -375,7 +377,7 @@ namespace Explorador {
                 switch (modo) {
                     case Modo::Formatacao: abrirFormatacao(); break;
                     case Modo::Audio: abrirAudio(); break;
-                    case Modo::Scripts: abrirScripts(); break;
+                    case Modo::Scripts: abrirScripts(mostrarLeiturasScripts); break;
                     case Modo::Arquivos: abrir(); break;
                 }
                 break;

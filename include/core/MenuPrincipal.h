@@ -20,7 +20,7 @@ namespace Menu {
     };
     static_assert(sizeof(itens) / sizeof(itens[0]) == quantidade, "Falta submenu");
 
-    constexpr const char* itensBluetooth[] = {"Voltar", "Teclado"};
+    constexpr const char* itensBluetooth[] = {"Voltar", "Enumerar", "Teclado", "BadBLE", "SpamBLE"};
     constexpr const char* itensUsb[] = {"Voltar", "Teclado", "BadUSB"};
 
     namespace PainelTela {
@@ -47,7 +47,10 @@ namespace Menu {
         bool bluetoothSelecionado() const {
             return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 2;
         }
-        bool tecladoBluetoothSelecionado() const { return emBluetooth() && linha() == 1; }
+        bool enumeracaoBleSelecionada() const { return emBluetooth() && linha() == 1; }
+        bool tecladoBluetoothSelecionado() const { return emBluetooth() && linha() == 2; }
+        bool badBleSelecionado() const { return emBluetooth() && linha() == 3; }
+        bool spamBleSelecionado() const { return emBluetooth() && linha() == 4; }
         bool infravermelhoSelecionado() const {
             return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 3;
         }

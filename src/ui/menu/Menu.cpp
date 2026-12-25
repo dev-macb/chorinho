@@ -2,6 +2,7 @@
 #include "Menu.h"
 #include "EventosGlobais.h"
 #include "Carrossel.h"
+#include "EnumeracaoBle.h"
 #include "Explorador.h"
 #include "Gravador.h"
 #include "TecladoFisico.h"
@@ -48,6 +49,7 @@ namespace {
         if (FerramentaRelogio::aberta()) return FerramentaRelogio::tratar(acao);
         if (Gravador::aberto()) return Gravador::tratar(acao);
         if (Diagnostico::aberto()) return Diagnostico::tratar(acao);
+        if (EnumeracaoBle::aberta()) return EnumeracaoBle::tratar(acao);
         if (Explorador::aberto()) return Explorador::tratar(acao);
         if (Configuracoes::aberta()) return Configuracoes::tratar(estado, acao);
         if (estado.noSubmenu() && (acao == Acao::Cima || acao == Acao::Baixo)) {
@@ -62,9 +64,10 @@ namespace {
         else if (estado.diagnosticoSelecionado()) Diagnostico::abrir();
         else if (estado.reprodutorSelecionado()) Explorador::abrirAudio();
         else if (estado.tecladoUsbSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Usb);
+        else if (estado.enumeracaoBleSelecionada()) EnumeracaoBle::abrir();
         else if (estado.tecladoBluetoothSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Bluetooth);
         else if (estado.infravermelhoSelecionado()) ControleIR::abrir();
-        else if (estado.badUsbSelecionado()) Explorador::abrirScripts();
+        else if (estado.badUsbSelecionado() || estado.badBleSelecionado()) Explorador::abrirScripts(estado.badBleSelecionado());
         else if (estado.internoSelecionado()) Explorador::abrirInterno();
         else if (estado.cartaoSelecionado()) Explorador::abrir();
         else if (!Configuracoes::abrir(estado)) return estado.aplicar(acao);
@@ -79,6 +82,7 @@ namespace {
         limparConteudo();
         if (FerramentaRelogio::aberta()) FerramentaRelogio::desenhar();
         else if (TecladoFisico::aberto()) TecladoFisico::desenhar();
+        else if (EnumeracaoBle::aberta()) EnumeracaoBle::desenhar();
         else if (Gravador::aberto()) Gravador::desenhar();
         else if (ControleIR::aberto()) ControleIR::desenhar();
         else if (Diagnostico::aberto()) Diagnostico::desenhar();
@@ -94,6 +98,7 @@ namespace {
     // Recompõe a tela sem reiniciar a navegação nem os ajustes em edição.
     void restaurarTela() {
         UI_COMPLETA();
+        TecladoFisico::retomar();
         EventosGlobais::prepararTela(!estado.noSubmenu());
         anterior = lerTeclado();
         if (ControleIR::aberto()) ControleIR::sincronizarTeclas();
@@ -126,7 +131,8 @@ void Menu::atualizar() {
         return;
     }
     FerramentaRelogio::atualizar();
-    if (Gravador::atualizar() || Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
+    if ((EnumeracaoBle::aberta() && EnumeracaoBle::atualizar()) || Gravador::atualizar() ||
+        Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
     if (TecladoFisico::aberto()) {
         anterior = lerTeclado();
         if (TecladoFisico::atualizar()) desenharConteudo();

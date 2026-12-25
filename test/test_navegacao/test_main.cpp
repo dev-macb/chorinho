@@ -654,12 +654,24 @@ void teste_modulos_e_ferramentas() {
     menu.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(menu.emBluetooth());
     TEST_ASSERT_FALSE(menu.emUsb());
-    TEST_ASSERT_EQUAL_UINT(2, menu.total());
+    TEST_ASSERT_EQUAL_UINT(5, menu.total());
     TEST_ASSERT_EQUAL_STRING("Voltar", itensBluetooth[menu.linha()]);
-    menu.aplicar(Acao::Cima);
+    menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.enumeracaoBleSelecionada());
+    TEST_ASSERT_FALSE(menu.tecladoBluetoothSelecionado());
+    TEST_ASSERT_EQUAL_STRING("Enumerar", itensBluetooth[menu.linha()]);
+    menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.tecladoBluetoothSelecionado());
     TEST_ASSERT_FALSE(menu.tecladoUsbSelecionado());
     TEST_ASSERT_EQUAL_STRING("Teclado", itensBluetooth[menu.linha()]);
+    menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.badBleSelecionado());
+    TEST_ASSERT_FALSE(menu.badUsbSelecionado());
+    TEST_ASSERT_EQUAL_STRING("BadBLE", itensBluetooth[menu.linha()]);
+    menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.spamBleSelecionado());
+    TEST_ASSERT_EQUAL_STRING("SpamBLE", itensBluetooth[menu.linha()]);
+    TEST_ASSERT_FALSE(menu.aplicar(Acao::Confirmar));
     menu.aplicar(Acao::Voltar);
     TEST_ASSERT_TRUE(menu.bluetoothSelecionado());
     menu.aplicar(Acao::Cima);
@@ -929,6 +941,40 @@ void teste_teclado_sessao() {
     TEST_ASSERT_TRUE(s.estado == Estado::Falha);
 }
 
+void teste_teclado_suspende_e_aguarda_soltar() {
+    using namespace TecladoHid;
+    Sessao sessao;
+    sessao.abrir(Modo::Bluetooth, true);
+    sessao.conectar(true);
+    auto enviar = [](const Relatorio& relatorio) { return relatorio == Relatorio{}; };
+    TEST_ASSERT_TRUE(sessao.ativar(false, enviar));
+    const uint8_t tecla = 0x36;
+    sessao.anterior = sessao.ler(0, true, &tecla, 1);
+    TEST_ASSERT_FALSE(sessao.suspender([](const Relatorio&) { return false; }));
+    TEST_ASSERT_TRUE(sessao.estado == Estado::Ativo);
+    TEST_ASSERT_TRUE(sessao.suspender(enviar));
+    TEST_ASSERT_TRUE(sessao.estado == Estado::AguardandoSoltar);
+    TEST_ASSERT_TRUE(sessao.anterior == Relatorio{});
+    TEST_ASSERT_FALSE(sessao.ativar(true, enviar));
+    TEST_ASSERT_TRUE(sessao.ativar(false, enviar));
+    TEST_ASSERT_EQUAL_UINT8(tecla, sessao.ler(0, false, &tecla, 1)[2]);
+}
+
+void teste_codigo_pareamento() {
+    TecladoHid::CodigoPareamento codigo;
+    TEST_ASSERT_FALSE(codigo.apagar());
+    TEST_ASSERT_FALSE(codigo.digitar('a'));
+    for (char tecla : {'0', '0', '4', '2', '0'}) TEST_ASSERT_TRUE(codigo.digitar(tecla));
+    TEST_ASSERT_FALSE(codigo.completo());
+    TEST_ASSERT_TRUE(codigo.apagar());
+    TEST_ASSERT_EQUAL_UINT(4, codigo.quantidade());
+    TEST_ASSERT_TRUE(codigo.digitar('1'));
+    TEST_ASSERT_TRUE(codigo.digitar('9'));
+    TEST_ASSERT_TRUE(codigo.completo());
+    TEST_ASSERT_FALSE(codigo.digitar('8'));
+    TEST_ASSERT_EQUAL_UINT32(4219, codigo.valor());
+}
+
 static void teste_rolagem_parcial() {
     Rolagem::Rotulo r;
     TEST_ASSERT_TRUE(r.parado());
@@ -970,6 +1016,8 @@ int main() {
     RUN_TEST(teste_icones);
     RUN_TEST(teste_barras);
     RUN_TEST(teste_teclado_sessao);
+    RUN_TEST(teste_teclado_suspende_e_aguarda_soltar);
+    RUN_TEST(teste_codigo_pareamento);
     RUN_TEST(teste_gravador);
     RUN_TEST(teste_raiz_audio);
     RUN_TEST(teste_leitura_mp3);

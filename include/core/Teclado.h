@@ -8,6 +8,31 @@ namespace TecladoHid {
     enum class Estado { Fechado, Falha, Desconectado, AguardandoSoltar, Ativo };
     using Relatorio = std::array<uint8_t, 8>;
 
+    class CodigoPareamento {
+        uint32_t numero = 0;
+        unsigned digitos = 0;
+
+    public:
+        static constexpr unsigned tamanho = 6;
+        unsigned quantidade() const { return digitos; }
+        bool completo() const { return digitos == tamanho; }
+        uint32_t valor() const { return numero; }
+
+        bool digitar(char tecla) {
+            if (tecla < '0' || tecla > '9' || completo()) return false;
+            numero = numero * 10 + (tecla - '0');
+            ++digitos;
+            return true;
+        }
+
+        bool apagar() {
+            if (!digitos) return false;
+            numero /= 10;
+            --digitos;
+            return true;
+        }
+    };
+
     // Usos da página Keyboard/Keypad do padrão HID.
     inline uint8_t funcao(uint8_t tecla) {
         switch (tecla) {
@@ -48,6 +73,16 @@ namespace TecladoHid {
             if (estado != Estado::AguardandoSoltar || teclaPressionada || !enviar(Relatorio{}))
                 return false;
             estado = Estado::Ativo;
+            return true;
+        }
+
+        template<class Enviar>
+        bool suspender(Enviar enviar) {
+            if (estado != Estado::Ativo) return true;
+            if (anterior != Relatorio{} && !enviar(Relatorio{})) return false;
+            estado = Estado::AguardandoSoltar;
+            anterior = {};
+            atalhos = 0;
             return true;
         }
 

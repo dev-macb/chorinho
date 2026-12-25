@@ -4,7 +4,7 @@
 namespace Explorador {
     bool aberto();
     void abrir();
-    void abrirScripts();
+    void abrirScripts(bool mostrarLeituras = false);
     void abrirAudio();
     void pararSimulacao();
     bool simulando();
