@@ -75,7 +75,7 @@ namespace Diagnostico {
     static void teclado(uint64_t alteradas = UINT64_MAX);
     static void dadosBateria(bool parcial);
 
-    bool verificar() {
+    bool verificar(bool visivel) {
         if (!aberto()) return false;
         unsigned alterados = 0;
         if (lendo && !consultando()) {
@@ -88,6 +88,7 @@ namespace Diagnostico {
             pararSom();
             alterados |= mascaraItem(Audio);
         }
+        if (!visivel) return false;
         if (estado.testando(Teclado)) {
             uint64_t mapa = 0;
             for (auto p : M5Cardputer.Keyboard.keyList())
@@ -105,8 +106,11 @@ namespace Diagnostico {
         if (estado.detalhe) return false;
         if (agora - ultima >= 2000) {
             ultima = agora;
-            bateria = Energia::lerBateria();
-            dadosBateria(true);
+            const auto atual = Energia::lerBateria();
+            if (atual != bateria) {
+                bateria = atual;
+                dadosBateria(true);
+            }
         }
         if (alterados) painel(alterados);
         return false;
@@ -183,11 +187,14 @@ namespace Diagnostico {
             lcd.fillRect(136, 0, 100, Layout::cabecalho, Tema::fundo);
             limparBloco(Bateria);
         }
-        if (bateria.valida()) snprintf(texto,sizeof texto,"%d%%  %d mV",bateria.nivel,bateria.mv);
-        escrever(bateria.valida() ? texto : "Bateria N/D",185,4,96,
-                 Energia::indicadorVerde() ? Tema::ativo : Tema::texto);
-        bloco(Bateria, Energia::indicadorVerde() ? Energia::estadoCarga() : "Sem indicação",
-              Energia::indicadorVerde() ? Tema::ativo : Tema::texto);
+        const bool temTensao = Energia::tensaoValida(bateria.mv);
+        if (bateria.valida()) snprintf(texto, sizeof texto, "~%d%%  %d mV", bateria.nivel, bateria.mv);
+        else if (temTensao) snprintf(texto, sizeof texto, "%d mV", bateria.mv);
+        const auto cor = bateria.temIndicacaoCarga() ? Tema::ativo : Tema::texto;
+        escrever(temTensao ? texto : "Bateria N/D", 185, 4, 96,
+                 temTensao ? cor : Tema::secundario);
+        bloco(Bateria, bateria.temIndicacaoCarga() ? Energia::estadoCarga(bateria.carga) :
+                       bateria.usbAtivo ? "USB ativo" : "Sem indicação", cor);
         if (parcial) lcd.endWrite();
     }
 

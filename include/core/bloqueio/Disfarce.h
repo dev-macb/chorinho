@@ -20,11 +20,12 @@ namespace Bloqueio {
 
         bool bloqueado() const { return ativo; }
         uint32_t instante() const { return tempo; }
+        void pausar(uint32_t agora) { anterior = agora; }
 
         Evento atualizar(uint32_t agora, bool pressionouG0, bool teclado, bool aviso = false) {
             // O alerta cobre o disfarce sem liberar o menu nem aceitar G0.
             if (aviso) {
-                anterior = agora;
+                pausar(agora);
                 return Evento::Aviso;
             }
             if (pressionouG0) {

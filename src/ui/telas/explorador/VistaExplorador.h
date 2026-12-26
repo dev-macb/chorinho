@@ -22,6 +22,7 @@ namespace Explorador {
         unsigned paginaNome;
         bool selecionado;
         uint32_t inicioExclusao;
+        bool previaBadUsb;
 
         void desenhar() const;
         void atualizarDica() const;

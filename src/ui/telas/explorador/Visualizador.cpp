@@ -1,6 +1,7 @@
 #include "ui/Desempenho.h"
 #include "Visualizador.h"
 #include "services/armazenamento/Cartao.h"
+#include "ui/componentes/DesenhoIcone.h"
 #include "ui/componentes/Lista.h"
 #include <core/armazenamento/Leitor.h>
 #include <core/teclado/Simulacao.h>
@@ -111,13 +112,14 @@ namespace Visualizador {
         lcd.drawString(pagina.texto[i], Layout::margem, y);
     }
 
-    bool atualizarSimulacao() {
+    bool atualizarSimulacao(bool visivel) {
         if (!destaque.avancar(millis())) return false;
         if (destaque.linha >= pagina.usadas) {
             if (!mover(true) || !carregar() || erro) pararSimulacao();
             else destaque.iniciar(millis());
             return true;
         }
+        if (!visivel) return false;
         UI_PARCIAL();
         auto& lcd = M5Cardputer.Display;
         lcd.startWrite();
@@ -129,13 +131,17 @@ namespace Visualizador {
         return false;
     }
 
-    void desenhar() {
+    void desenhar(bool mostrarUsb) {
         using namespace Menu;
         auto& lcd = M5Cardputer.Display;
         cabecalho("");
         const bool texto = tipo() == Formato::Texto;
         UI_TELA(script ? (simulando() ? "simulacao" : "previa_script") : texto ? "previa_texto" : "previa_imagem");
-        nomeLimitado(Cartao::dados().atual().nome, Layout::margem, 2, texto ? 175 : Layout::util);
+        const int espacoUsb = mostrarUsb ? 18 : 0;
+        if (mostrarUsb)
+            desenharIcone(Icones::Usb, Layout::margem, 2, simulando() ? Tema::titulo : Tema::destaque);
+        nomeLimitado(Cartao::dados().atual().nome, Layout::margem + espacoUsb, 2,
+                      (texto ? 175 : Layout::util) - espacoUsb);
         if (texto) {
             char pos[12];
             snprintf(pos, sizeof pos, "P. %u", indice + 1);

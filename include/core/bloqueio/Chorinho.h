@@ -61,7 +61,7 @@ namespace Bloqueio {
             pilha.definir(Item::Bluetooth, s.bluetooth);
             pilha.definir(Item::Relogio, s.relogio);
             pilha.definir(Item::Sd, s.sd);
-            pilha.definir(Item::Carregando, s.carregando);
+            pilha.definir(Item::Carregando, s.carregando || s.indicioCarga);
             pilha.definir(Item::Baixa, baixa);
         }
 

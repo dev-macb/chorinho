@@ -11,6 +11,7 @@ namespace Bloqueio {
     struct Sinais {
         bool sd, operando, relogio, bluetooth, wifi, carregando;
         int nivel; // -1 para bateria indisponível
+        bool indicioCarga;
     };
 
     // Entra em 15% e só sai em 20% ou ao carregar. Leitura inválida mantém o estado.

@@ -4,7 +4,7 @@
 
 O diagnóstico de hardware está disponível em **Ferramentas → Diagnóstico**. As seções seguintes reúnem o escopo planejado e as decisões de interface já aplicadas. Consulte o [README](../README.md) para o comportamento atual e para compilar e testar.
 
-**Situação na versão 0.2.0-dev.** Além do escopo original, o firmware já tem relógio, reprodutor de MP3 e WAV, gravador e teclado HID por USB e Bluetooth. Ainda não foram implementados os aplicativos, a busca e a conexão Wi-Fi, a busca BLE, a transmissão IR, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI.
+**Situação na versão 0.2.0-dev.** Além do escopo original, o firmware já tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth e busca passiva BLE. Ainda não foram implementados os aplicativos, a busca e a conexão Wi-Fi, a transmissão IR, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI.
 
 ## 1. Visão e objetivo
 
@@ -189,7 +189,7 @@ As medidas ficam em `src/ui/Layout.h` e são detalhadas no [guia da interface](i
 
 Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones pixelados (azul na seleção, cinza nas vizinhas) e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
 
-Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela e Notificação, as setas verticais selecionam o ajuste e as horizontais alteram o brilho (5% a 100%), o volume (0% a 100%), o prazo de inatividade ou o início na tela de bloqueio (Não por padrão). O áudio tem prévia sonora, exceto em 0%. Enter salva os quatro valores na NVS e Esc cancela. G0 alterna o bloqueio. Rótulos longos deslizam somente quando selecionados, mantendo ícone e valor fixos. Configurações → Energia reúne Reiniciar e Consultar Bateria. A consulta mostra apenas a carga estimada, a tensão e o estado de carga. A primeira tecla restaura a iluminação sem executar ações. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com efeito imediato, preferências independentes na NVS e ambos desligados por padrão. Configurações → Data e Hora permite ajustar o relógio. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
+Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela e Notificação, as setas verticais selecionam o ajuste e as horizontais alteram o brilho (5% a 100%), o volume (0% a 100%), o prazo de inatividade ou o início na tela de bloqueio (Não por padrão). O áudio tem prévia sonora, exceto em 0%. Enter salva os quatro valores na NVS e Esc cancela. G0 alterna o bloqueio. Rótulos longos deslizam somente quando selecionados, mantendo ícone e valor fixos. Configurações → Energia reúne Reiniciar e Consultar Bateria. A consulta mostra o percentual estimado, a tensão, o estado de carga e a comunicação USB. A primeira tecla restaura o painel sem executar ações. Os serviços ativos continuam com a tela apagada. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com efeito imediato, preferências independentes na NVS e ambos desligados por padrão. Configurações → Data e Hora permite ajustar o relógio. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
 
 ### Hierarquia
 
@@ -201,9 +201,13 @@ Menu principal
 ├── Módulos
 │   ├── Wi-Fi
 │   ├── Bluetooth
-│   │   └── Teclado (digitação física via BLE)
+│   │   ├── Enumerar (nome anunciado, endereço e RSSI)
+│   │   ├── Teclado (digitação física via BLE)
+│   │   ├── BadBLE (prévia e simulação visual local)
+│   │   └── SpamBLE (em desenvolvimento)
 │   ├── Infravermelho
 │   ├── USB
+│   │   ├── Transferências (microSD como unidade de disco)
 │   │   ├── Teclado (digitação pelo cabo USB)
 │   │   └── BadUSB (prévia e simulação local de texto em /scripts)
 │   ├── GPIO / Expansão
@@ -442,13 +446,26 @@ Testes nativos não comprovam comunicação física.
 | SD indisponível/removido | Falha tratada e nova tentativa |
 | Wi-Fi próprio | Descobrir, conectar, desconectar e cancelar |
 | BLE autorizado | Descobrir, exibir detalhes e cancelar |
-| IR | Comando selecionado em aparelho próprio |
+| Repouso | Medir a corrente com a tela ligada e apagada sob a mesma carga de trabalho. Confirmar áudio, captura, SD, HID, BLE, IR e alarmes após ciclos de apagar e acordar. |
+| Bateria | Comparar a tensão e o percentual no diagnóstico e em Energia. Conferir estabilidade com brilho e áudio em uso. Conectar USB de dados e conferir que o aviso de bateria baixa permanece até o nível de recuperação, mesmo com USB ativo ou indício de carga. |
+| IR | Ver checklist abaixo para formulário NEC e controles |
 | Áudio | Teste curto com volume adequado |
 | USB | Serial CDC e teclado físico HID |
 | App válido | Copiar novo manifesto ao SD, atualizar, abrir e sair sem recompilar |
 | App inválido | Rejeição sem travar |
 | Uso repetido | Alternar ferramentas e observar heap mínimo/estabilidade |
 | Reiniciar | Menu e configurações recuperados |
+
+#### Checklist de Infravermelho (RF16)
+
+- [ ] No Cardputer v1.1, abrir as três grades. Conferir foco azul, rótulos legíveis e comandos sem perfil em cinza com motivo. Conferir que Enter sobre um comando sem perfil não inicia transmissão.
+- [ ] Em **Enviar código**, alternar entre NEC e NEC estendido, digitar com o teclado físico e conferir que valores inválidos bloqueiam o envio. Conferir Cancelar como seleção inicial e Esc preservando os campos.
+- [ ] Confirmar um comando NEC conhecido em aparelho próprio. Observar **Enviando…** e **Enviado**, verificar a reação do aparelho e registrar firmware, modelo, variante NEC, endereço, comando e efeito observado.
+- [ ] Repetir o envio com o indicador RGB verde ativo e conferir que o indicador e o IR continuam funcionando.
+- [ ] Em bancada, conferir que cancelar interrompe um quadro ainda ativo e que um novo envio funciona em seguida. Com falha de inicialização induzida em bancada, conferir boot normal, indicação de indisponibilidade e envio bloqueado.
+- [ ] Com os perfis definidos, conferir no aparelho próprio todos os comandos mapeados, inclusive o ajuste e envio da temperatura do ar-condicionado.
+
+Validação física pendente. O firmware desta etapa aguarda os modelos dos aparelhos para mapear os controles das grades.
 
 ## 11. Build, gravação e recuperação
 

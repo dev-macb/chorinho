@@ -33,17 +33,19 @@ namespace Energia {
         void confirmar() { salvo = escolha; }
         void cancelar() { escolha = salvo; }
 
-        Evento atualizar(uint32_t agora, bool tecla) {
-            if (tecla) {
+        bool telaApagada() const { return apagada; }
+
+        Evento atualizar(uint32_t agora, bool tecla, bool manterAcesa = false) {
+            if (!tecla) aguardarSoltar = false;
+            if (tecla || manterAcesa) {
                 ultima = agora;
                 if (apagada) {
                     apagada = false;
-                    aguardarSoltar = true;
+                    aguardarSoltar = tecla;
                     return Evento::Acordar;
                 }
                 return aguardarSoltar ? Evento::Ignorar : Evento::Normal;
             }
-            aguardarSoltar = false;
             if (apagada) return Evento::Ignorar;
             const uint32_t limite = tempos[salvo].segundos * 1000UL;
             if (limite && agora - ultima >= limite) {
