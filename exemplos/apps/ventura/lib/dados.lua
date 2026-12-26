@@ -101,10 +101,75 @@ local function preencher(n, cx, cy, escala, desce, tinta)
   end
 end
 
+local MOEDA, BORDA = cor.rgb(255, 255, 0), cor.titulo
+local FIGURAS = {
+  { -- coroa
+    "#....#....#",
+    "##..###..##",
+    "###.###.###",
+    "###########",
+    "###########",
+    ".#########.",
+    "...........",
+    ".#########."
+  },
+  { -- cara
+    "..##...##..",
+    "..##...##..",
+    "..##...##..",
+    "...........",
+    "##.......##",
+    ".##.....##.",
+    "..#######..",
+    "...#####..."
+  }
+}
+local achatada = {}
+
+-- Achata a figura junto com a moeda, repetindo menos linhas.
+local function figura(cx, cy, face, altura)
+  local linhas = FIGURAS[face]
+  local n = r(#linhas * altura)
+  if n < 1 then return end
+  for i = 1, n do achatada[i] = linhas[floor((i - .5) * #linhas / n) + 1] end
+  for i = n + 1, #achatada do achatada[i] = nil end
+  bitmap(r(cx) - 11, r(cy) - n, achatada, cor.fundo, 2)
+end
+
+-- A moeda gira em torno do eixo horizontal e mostra o outro lado a cada meia volta.
+local function moeda(cx, cy, lado, face, angulo, escala, brilho)
+  local raio, altura = lado * escala / 2, cos(angulo)
+  if altura < 0 then face, altura = 3 - face, -altura end
+  local x, y, inteiro = r(cx), r(cy), r(raio)
+  if altura > .97 then
+    if brilho then
+      circulo(x, y + 1, inteiro + 4, brilho, true)
+      circulo(x, y + 1, inteiro + 2, cor.fundo, true)
+    end
+    circulo(x, y + 3, inteiro, BORDA, true)
+    circulo(x, y, inteiro, MOEDA, true)
+    if inteiro > 6 then circulo(x, y, inteiro - 3, BORDA) end
+  else
+    for i = 1, 12 do
+      local a = i * pi / 6
+      vx[i], vy[i] = raio * cos(a), raio * altura * sin(a)
+    end
+    if brilho then
+      preencher(12, cx, cy, 1 + 4 / raio, 1, brilho)
+      preencher(12, cx, cy, 1 + 2 / raio, 1, cor.fundo)
+    end
+    preencher(12, cx, cy, 1, 3, BORDA)
+    tela.retangulo(x - inteiro, y, inteiro * 2 + 1, 4, BORDA, true)
+    preencher(12, cx, cy, 1, 0, MOEDA)
+  end
+  if escala > .8 then figura(cx, cy, face, altura) end
+end
+
 -- "amassar" positivo achata o dado. "brilho" é a cor do contorno, ou nil.
 function dados.desenhar(cx, cy, lado, lados, face, angulo, amassar, escala, brilho)
   local k = lado * escala
   if k < 2 then return end
+  if lados == 2 then return moeda(cx, cy, lado, face, angulo, escala, brilho) end
   local forma, cores = FORMAS[lados], CORES[lados]
   local c, s = cos(angulo), sin(angulo)
   local kx, ky = k * (1 + amassar * .5), k * (1 - amassar)

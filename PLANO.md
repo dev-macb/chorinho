@@ -382,7 +382,7 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 - [x] `QuadroApp` e as funções `tela`, `cor`, `teclado`, `tempo` e `app`.
 - [x] Ciclo de vida, tela de erro e liberação completa.
 - [x] Esc sempre encerrando, com a tecla sincronizada ao voltar para a lista.
-- [x] App [`exemplos/apps/ola`](exemplos/apps/ola), com o [exemplo mínimo](#exemplo-mínimo) sem som.
+- [x] App [`exemplos/apps/ola`](exemplos/apps/ola), um contador simples que guarda o valor ao sair.
 
 **Testes nativos:** erro de sintaxe e de execução, laço infinito, laço infinito dentro de `pcall`, falta de memória, recursão profunda, bytecode, cada função removida, `__gc`, `require` com `../`, argumentos inválidos na API e estado limpo entre dois apps.
 
@@ -430,21 +430,23 @@ O **Ventura** é um sorteador de dados animado, com código, arte, testes e vers
 
 O projeto Ventura publica o pacote de instalação. Para jogar, copie a pasta `ventura` do pacote para `/apps/ventura` no cartão SD.
 
-**Situação do código:** a versão 0.1.0 de `exemplos/apps/ventura` é uma cópia instalável de referência para a integração. Os testes em `tests/native/test_ventura` verificam as regras e exercitam a API Lua do firmware com periféricos simulados. A validação no Cardputer permanece pendente.
+**Situação do código:** a versão 0.2.0 de `exemplos/apps/ventura` é uma cópia instalável de referência para a integração. Os testes em `tests/native/test_ventura` verificam as regras e exercitam a API Lua do firmware com periféricos simulados. A validação no Cardputer permanece pendente.
 
-O jogo mantém cerca de 46 KiB em uso, de um limite de 64 KiB, medidos no computador em 32 bits. É bem mais que os 17 KiB do script do A0. O critério de memória do A0 deve considerar essa diferença.
+O jogo mantém cerca de 51 KiB em uso, de um limite de 64 KiB, medidos no computador em 32 bits. É bem mais que os 17 KiB do script do A0. O critério de memória do A0 deve considerar essa diferença.
 
 ### Regras
 
 | Item | Definição |
 |---|---|
-| Quantidade | De 1 a 6 dados |
-| Tipos | D4, D6, D8, D10, D12 e D20. Todos os dados da rolagem são do mesmo tipo |
+| Quantidade | De 1 a 6 dados ou moedas |
+| Tipos | Moeda, D4, D6, D8, D10, D12 e D20. Todos os dados da rolagem são do mesmo tipo |
 | Sorteio | Um `math.random(lados)` por dado, feito no início. A animação só revela o resultado |
 | Total | Soma, exibida depois que o último dado para |
 | Todos iguais | A partir de dois dados. Brilho com dois, festa com três ou mais |
 | Soma máxima | "Máximo!", com festa a partir de dois dados |
-| Recorde | Maior soma de cada combinação de tipo e quantidade |
+| Recorde | Maior soma de cada combinação de tipo e quantidade. Moedas não têm recorde |
+| Moeda | Dado de dois lados: cara ou coroa. Uma moeda mostra o nome do lado, e duas ou mais, o número de caras |
+| Todas as moedas iguais | "Só caras!" ou "Só coroas!" a partir de três, com festa e suspense a partir de quatro |
 
 ### Controles
 
@@ -493,9 +495,11 @@ stateDiagram-v2
 | Suspense | Mais 0,7 s no último dado, com contorno piscando |
 | Quando há suspense | Os anteriores são todos iguais, com três dados ou mais, ou todos máximos, com dois ou mais |
 | Festa | 24 confetes, dados pulando e contorno piscando por 1,8 s. Sem personagem |
-| Rótulo da combinação | `3D6` |
+| Rótulo da combinação | `3D6` ou `3 moedas` |
 
-O jogo usa 14 cores, portanto cabe em um quadro de 16 cores com paleta.
+A moeda entrou depois, na versão 0.2.0. Ela é amarela com borda laranja, gira no eixo horizontal e mostra um rosto na cara e uma coroa na coroa. O visual foi aprovado em 26/12/2026.
+
+O jogo usa 15 cores, portanto cabe em um quadro de 16 cores com paleta.
 
 ### V2 — Jogo básico
 
@@ -504,7 +508,7 @@ O jogo usa 14 cores, portanto cabe em um quadro de 16 cores com paleta.
 - [ ] `lib/dados.lua` com o desenho de cada tipo.
 - [ ] Teste nativo de `regras.lua` pelo `MotorLua`: valores sempre entre 1 e o número de lados, somas e eventos especiais.
 
-**Pronto quando:** todas as 36 combinações rolam e cabem na tela, sem animação.
+**Pronto quando:** todas as 42 combinações rolam e cabem na tela, sem animação.
 
 ### V3 — Animação
 

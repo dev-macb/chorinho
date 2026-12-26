@@ -1,6 +1,6 @@
 # Apps no cartão microSD
 
-O firmware padrão do Chorinho (`cardputer`) abre apps Lua pelo menu **Apps → Instalados**. Você pode instalar ou atualizar um app copiando arquivos para o microSD. Este guia usa o [Ventura 0.1.0](../../exemplos/apps/ventura/manifesto.json), um jogo de dados incluído como exemplo no repositório.
+O firmware padrão do Chorinho (`cardputer`) abre apps Lua pelo menu **Apps → Instalados**. Você pode instalar ou atualizar um app copiando arquivos para o microSD. Este guia usa o [Ventura 0.2.0](../../exemplos/apps/ventura/manifesto.json), um jogo de dados incluído como exemplo no repositório.
 
 ## Instalar o Ventura
 
@@ -24,11 +24,13 @@ O nome da pasta precisa coincidir com o `id` no manifesto, incluindo as minúscu
 
 | Tecla | No Ventura |
 |---|---|
-| `,` e `/` | Diminuir ou aumentar a quantidade de dados, de 1 a 6 |
-| `;` e `.` | Trocar o tipo entre D4, D6, D8, D10, D12 e D20 |
-| Enter ou Espaço | Rolar os dados. Durante a rolagem, mostrar o resultado |
+| `,` e `/` | Diminuir ou aumentar a quantidade de dados ou moedas, de 1 a 6 |
+| `;` e `.` | Trocar o tipo entre moeda, D4, D6, D8, D10, D12 e D20 |
+| Enter ou Espaço | Rolar os dados ou lançar as moedas. Durante a rolagem, mostrar o resultado |
 | `H` | Abrir ou fechar o histórico de rolagens da sessão, fora da animação |
 | Esc (tecla de crase) | Sair do app e voltar à lista |
+
+A moeda dá cara, com um rosto, ou coroa. Com duas ou mais, o número mostra quantas deram cara. Moedas não têm recorde.
 
 O Ventura guarda a última quantidade, o tipo de dado e os recordes no cartão. O histórico em `H` começa vazio a cada abertura. G0 ativa o bloqueio do Chorinho. O app também pausa durante um aviso do relógio ou quando a tela apaga. A primeira tecla para reacender a tela é consumida pelo sistema.
 

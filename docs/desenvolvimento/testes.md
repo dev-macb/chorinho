@@ -67,6 +67,7 @@ Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão co
 - [ ] Entrar em **Instalados** e em **Gerenciar → Projetos** sem cartão, com cartão vazio, com 1 e 5 apps e com mais de 32 pastas. Conferir o aviso de limite e a nova tentativa após inserir o cartão.
 - [ ] Instalar `ola` e `ventura` pelo USB conforme o [manual](../manual/apps.md#instalar-o-ventura). Ejetar a unidade, voltar a **Instalados**, rodar cada app e sair com Esc. Alterar uma cópia de `principal.lua` no computador e verificar a alteração na próxima abertura.
 - [ ] Entre apps válidos, incluir cópias com `api` incompatível, manifesto inválido ou ausente, ID diferente da pasta e `principal.lua` ausente. Conferir o motivo em **Gerenciar → Projetos** e a filtragem em **Instalados**.
+- [ ] No app `ola`, contar, sair com Esc e reabrir. Conferir o valor guardado. No Ventura, lançar uma e seis moedas e conferir se o lado que fica visível corresponde ao resultado.
 - [ ] No Ventura, mudar a quantidade e o tipo de dado, rolar, sair com Esc e reiniciar. Conferir as escolhas e os recordes restaurados. Alternar **Som dos apps**, **Ocultar** e **Mostrar** e verificar a persistência após reinício.
 - [ ] Durante uma rolagem, testar G0, aviso do relógio e inatividade. Conferir a parada do som, a retomada da animação e o consumo da tecla usada para acordar ou fechar o aviso.
 - [ ] Em cópias de teste, provocar erro de sintaxe, laço infinito e alocação acima do limite. Conferir a mensagem, o retorno à lista e a abertura de outro app depois de cada falha.

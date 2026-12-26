@@ -1,4 +1,4 @@
--- Ventura: sorteador de dados. O resultado sai no início e a animação só o revela.
+-- Ventura: sorteador de dados e moedas. O resultado sai no início e a animação só o revela.
 local regras = require("regras")
 local dados = require("dados")
 
@@ -10,7 +10,7 @@ local SOMBRA = cor.rgb(4, 6, 10)
 local CONFETE = {cor.destaque, cor.titulo, cor.ativo, cor.perigo, cor.rgb(184, 140, 255), cor.texto}
 
 local estado, anterior = "pronto", "pronto" -- pronto, rolando, resultado ou historico
-local quantos, tipo = 3, 2
+local quantos, tipo = 3, 3 -- três D6
 local tempo, relogio, parado = 0, 0, 0      -- desde a rolagem, desde a abertura e desde o resultado
 local mesa, valores = {}, {}
 local total, aviso, festa, tenso = 0, nil, false, false
@@ -21,6 +21,7 @@ local mudou = false -- quantidade ou tipo ainda não salvos
 
 local function r(v) return floor(v + 0.5) end
 local function lados() return regras.lados[tipo] end
+local function moedas() return lados() == 2 end
 local function sorte() return random() end -- decimal de 0 a 1
 
 -- ---------- Som ----------
@@ -41,7 +42,7 @@ end
 -- ---------- Dados salvos ----------
 
 local function salvar()
-  salvos.gravar({versao = 1, quantos = quantos, tipo = tipo, recordes = recordes})
+  salvos.gravar({versao = 2, quantos = quantos, lados = lados(), recordes = recordes})
   mudou = false
 end
 
@@ -52,9 +53,14 @@ end
 -- Um valor estranho é ignorado, e o jogo continua com o padrão.
 local function carregar()
   local s = salvos.ler()
-  if type(s) ~= "table" or s.versao ~= 1 then return end
+  if type(s) ~= "table" or (s.versao ~= 1 and s.versao ~= 2) then return end
   if inteiro(s.quantos, 1, regras.maxDados) then quantos = s.quantos end
-  if inteiro(s.tipo, 1, #regras.lados) then tipo = s.tipo end
+  -- A versão 1 guardava a posição do tipo, quando a lista começava no D4.
+  local salvo = s.lados
+  if s.versao == 1 then salvo = inteiro(s.tipo, 1, 6) and regras.lados[s.tipo + 1] or nil end
+  for i, l in ipairs(regras.lados) do
+    if l == salvo then tipo = i end
+  end
   if type(s.recordes) ~= "table" then return end
   for n = 1, regras.maxDados do
     for _, l in ipairs(regras.lados) do
@@ -112,12 +118,12 @@ local function concluir()
   estado, parado = "resultado", 0
   total, aviso, festa = regras.avaliar(valores, lados())
   local recorde = recordes[nome]
-  if not recorde or total > recorde then
+  if not moedas() and (not recorde or total > recorde) then
     recordes[nome] = total
     if recorde and not aviso then aviso = "Novo recorde!" end
     salvar()
   end
-  table.insert(historico, 1, nome .. ": " .. total)
+  table.insert(historico, 1, nome .. ": " .. (moedas() and regras.caras(quantos, total) or total))
   historico[11] = nil
   if festa then
     soltarConfetes()
@@ -137,6 +143,10 @@ local function rolar()
     d.parado, d.troca, d.face = false, 0, random(lados())
     d.fim = ROLANDO + INTERVALO * i + (tenso and i == quantos and SUSPENSE or 0)
     d.voltas = 2 + sorte() * 1.5
+    if moedas() then
+      -- A moeda já nasce com o resultado: o giro termina nele.
+      d.face, d.voltas, d.virada = valores[i], d.voltas * 2.5, false
+    end
     d.quiques = 3 + floor(d.fim * 1.4)
     d.saida = -34 - sorte() * 12 - (i - 1) * 14
     d.px = d.saida
@@ -180,7 +190,10 @@ local function animarRolagem(dt)
       if p then
         faltam = faltam + 1
         d.troca = d.troca + dt
-        if d.troca > .05 + .22 * p * p then
+        if moedas() then
+          local virada = cos(d.angulo) < 0
+          if virada ~= d.virada then d.virada, tique = virada, true end
+        elseif d.troca > .05 + .22 * p * p then
           d.troca, tique = 0, true
           -- Sempre uma face diferente da atual.
           d.face = (d.face + random(lados() - 1) - 1) % lados() + 1
@@ -262,7 +275,9 @@ local function desenharPlacar()
   local cx, cy = lateral and 193 or 120, lateral and 33 or 86
   local nome = regras.nome(quantos, lados())
   tela.texto(lateral and cx or 8, lateral and 4 or 82, nome, cor.secundario, 1, lateral and "centro" or "esquerda")
-  if estado == "resultado" then
+  if estado == "resultado" and moedas() and quantos == 1 then
+    tela.texto(cx, cy - 12, regras.caras(1, total), cor.texto, 2, "centro")
+  elseif estado == "resultado" then
     dados.numero(cx, cy, total, aviso and aviso ~= "Novo recorde!" and cor.titulo or cor.texto, parado < .12 and 4 or 3)
     if aviso then tela.texto(cx, lateral and 46 or 2, aviso, cor.titulo, 1, "centro") end
   elseif estado == "pronto" then
@@ -272,7 +287,12 @@ local function desenharPlacar()
       tela.circulo(cx - 10 + i * 10, r(cy + 2 - max(0, sin(tempo * 10 - i)) * 4), 2, cor.secundario, true)
     end
   end
-  if recordes[nome] and not (lateral and estado == "resultado" and aviso) then
+  if moedas() then
+    if estado == "resultado" and quantos > 1 and not (lateral and aviso) then
+      tela.texto(lateral and cx or 232, lateral and 50 or 82, total == 1 and "cara" or "caras", cor.secundario, 1,
+                 lateral and "centro" or "direita")
+    end
+  elseif recordes[nome] and not (lateral and estado == "resultado" and aviso) then
     tela.texto(lateral and cx or 232, lateral and 50 or 82, "Recorde " .. recordes[nome], cor.secundario, 1,
                lateral and "centro" or "direita")
   end
@@ -343,8 +363,8 @@ function desenhar()
   desenharDados()
   desenharPlacar()
   desenharConfetes()
-  tela.texto(120, 101, estado == "rolando" and "Enter: mostrar" or "Enter: rolar  < > dados  ^ v tipo",
-             cor.texto, 1, "centro")
+  local dica = moedas() and "Enter: lançar  < > moedas  ^ v tipo" or "Enter: rolar  < > dados  ^ v tipo"
+  tela.texto(120, 101, estado == "rolando" and "Enter: mostrar" or dica, cor.texto, 1, "centro")
 end
 
 function encerrar()
