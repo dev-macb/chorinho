@@ -5,7 +5,7 @@ Escopo planejado para o MVP e o que falta para concluí-lo. O estado atual do fi
 - [Requisitos](requisitos.md): critérios de aceite, situação e metas.
 - [Aplicativos](aplicativos.md): proposta de extensões pelo cartão SD.
 - [Plano de execução](plano.md): etapas, definição de pronto e backlog.
-- [Refatoração](refatoracao.md): mudanças previstas na arquitetura.
+- [Refatoração](refatoracao.md): entregas da arquitetura, resultado do GitHub Actions e validações pendentes.
 
 ## Situação na versão 0.2.0-dev
 

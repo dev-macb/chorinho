@@ -47,7 +47,9 @@ Nenhum deles grava a placa. A verificação de camadas e seus testes são execut
 
 ## GitHub Actions
 
-O [workflow Firmware](../../.github/workflows/firmware.yml) roda em pull requests, em pushes para `main` e `dev` e por acionamento manual. Ele verifica as camadas, compila o ambiente `cardputer` e roda os testes Python e nativos. Após a aprovação dessas etapas, o binário da aplicação `firmware.bin` fica disponível em **Artifacts**, no artefato `chorinho-cardputer-<sha>` da execução.
+O [workflow Firmware](../../.github/workflows/firmware.yml) roda em pull requests, em pushes para `main` e `dev` e por acionamento manual. Ele verifica as camadas, compila o ambiente `cardputer` e roda os testes Python e nativos. Em uma execução bem-sucedida, abra **Artifacts**, baixe `chorinho-cardputer-<sha>` e extraia o `firmware.bin` da aplicação.
+
+O ZIP contém somente a imagem da aplicação. A gravação desse binário pressupõe que a placa já tenha o bootloader e a tabela de partições compatíveis. O resultado da primeira gravação pelo artefato está no [plano de refatoração](../projeto/refatoracao.md#resultado-da-etapa-6).
 
 ## Gravação na placa
 
