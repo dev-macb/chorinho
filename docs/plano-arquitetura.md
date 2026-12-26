@@ -1,8 +1,12 @@
 # Plano de refatoração da arquitetura
 
-Situação: etapas 1 e 2 concluídas, com as pastas de `services` e `ui` já organizadas e o verificador de camadas da etapa 6 criado. Faltam as etapas 3, 4 e 5. O GitHub Actions ficou fora por enquanto. O comportamento do aparelho, a chave da NVS e o formato de `chorinho.json` não mudam.
+Este plano registra as mudanças previstas. O estado atual está na [arquitetura](arquitetura.md).
+
+Situação: etapas 1 e 2 concluídas. Da etapa 6, existem o verificador de camadas e a documentação. Faltam as etapas 3, 4 e 5 e a execução automática no GitHub Actions, adiada por enquanto. O comportamento do aparelho, a chave da NVS e o formato de `chorinho.json` não mudam.
 
 ## Problemas encontrados
+
+Os problemas 1, 2 e 8 foram resolvidos nas etapas 1 e 2. Os nomes de arquivos são os da época do levantamento.
 
 | # | Problema | Onde |
 | --- | --- | --- |
@@ -37,14 +41,15 @@ src/
 ├── app/            Aplicacao (antes Menu.cpp), EventosGlobais, Telas (registro)
 ├── config/         Preferencias
 ├── services/
-│   ├── armazenamento/  Cartao, TarefaSD, TransferenciaSD, Interno, PerfilSD
+│   ├── armazenamento/  Cartao, TarefaSD, TransferenciaSD, DiscoUsb, Interno, PerfilSD
 │   ├── audio/          Som, Microfone, Reprodutor, Mp3
-│   ├── conectividade/  Conectividade, TecladoBle, TecladoUsb
+│   ├── conectividade/  Conectividade, TecladoBle, TecladoUsb, BuscaBle, Infravermelho
 │   └── sistema/        Energia, Relogio, Tempo, Ajustes, Entrada, Diagnostico
 └── ui/
     ├── componentes/
     └── telas/      abertura, bloqueio, menu, configuracoes, explorador,
-                    relogio, gravador, diagnostico, teclado
+                    relogio, gravador, diagnostico, teclado, bluetooth,
+                    infravermelho, transferencias
 ```
 
 ### Contrato das telas

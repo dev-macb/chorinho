@@ -1,23 +1,18 @@
-# Interface do Cardputer
+# Guia da interface
+
+Como desenhar e navegar nas telas do Chorinho. A divisão em camadas, o ciclo principal e os efeitos do bloqueio estão na [arquitetura](arquitetura.md).
 
 A tela tem 240 × 135 pixels. O cabeçalho ocupa as linhas 0 a 19, o separador fica na linha 20 e o conteúdo começa na 21. As medidas compartilhadas ficam em `src/ui/Layout.h` e as cores em `src/ui/Tema.h`. A margem de 8 pixels deixa 224 pixels úteis. Use `centralizar` para ocupar essa área e `escrever` para texto com centro e largura próprios. Para medir um texto antes de desenhar, selecione a fonte com `fonte` e a escala de `Layout::Fonte` correspondente.
 
 As listas exibem quatro linhas de 22 pixels com passo de 24 pixels. O texto começa em `Layout::Lista::texto`, inclusive durante a rolagem. A grade do diagnóstico usa `Layout::Grade`. As posições específicas de uma tela ficam junto ao código que a desenha.
 
-## Camadas
-
-`app` → `ui` → `services` → `config` → `core`. Cada camada pode usar as que estão abaixo, nunca as de cima. `app` guarda o ciclo principal e os eventos globais. Para alterar o perfil, use `Config::alterar`, que muda só os campos informados, valida e grava. Depois de mover ou criar arquivos, execute:
-
-```powershell
-python scripts/verificar_camadas.py
-```
-
 ## Como acrescentar uma tela
 
-1. Coloque as regras que podem ser testadas no computador na pasta do assunto em `include/core`. Mantenha o acesso ao hardware em `src/services`.
+1. Coloque as regras que podem ser testadas no computador na pasta do assunto em `include/core`. Mantenha o acesso ao hardware em `src/services`. Para alterar o perfil, use `Config::alterar`.
 2. Em uma pasta própria de `src/ui/telas`, receba os dados necessários para desenhar a tela. O carrossel recebe `const Estado&` e deixa a navegação com o controlador em `Aplicacao.cpp`.
 3. Use as cores de `Tema.h`, `cabecalho`, `escrever` e `dica` de `Texto.h`. Para opções, use `linhaLista` e `rolagemLista`. Cadastre o símbolo em `Icones.h` na ordem do enum.
 4. Ao trocar de tela, deixe `desenharConteudo` parar a rolagem e limpar a área abaixo do separador. Para um título comum, `cabecalho` já limpa o topo. Ao restaurar a barra de status, use `EventosGlobais::restaurarStatus()` para recompor todos os campos.
+5. Encaminhe a tela em `Aplicacao.cpp` e execute `python scripts/verificar_camadas.py`. O passo a passo completo está em [desenvolvimento](desenvolvimento.md#como-acrescentar-uma-funcionalidade).
 
 ## Navegação e configurações
 
@@ -29,7 +24,7 @@ O retorno na raiz do cartão mostra o resumo. Na raiz de áudio e na lista de sc
 
 ## Tarefas do cartão e desenho
 
-O explorador, o diagnóstico e a transferência de perfis usam `Cartao::executarEmSegundoPlano`. A função que executa o trabalho deve retornar normalmente. O serviço encerra a tarefa do FreeRTOS. Cada fluxo mantém seu próprio resultado.
+O explorador, o diagnóstico, a transferência de perfis e as transferências USB usam `Cartao::executarEmSegundoPlano`. A função que executa o trabalho deve retornar normalmente. O serviço encerra a tarefa do FreeRTOS. Cada fluxo mantém seu próprio resultado.
 
 No explorador, `iniciarLeitura` recebe a operação e a tela de destino. `TarefaSD` aceita uma operação por vez. A tarefa publica o resultado somente depois de terminar o acesso aos dados. Enquanto isso, `IndicadorSD` desenha o andamento sem percorrer a lista do cartão. Quando a tarefa termina, `Vista` recebe referências constantes para desenhar a tela de destino.
 
@@ -41,15 +36,11 @@ No explorador, `iniciarLeitura` recebe a operação e a tela de destino. `Tarefa
 
 O submenu abre quatro opções. Use `linhaLista` no menu e no formulário e `botaoGrade` nos controles. `moverGrade` percorre duas colunas e trata a última célula larga do ar-condicionado. Ao mover o foco, repinte as duas células afetadas. Ao trocar de protocolo, repinte o protocolo e o endereço, cuja faixa muda. A confirmação reaproveita os botões de `Confirmacao.h` e começa em Cancelar.
 
-Em `include/core/conectividade/Infravermelho.h`, `Formulario::aplicar` produz o pedido de envio após a confirmação explícita. `Codigo` contém a variante NEC, o endereço de 8 ou 16 bits e o comando de 8 bits. O codificador gera um único quadro com o comando e seu complemento. Para NEC clássico, gera também o complemento do endereço. As três grades aguardam perfis locais por modelo e mantêm cinza os botões sem comando mapeado.
-
-Em `src/services/conectividade/Infravermelho.h`, `iniciar()` configura o canal 3 do RMT e deixa o boot seguir em caso de falha. O LED RGB usa o canal 0 via Arduino. `emissor()` informa disponibilidade, estado e motivo de falha. `transmitir(codigo)` deve ser chamado no loop após a confirmação. Seu retorno indica se a emissão iniciou. `atualizar()` consulta o periférico e para o canal se houver erro ou se o prazo de 150 ms expirar. `cancelar()` para o canal se o quadro ainda estiver em transmissão. A UI apresenta **Enviado** após a conclusão do RMT. A disponibilidade indica que o periférico foi configurado. O driver não mede a luz do LED nem recebe resposta do aparelho.
-
-O quadro NEC cabe em um bloco do RMT no ESP32-S3. O serviço carrega o quadro inteiro no periférico e lê os bits de conclusão e erro do canal sem depender de uma tarefa bloqueada. Esc, o disfarce e os avisos do relógio podem cancelar um envio em curso. [Driver RMT do ESP32-S3](https://docs.espressif.com/projects/esp-idf/en/v4.4.8/esp32s3/api-reference/peripherals/rmt.html)
+As três grades aguardam perfis locais por modelo e mantêm cinza os botões sem comando mapeado. A tela apresenta **Enviado** após a conclusão do RMT. Esc e o bloqueio cancelam um envio em curso. Um aviso do relógio não o cancela. O formulário, o codificador e o serviço estão na [referência](referencia.md#infravermelho).
 
 ## Eventos globais
 
-`EventosGlobais::atualizar` roda antes da navegação. O resultado `Menu` libera o processamento normal. `Consumido` encerra o ciclo. `Restaurar` recompõe a tela e sincroniza a tecla anterior. Um aviso sobre o bloqueio preserva a posição da animação e impede que G0 libere o menu durante o aviso.
+`EventosGlobais::atualizar` roda antes da navegação. O resultado `Menu` libera o processamento normal. `SegundoPlano` atualiza as ferramentas sem desenhar, com a tela apagada ou durante um aviso. `Consumido` encerra o ciclo. `Restaurar` recompõe a tela e sincroniza a tecla anterior. Um aviso sobre o bloqueio preserva a posição da animação e impede que G0 libere o menu durante o aviso.
 
 ## Cenas do bloqueio
 
