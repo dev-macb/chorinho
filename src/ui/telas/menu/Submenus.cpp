@@ -32,13 +32,27 @@ namespace Menu {
         const bool emSistema = sistema.fase() != Sistema::Fase::Fechado;
         if (estado.emUsb() || estado.emBluetooth()) {
             const bool ble = estado.emBluetooth();
-            constexpr Icones::Simbolo usb[] = {Icones::Voltar, Icones::Teclado, Icones::BadUsb};
+            constexpr Icones::Simbolo usb[] = {Icones::Voltar, Icones::Cartao, Icones::Teclado, Icones::BadUsb};
+            constexpr Icones::Simbolo bluetooth[] = {
+                Icones::Voltar, Icones::Bluetooth, Icones::Teclado, Icones::Terminal, Icones::Perifericos
+            };
+            static_assert(sizeof bluetooth / sizeof *bluetooth == sizeof itensBluetooth / sizeof *itensBluetooth,
+                          "Ícones do submenu Bluetooth");
+            static_assert(sizeof usb / sizeof *usb == sizeof itensUsb / sizeof *itensUsb,
+                          "Ícones do submenu USB");
             if (linhas.completa()) cabecalho(ble ? "Bluetooth" : "USB");
-            for (size_t i = 0; i < estado.total(); ++i)
-                if (linhas.inclui(i)) linhaLista(i, estado.linha() == i, usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
+            const size_t total = estado.total();
+            const size_t inicio = inicioLista(estado.linha());
+            for (size_t i = inicio; i < total && i < inicio + linhasVisiveis; ++i)
+                if (linhas.inclui(i - inicio)) linhaLista(i - inicio, estado.linha() == i,
+                                                       ble ? bluetooth[i] : usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
+            if (linhas.completa()) rolagemLista(inicio, total);
             dica(estado.tecladoBluetoothSelecionado() ? "Enter: usar teclado Bluetooth" :
+                 estado.enumeracaoBleSelecionada() ? "Enter: buscar dispositivos" :
+                 estado.transferenciasSelecionada() ? "Enter: compartilhar cartão SD" :
                  estado.tecladoUsbSelecionado() ? "Enter: usar teclado USB" :
-                 estado.badUsbSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
+                 estado.spamBleSelecionado() ? "Em desenvolvimento" :
+                 estado.badUsbSelecionado() || estado.badBleSelecionado() ? "Enter: simulação local" : "Enter / Esc: voltar");
             return;
         }
         constexpr const char* redes[] = {"Voltar", "Wi-Fi", "Bluetooth"};
@@ -105,24 +119,34 @@ namespace Menu {
     void desenharBateria(bool completa) {
         if (completa) cabecalho("Consultar Bateria");
         const auto bateria = Energia::lerBateria();
-        const bool carga = Energia::indicadorVerde();
-        const char* estado = carga ? Energia::estadoCarga() : "Sem indicação de carga";
         static Energia::Bateria anterior;
-        static const char* ultimoEstado;
         const bool leitura = completa || anterior.nivel != bateria.nivel || anterior.mv != bateria.mv;
-        const bool mudouEstado = completa || estado != ultimoEstado;
+        const bool mudouEstado = completa || anterior.carga != bateria.carga;
+        const bool mudouUsb = completa || anterior.usbAtivo != bateria.usbAtivo;
+        const bool mudouEstabilizacao = completa || anterior.estabilizando != bateria.estabilizando;
         anterior = bateria;
-        ultimoEstado = estado;
-        if (!leitura && !mudouEstado) return;
+        if (!leitura && !mudouEstado && !mudouUsb && !mudouEstabilizacao) return;
         UI_PARCIAL();
-        if (!completa && leitura) limparFaixa(42, 25);
-        if (!completa && mudouEstado) limparFaixa(82, 14);
+        if (!completa && leitura) limparFaixa(32, 25);
+        if (!completa && mudouEstado) limparFaixa(60, 14);
+        if (!completa && mudouUsb) limparFaixa(78, 14);
+        if (!completa && mudouEstabilizacao) limparFaixa(98, 14);
         if (leitura && bateria.valida()) {
             char info[32];
-            snprintf(info, sizeof info, "%d%%    %d mV", bateria.nivel, bateria.mv);
-            Menu::centralizar(info, 42, Tema::texto, Layout::Fonte::grande);
-        } else if (leitura) Menu::centralizar("Bateria indisponível", 45, Tema::texto, Layout::Fonte::titulo);
-        if (mudouEstado) Menu::centralizar(estado, 82, carga ? Tema::ativo : Tema::secundario);
+            snprintf(info, sizeof info, "~%d%%    %d mV", bateria.nivel, bateria.mv);
+            Menu::centralizar(info, 32, Tema::texto, Layout::Fonte::grande);
+        } else if (leitura && Energia::tensaoValida(bateria.mv)) {
+            char info[24];
+            snprintf(info, sizeof info, "%d mV", bateria.mv);
+            Menu::centralizar(info, 32, Tema::texto, Layout::Fonte::grande);
+        } else if (leitura) Menu::centralizar("Bateria indisponível", 35, Tema::texto, Layout::Fonte::titulo);
+        if (mudouEstado)
+            Menu::centralizar(Energia::estadoCarga(bateria.carga), 60,
+                              bateria.temIndicacaoCarga() ? Tema::ativo : Tema::secundario);
+        if (mudouUsb)
+            Menu::centralizar(bateria.usbAtivo ? "USB ativo" : "USB sem dados", 78, Tema::secundario);
+        if (mudouEstabilizacao && bateria.estabilizando)
+            Menu::centralizar("Nível estabilizando…", 98, Tema::secundario);
         if (completa) dica("Enter / Esc: voltar");
     }
 

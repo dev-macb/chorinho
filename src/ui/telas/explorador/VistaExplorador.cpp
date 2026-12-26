@@ -344,7 +344,7 @@ namespace Explorador {
                  "Enter: reproduzir   Esc: voltar");
             return;
         }
-        if (tela == Tela::Previa) return Visualizador::desenhar();
+        if (tela == Tela::Previa) return Visualizador::desenhar(previaBadUsb);
         if (tela == Tela::Lista) return lista();
         if (tela == Tela::Acoes) return menuAcoes();
         if (tela == Tela::ConfirmarExclusao) {

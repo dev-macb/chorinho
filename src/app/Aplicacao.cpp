@@ -10,6 +10,12 @@
 #include "ui/componentes/Lista.h"
 #include "ui/telas/configuracoes/Configuracoes.h"
 #include <core/interface/MenuPrincipal.h>
+#include "ui/telas/bluetooth/EnumeracaoBle.h"
+#include "ui/telas/infravermelho/Infravermelho.h"
+#include "ui/telas/transferencias/Transferencias.h"
+#include "services/audio/Reprodutor.h"
+#include "services/conectividade/Infravermelho.h"
+#include "services/sistema/Energia.h"
 #include <M5Cardputer.h>
 
 namespace {
@@ -47,6 +53,8 @@ namespace {
         if (FerramentaRelogio::aberta()) return FerramentaRelogio::tratar(acao);
         if (Gravador::aberto()) return Gravador::tratar(acao);
         if (Diagnostico::aberto()) return Diagnostico::tratar(acao);
+        if (EnumeracaoBle::aberta()) return EnumeracaoBle::tratar(acao);
+        if (Transferencias::aberta()) return Transferencias::tratar(acao);
         if (Explorador::aberto()) return Explorador::tratar(acao);
         if (Configuracoes::aberta()) return Configuracoes::tratar(estado, acao);
         if (estado.noSubmenu() && (acao == Acao::Cima || acao == Acao::Baixo)) {
@@ -60,9 +68,12 @@ namespace {
         else if (estado.gravadorSelecionado()) Gravador::abrir();
         else if (estado.diagnosticoSelecionado()) Diagnostico::abrir();
         else if (estado.reprodutorSelecionado()) Explorador::abrirAudio();
+        else if (estado.transferenciasSelecionada()) Transferencias::abrir();
         else if (estado.tecladoUsbSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Usb);
+        else if (estado.enumeracaoBleSelecionada()) EnumeracaoBle::abrir();
         else if (estado.tecladoBluetoothSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Bluetooth);
-        else if (estado.badUsbSelecionado()) Explorador::abrirScripts();
+        else if (estado.infravermelhoSelecionado()) ControleIR::abrir();
+        else if (estado.badUsbSelecionado() || estado.badBleSelecionado()) Explorador::abrirScripts(estado.badBleSelecionado());
         else if (estado.internoSelecionado()) Explorador::abrirInterno();
         else if (estado.cartaoSelecionado()) Explorador::abrir();
         else if (!Configuracoes::abrir(estado)) return estado.aplicar(acao);
@@ -77,7 +88,10 @@ namespace {
         limparConteudo();
         if (FerramentaRelogio::aberta()) FerramentaRelogio::desenhar();
         else if (TecladoFisico::aberto()) TecladoFisico::desenhar();
+        else if (Transferencias::aberta()) Transferencias::desenhar();
+        else if (EnumeracaoBle::aberta()) EnumeracaoBle::desenhar();
         else if (Gravador::aberto()) Gravador::desenhar();
+        else if (ControleIR::aberto()) ControleIR::desenhar();
         else if (Diagnostico::aberto()) Diagnostico::desenhar();
         else if (Explorador::aberto()) Explorador::desenhar();
         else if (estado.noSubmenu()) Configuracoes::desenhar(estado);
@@ -88,13 +102,36 @@ namespace {
         tela.endWrite();
     }
 
+    bool atualizarFerramentas(bool visivel) {
+        bool mudou = EnumeracaoBle::atualizar(visivel);
+        mudou |= Gravador::atualizar(visivel);
+        mudou |= Diagnostico::verificar(visivel);
+        mudou |= Explorador::verificar(visivel);
+        mudou |= Transferencias::atualizar();
+        return mudou;
+    }
+
+    void atualizarSegundoPlano() {
+        if (ControleIR::aberto()) Infravermelho::atualizar();
+        atualizarFerramentas(false);
+        TecladoFisico::atualizar(false);
+        if (Configuracoes::ocupada()) Configuracoes::concluirTransferencia();
+    }
+
     // Recompõe a tela sem reiniciar a navegação nem os ajustes em edição.
     void restaurarTela() {
         UI_COMPLETA();
+        TecladoFisico::retomar();
         EventosGlobais::prepararTela(!estado.noSubmenu());
         anterior = lerTeclado();
+        if (ControleIR::aberto()) ControleIR::sincronizarTeclas();
         desenharConteudo();
     }
+}
+
+bool Aplicacao::ociosoComTelaApagada() {
+    return Energia::tempo.telaApagada() && !TecladoFisico::aberto() && !Gravador::monitorando() &&
+           !Reprodutor::tocando() && !(Infravermelho::emissor().estado == Infravermelho::Estado::Enviando);
 }
 
 void Aplicacao::iniciar() {
@@ -105,6 +142,7 @@ void Aplicacao::atualizar() {
     switch (EventosGlobais::atualizar(anterior, lerTeclado)) {
         case EventosGlobais::Resultado::Restaurar: restaurarTela(); return;
         case EventosGlobais::Resultado::Consumido: return;
+        case EventosGlobais::Resultado::SegundoPlano: atualizarSegundoPlano(); return;
         case EventosGlobais::Resultado::Menu: break;
     }
     if (Configuracoes::ocupada()) {
@@ -114,9 +152,14 @@ void Aplicacao::atualizar() {
         }
         return;
     }
-    if (!EventosGlobais::permitirEntrada()) return;
+    if (ControleIR::aberto()) {
+        if (ControleIR::atualizar()) desenharConteudo();
+        anterior = lerTeclado();
+        atualizarRolagemLista();
+        return;
+    }
     FerramentaRelogio::atualizar();
-    if (Gravador::atualizar() || Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
+    if (atualizarFerramentas(true)) desenharConteudo();
     if (TecladoFisico::aberto()) {
         anterior = lerTeclado();
         if (TecladoFisico::atualizar()) desenharConteudo();

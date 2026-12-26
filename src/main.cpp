@@ -7,6 +7,8 @@
 #include "config/Preferencias.h"
 #include "services/sistema/Ajustes.h"
 #include "services/conectividade/Conectividade.h"
+#include "services/sistema/Energia.h"
+#include "services/conectividade/Infravermelho.h"
 
 namespace {
     constexpr int rotacaoHorizontal = 0;
@@ -25,6 +27,7 @@ void setup() {
     Config::iniciar();
     Ajustes::iniciar();
     Conectividade::iniciar();
+    Infravermelho::iniciar();
     Serial.printf("Chorinho %s | %s\n", Firmware::versao, Firmware::placa);
     Serial.printf("Tela: %d x %d\n", tela.width(), tela.height());
     inicioAbertura = millis();
@@ -34,6 +37,7 @@ void loop() {
     M5Cardputer.update();
 
     if (emAbertura) {
+        Energia::atualizarCarga();
         const uint32_t tempoDecorrido = millis() - inicioAbertura;
         if (Abertura::atualizar(tempoDecorrido)) {
             emAbertura = false;
@@ -46,5 +50,5 @@ void loop() {
 #ifdef CHORINHO_MEDIR_UI
     MetricasUI::atualizar();
 #endif
-    delay(5);
+    delay(!emAbertura && Aplicacao::ociosoComTelaApagada() ? 20 : 5);
 }

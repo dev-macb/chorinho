@@ -4,13 +4,13 @@
 namespace Explorador {
     bool aberto();
     void abrir();
-    void abrirScripts();
+    void abrirScripts(bool mostrarLeituras = false);
     void abrirAudio();
     void pararSimulacao();
     bool simulando();
     void abrirFormatacao();
     void abrirInterno();
-    bool verificar();
+    bool verificar(bool visivel = true);
     bool editando();
     bool editar();
     bool tratar(Menu::Acao acao);
