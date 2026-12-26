@@ -14,6 +14,15 @@ As listas exibem quatro linhas de 22 pixels com passo de 24 pixels. O texto come
 4. Ao trocar de tela, deixe `desenharConteudo` parar a rolagem e limpar a área abaixo do separador. Para um título comum, `cabecalho` já limpa o topo. Ao restaurar a barra de status, use `EventosGlobais::restaurarStatus()` para recompor todos os campos.
 5. Encaminhe a tela em `Aplicacao.cpp` e execute `python scripts/verificar_camadas.py`. O passo a passo completo está em [desenvolvimento](desenvolvimento.md#como-acrescentar-uma-funcionalidade).
 
+## Carrossel do menu principal
+
+`include/core/interface/Carrossel.h` calcula a posição da transição e o tempo de cada ícone. `IconesCategorias.h`, em `src/ui/telas/menu`, desenha os ícones em um quadro de dois bits por ponto, com três cores: fundo, traço e detalhe. `Carrossel.cpp` converte o quadro para as cores do tema e o envia à tela.
+
+- `desenharPrincipal` recompõe o menu sem transição. `navegarPrincipal` troca os nomes e inicia a transição. `animarPrincipal` avança a animação a cada volta do laço.
+- Parado, só o ícone central é redesenhado, a cada 66 ms. Na transição, a faixa dos ícones e a paginação são redesenhadas a cada 33 ms.
+- Cada desenho recebe a fase do ciclo e a força da animação. Com força zero, o ícone deve ficar em repouso, igual em qualquer fase. A última fase deve emendar com a primeira.
+- O ícone selecionado deve caber em 35 pontos para cada lado do centro. Acima disso, o redesenho apagaria as setas.
+
 ## Navegação e configurações
 
 Em `Aplicacao.cpp`, encaminhe a entrada à ferramenta aberta antes de consultar a seleção do submenu. O explorador tem prioridade sobre as configurações enquanto a tela de formatação está aberta. Ao sair, o menu de armazenamento mantém a seleção. `Configuracoes.cpp` guarda os valores em edição e acompanha o resultado da importação e da exportação.
