@@ -314,7 +314,7 @@ Se a memória do quadro fizer falta ao bloqueio, ele é liberado na pausa e recr
 | Nenhum app | "Nenhum app em /apps" |
 | Erro no app | Nome, arquivo, linha e mensagem, com quebra de texto |
 
-**Gerenciar.** Começa por **Voltar**, **Atualizar lista** e **Som dos apps**. Depois lista todos os apps, com a situação à direita: válido, oculto, incompatível ou inválido. Enter abre os detalhes:
+**Gerenciar.** Tem **Voltar**, **Projetos**, com a quantidade de apps, **Atualizar lista** e **Som dos apps**. O submenu **Projetos** lista todos os apps, com a situação à direita: válido, oculto, incompatível ou inválido. Enter abre os detalhes:
 
 - nome, versão, descrição e, se houver, o motivo da recusa;
 - **Mostrar** ou **Ocultar**;
@@ -404,7 +404,7 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 
 ### A5 — Gerenciar
 
-- [x] Lista completa, com situação e motivo da recusa.
+- [x] Submenu **Projetos** com a lista completa, a situação e o motivo da recusa.
 - [x] Detalhes, mostrar ou ocultar, som dos apps e atualizar lista.
 - [x] Remoção em segundo plano, com confirmação e foco no item vizinho.
 

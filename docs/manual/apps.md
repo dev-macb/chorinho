@@ -34,13 +34,19 @@ O Ventura guarda a última quantidade, o tipo de dado e os recordes no cartão. 
 
 ## Gerenciar apps
 
-Abra **Apps → Gerenciar**. **Atualizar lista** relê o cartão. **Som dos apps** liga ou desliga os sons dos apps Lua, respeitando o volume geral do aparelho.
+Abra **Apps → Gerenciar**. A tela tem três opções:
 
-Selecione um app e pressione **Enter** para ver os detalhes. Pressione **Enter** novamente para abrir **Ações do app**.
+| Opção | Efeito |
+|---|---|
+| **Projetos** | Abre a lista de apps do cartão e mostra a quantidade |
+| **Atualizar lista** | Relê o cartão |
+| **Som dos apps** | Liga ou desliga os sons dos apps Lua, respeitando o volume geral do aparelho |
+
+Em **Projetos**, selecione um app e pressione **Enter** para ver os detalhes. Pressione **Enter** novamente para abrir **Ações do app**.
 
 | Ação | Efeito |
 |---|---|
-| **Ocultar** | Retira o app de **Instalados** e mantém a pasta, os dados e a entrada em **Gerenciar** |
+| **Ocultar** | Retira o app de **Instalados** e mantém a pasta, os dados e a entrada em **Projetos** |
 | **Mostrar** | Torna o app visível em **Instalados**, se ele estiver válido |
 | **Remover** | Solicita confirmação e apaga a pasta do app, incluindo os dados salvos. **Cancelar** é a seleção inicial |
 
@@ -52,8 +58,8 @@ Se aparecer um pedido para substituir `config.json`, a configuração global do 
 |---|---|
 | **Cartão indisponível** ou **Cartão removido** | Recoloque o microSD, encerre **Transferências** se estiver ativa e use **Enter** para tentar novamente |
 | **Nenhum app em /apps** | Confira a raiz do cartão e a estrutura da pasta. Evite caminhos duplicados como `/apps/ventura/ventura/` |
-| O app aparece em **Gerenciar**, mas não em **Instalados** | Abra os detalhes. Se estiver oculto, escolha **Mostrar**. Para uma recusa, confira o arquivo ou a versão da API indicados |
-| **Limite de 32 apps** | O catálogo atingiu o limite. Mova pastas que não usa para fora de `/apps` e atualize a lista |
+| O app aparece em **Gerenciar → Projetos**, mas não em **Instalados** | Abra os detalhes. Se estiver oculto, escolha **Mostrar**. Para uma recusa, confira o arquivo ou a versão da API indicados |
+| **Limite de 32 apps** | O catálogo atingiu o limite. Mova pastas que não usa para fora de `/apps` e use **Atualizar lista** |
 | Erro ao abrir ou durante o uso | Anote a mensagem exibida. Consulte os [limites da API 1](../apps/README.md#limites-de-execução) e a versão do app |
 | Falha ao gravar `salvos/estado.json` | Confira se o cartão continua inserido, gravável e com espaço. A última mudança pode não ter chegado ao cartão |
 | Remoção incompleta | Recoloque o cartão, atualize a lista e confira os arquivos restantes antes de tentar de novo. Use o computador para pastas fora dos limites do menu |
