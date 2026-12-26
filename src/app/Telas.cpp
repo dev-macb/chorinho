@@ -1,6 +1,9 @@
 #include "Telas.h"
 #include "services/audio/Reprodutor.h"
 #include "services/conectividade/Infravermelho.h"
+#ifdef CHORINHO_TESTE_LUA
+#include "ui/telas/apps/TesteLua.h"
+#endif
 #include "ui/telas/bluetooth/EnumeracaoBle.h"
 #include "ui/telas/configuracoes/Configuracoes.h"
 #include "ui/telas/diagnostico/Diagnostico.h"
@@ -48,6 +51,10 @@ namespace Telas {
 
     // O Explorador fica acima de Configurações durante a formatação iniciada por lá.
     static const Tela registro[] = {
+#ifdef CHORINHO_TESTE_LUA
+        {abrirDestino<Destino::Instalados, TesteLua::abrir>, TesteLua::aberto, tratarAcao<TesteLua::tratar>,
+         TesteLua::atualizar, desenhar<TesteLua::desenhar>},
+#endif
         {abrirDestino<Destino::Relogio, FerramentaRelogio::abrir>, FerramentaRelogio::aberta,
          tratarAcao<FerramentaRelogio::tratar>, [](bool visivel) {
              if (visivel) FerramentaRelogio::atualizar();
