@@ -92,6 +92,10 @@ namespace Cartao {
         return unidade.cardType() != CARD_NONE && unidade.readRAW(setor, 0);
     }
 
+    bool mesmoVolume(Uso uso) {
+        return usoLocal(uso) && dono == uso && presente() && memcmp(setorInicial, setor, sizeof setor) == 0;
+    }
+
     bool garantirPasta(const char* caminho) {
         struct stat st;
         if (stat(caminho, &st) == 0) return S_ISDIR(st.st_mode);

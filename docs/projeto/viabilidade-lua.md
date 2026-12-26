@@ -1,6 +1,6 @@
 # Viabilidade da Lua
 
-Roteiro e resultados do estágio A0 do [plano](../../PLANO.md#a0--viabilidade). O teste existe somente no ambiente `cardputer_lua`, na branch `experimento/lua-viabilidade`. O firmware normal não muda.
+Roteiro e resultados do estágio A0 do [plano](../../PLANO.md#a0--viabilidade). O ensaio dedicado existe somente no ambiente `cardputer_lua`, na branch `experimento/lua-viabilidade`. A partir do A3, o firmware padrão também executa apps Lua pelo cartão SD.
 
 ## Como medir
 
@@ -50,7 +50,16 @@ Compilação de 32 bits com GCC 6.3, os mesmos limites e uma API de desenho simu
 | Nove erros forçados | Todos devolvem o controle |
 | Falta de memória em pontos variados da abertura | Sem queda e sem vazamento |
 
-**Lacuna encontrada:** o limite de tempo só age entre instruções da Lua. `table.move` com 300 milhões de posições rodou por 6,8 s, e `string.rep` de um texto vazio e uma busca de padrão custosa também passaram do limite. O estágio A3 precisa limitar os argumentos das duas primeiras. A busca de padrão continua como risco conhecido.
+Os 123 testes nativos e os 9 testes Python passaram. O PlatformIO mediu o uso da partição de 3.342.336 bytes nos dois builds:
+
+| Ambiente | Flash usada | Partição ocupada |
+|---|---:|---:|
+| `cardputer` | 2.076.577 bytes | 62,1% |
+| `cardputer_lua` | 2.187.437 bytes | 65,4% |
+
+O build experimental acrescentou 110.860 bytes e ficou 486.431 bytes abaixo do teto do A0.
+
+**Lacuna observada no A0:** `table.move`, `string.rep` e buscas de padrão custosas puderam ultrapassar o prazo durante chamadas internas em C. O A3 limitou os argumentos das duas primeiras. O [guia da API 1](../apps/README.md#limites-de-execução) registra esses limites e a restrição nas buscas de padrão.
 
 ## Resultados na placa
 
@@ -58,8 +67,6 @@ A preencher.
 
 | Medida | Meta | Bluetooth desligado | Bluetooth ligado |
 |---|---|---|---|
-| Firmware de referência | — | | — |
-| Firmware com a Lua | Até 2.673.868 bytes | | — |
 | Quadros por segundo | 25 | | |
 | Heap livre com o app aberto | 60 KiB | | |
 | Maior bloco livre com o app aberto | — | | |
@@ -68,4 +75,4 @@ A preencher.
 | Erros contidos | 9 de 9 | | |
 | Variação do heap em 50 ciclos | Queda de até 1 KiB | | |
 
-A pilha do `loop()` foi ampliada de 8 para 16 KiB só no teste. O uso medido define o tamanho final: total menos o valor livre, mais 2 KiB de folga. Essa ampliação consome 8 KiB do heap, já incluídos na medida.
+No A0, a pilha do `loop()` foi ampliada de 8 para 16 KiB no ambiente de teste. O A3 usa a mesma reserva no firmware padrão. O uso medido define o tamanho final: total menos o valor livre, mais 2 KiB de folga. Essa ampliação consome 8 KiB do heap, já incluídos na medida.

@@ -1,5 +1,7 @@
 #include <unity.h>
 #include "ApiFalsa.h"
+#include <services/apps/ApiLua.h>
+#include <services/apps/SalvosLua.h>
 #include <cstdlib>
 #include <initializer_list>
 
@@ -10,7 +12,8 @@ void setUp() {}
 void tearDown() {}
 
 namespace {
-    constexpr Apps::Limites limites{64 * 1024, 2000, 250};
+    // As estruturas da VM ocupam mais memória por ponteiro no host de 64 bits.
+    constexpr Apps::Limites limites{(sizeof(void*) > 4 ? 96u : 64u) * 1024, 2000, 250};
 
     void conferir(bool ok, const MotorLua& motor) {
         TEST_ASSERT_TRUE_MESSAGE(ok, motor.erro() ? motor.erro() : "falha sem mensagem");
@@ -49,6 +52,15 @@ namespace {
         const std::string prefixo = std::string(combinacao) + ": ";
         TEST_ASSERT_TRUE_MESSAGE(linha.compare(0, prefixo.size(), prefixo) == 0, linha.c_str());
         return atoi(linha.c_str() + prefixo.size());
+    }
+
+    const char* lerModulo(const char* nome, Apps::CodigoLua& codigo) {
+        const auto texto = ApiFalsa::lerArquivo(std::string("lib/") + nome + ".lua");
+        if (texto.empty() || texto.size() > Apps::limiteModulo) return "módulo indisponível";
+        codigo.tamanho = texto.size();
+        codigo.texto.reset(new char[codigo.tamanho]);
+        memcpy(codigo.texto.get(), texto.data(), codigo.tamanho);
+        return nullptr;
     }
 }
 
@@ -182,16 +194,46 @@ void duzentas_rolagens_sem_acumular_memoria() {
     MotorLua motor(limites);
     iniciar(motor);
     for (int i = 0; i < 3; ++i) tecla(motor, "direita");
-    size_t maiorNoInicio = 0, maiorNoFim = 0;
+    size_t retidaNoMeio = 0;
     for (int i = 0; i < 200; ++i) {
         tecla(motor, "enter");
         // Quadros no maior intervalo permitido pela API.
         passar(motor, 3.2f, 0.1f);
-        auto& maior = i < 100 ? maiorNoInicio : maiorNoFim;
-        maior = std::max(maior, motor.memoriaUsada());
+        if (i == 99) {
+            conferir(motor.chamar("coletarParaTeste", true), motor);
+            retidaNoMeio = motor.memoriaUsada();
+        }
     }
-    TEST_ASSERT_TRUE(maiorNoFim <= maiorNoInicio + 2048);
+    // Compare dados ainda vivos, sem depender da fase do coletor em cada host.
+    conferir(motor.chamar("coletarParaTeste", true), motor);
+    TEST_ASSERT_TRUE(motor.memoriaUsada() <= retidaNoMeio + 2048);
     TEST_ASSERT_TRUE(registro().totalCores <= 16);
+}
+
+void joga_com_a_api_do_firmware() {
+    const auto codigo = ApiFalsa::lerArquivo("principal.lua");
+    TEST_ASSERT_FALSE(codigo.empty());
+    Apps::DadosSalvos salvos;
+    Apps::ApiLua api{{0x0882, 0xe77e, 0x8cb3, 0x3dff, 0xfd20, 0x47ec, 0xf986},
+        [](const Apps::ApiLua::Desenho&) {}, [](const char* texto, int tamanho) { return int(strlen(texto)) * 6 * tamanho; },
+        [](const char*) { return false; }, ApiFalsa::relogio, lerModulo, [](const char*, size_t) {},
+        false, true, 0, nullptr, nullptr, &salvos};
+    MotorLua motor(limites);
+    conferir(motor.abrir(codigo.data(), codigo.size(), "@principal.lua", ApiFalsa::relogio, 7, Apps::ApiLua::registrar, &api), motor);
+    conferir(motor.iniciar(), motor);
+    api.carregando = false;
+    TEST_ASSERT_EQUAL_UINT(2, api.modulos);
+    for (int i = 0; i < 3; ++i) tecla(motor, "direita");
+    for (int i = 0; i < 6; ++i) {
+        tecla(motor, "enter");
+        passar(motor, 3.2f, 0.1f);
+        tecla(motor, "cima");
+    }
+    conferir(motor.chamar("encerrar"), motor);
+    TEST_ASSERT_TRUE(salvos.pendente);
+    TEST_ASSERT_NOT_EQUAL(std::string::npos, salvos.json.find("recordes"));
+    motor.fechar();
+    TEST_ASSERT_EQUAL_UINT(0, motor.memoriaUsada());
 }
 
 int main(int, char**) {
@@ -203,5 +245,6 @@ int main(int, char**) {
     RUN_TEST(dados_salvos_estranhos_sao_ignorados);
     RUN_TEST(grava_so_quando_muda);
     RUN_TEST(duzentas_rolagens_sem_acumular_memoria);
+    RUN_TEST(joga_com_a_api_do_firmware);
     return UNITY_END();
 }

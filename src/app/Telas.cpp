@@ -3,6 +3,9 @@
 #include "services/conectividade/Infravermelho.h"
 #ifdef CHORINHO_TESTE_LUA
 #include "ui/telas/apps/TesteLua.h"
+#else
+#include "ui/telas/apps/Gerenciar.h"
+#include "ui/telas/apps/Instalados.h"
 #endif
 #include "ui/telas/bluetooth/EnumeracaoBle.h"
 #include "ui/telas/configuracoes/Configuracoes.h"
@@ -54,6 +57,13 @@ namespace Telas {
 #ifdef CHORINHO_TESTE_LUA
         {abrirDestino<Destino::Instalados, TesteLua::abrir>, TesteLua::aberto, tratarAcao<TesteLua::tratar>,
          TesteLua::atualizar, desenhar<TesteLua::desenhar>},
+#else
+        {abrirDestino<Destino::Instalados, AppsInstalados::abrir>, AppsInstalados::aberta,
+         tratarAcao<AppsInstalados::tratar>, AppsInstalados::atualizar, desenhar<AppsInstalados::desenhar>,
+         [] { return AppsInstalados::executando() ? Entrada::DiretaComRolagem : Entrada::Acoes; },
+         [](Interrupcao) { AppsInstalados::suspender(); }, AppsInstalados::retomar},
+        {abrirDestino<Destino::Gerenciar, AppsGerenciar::abrir>, AppsGerenciar::aberta,
+         tratarAcao<AppsGerenciar::tratar>, AppsGerenciar::atualizar, desenhar<AppsGerenciar::desenhar>},
 #endif
         {abrirDestino<Destino::Relogio, FerramentaRelogio::abrir>, FerramentaRelogio::aberta,
          tratarAcao<FerramentaRelogio::tratar>, [](bool visivel) {
@@ -69,7 +79,7 @@ namespace Telas {
          desenhar<Transferencias::desenhar>},
         {abrirDestino<Destino::EnumeracaoBle, EnumeracaoBle::abrir>, EnumeracaoBle::aberta,
          tratarAcao<EnumeracaoBle::tratar>, EnumeracaoBle::atualizar, desenhar<EnumeracaoBle::desenhar>,
-         nullptr, [](Interrupcao) { EnumeracaoBle::ocultar(); }},
+         nullptr, [](Interrupcao motivo) { if (motivo != Interrupcao::TelaApagada) EnumeracaoBle::ocultar(); }},
         {abrirDestino<Destino::Gravador, Gravador::abrir>, Gravador::aberto,
          tratarAcao<Gravador::tratar>, Gravador::atualizar, desenhar<Gravador::desenhar>,
          nullptr, [](Interrupcao motivo) { if (motivo == Interrupcao::Bloqueio) Gravador::interromper(); }},
@@ -113,7 +123,13 @@ namespace Telas {
             if (tela.aberta()) tela.atualizar(false);
     }
 
-    void atualizarBloqueio() { EnumeracaoBle::atualizar(false); }
+    void atualizarBloqueio() {
+        EnumeracaoBle::atualizar(false);
+#ifndef CHORINHO_TESTE_LUA
+        if (AppsInstalados::aberta()) AppsInstalados::atualizar(false);
+        if (AppsGerenciar::aberta()) AppsGerenciar::atualizar(false);
+#endif
+    }
 
     void interromper(Interrupcao motivo) {
         for (const auto& tela : registro)

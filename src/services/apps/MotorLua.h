@@ -24,12 +24,13 @@ namespace Apps {
         MotorLua& operator=(const MotorLua&) = delete;
 
         bool abrir(const char* codigo, size_t tamanho, const char* nome,
-                   Relogio relogio, uint32_t semente, Registrar registrar = nullptr);
+                   Relogio relogio, uint32_t semente, Registrar registrar = nullptr, void* contexto = nullptr);
         void fechar();
         bool aberto() const { return estado != nullptr; }
+        bool iniciar();
 
         // Uma função que o app não definiu conta como sucesso.
-        bool chamar(const char* funcao);
+        bool chamar(const char* funcao, bool obrigatoria = false);
         bool tecla(const char* nome, const char* caractere);
         bool atualizar(float dt, bool& desenhar);
 
@@ -46,7 +47,7 @@ namespace Apps {
         Limites limites;
         lua_State* estado = nullptr;
         Relogio agora = nullptr;
-        uint32_t inicio = 0, prazo = 0;
+        uint32_t inicio = 0, prazo = 0, inicioAbertura = 0;
         size_t usada = 0, maxima = 0;
         bool estourou = false;
         char mensagem[160] = {};

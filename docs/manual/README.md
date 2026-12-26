@@ -4,6 +4,7 @@ O que o Chorinho `0.2.0-dev` faz hoje, tela por tela. Esta página cobre a naveg
 
 | Página | Assunto |
 |---|---|
+| [Apps](apps.md) | Instalação pelo microSD, Ventura e gerenciamento |
 | [Tela de bloqueio](bloqueio.md) | Cenas, notificações e efeito do bloqueio |
 | [Infravermelho](infravermelho.md) | Grades e envio de código NEC |
 | [Bluetooth](bluetooth.md) | Busca de dispositivos e teclado sem fio |
@@ -38,7 +39,7 @@ Os itens marcados com ◌ aparecem no menu e mostram “Em desenvolvimento”.
 
 | Categoria | Itens |
 |---|---|
-| **1. Apps** | Instalados ◌, Gerenciar ◌ |
+| **1. [Apps](apps.md)** | Instalados, Gerenciar |
 | **2. Módulos** | Wi-Fi ◌, Bluetooth, Infravermelho, USB, GPIO / Expansão ◌, Periféricos externos ◌ |
 | Módulos → Bluetooth | Enumerar, Teclado, BadBLE, SpamBLE ◌ |
 | Módulos → USB | Transferências, Teclado, BadUSB |
