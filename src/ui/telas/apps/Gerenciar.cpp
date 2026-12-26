@@ -4,12 +4,13 @@
 #include "ui/componentes/Confirmacao.h"
 #include "ui/componentes/Lista.h"
 #include <core/interface/Confirmacao.h>
+#include <cstdio>
 
 namespace AppsGerenciar {
     using namespace Menu;
 
-    enum class Tela { Fechada, Ocupada, Lista, Detalhes, Acoes, ConfirmarRemocao, ConfirmarConfig, Erro, Mensagem };
-    enum Atalho : unsigned { Voltar, AtualizarLista, Som, TotalAtalhos };
+    enum class Tela { Fechada, Ocupada, Raiz, Projetos, Detalhes, Acoes, ConfirmarRemocao, ConfirmarConfig, Erro, Mensagem };
+    enum Opcao : unsigned { Voltar, Projetos, AtualizarLista, Som, TotalOpcoes };
     static Tela tela = Tela::Fechada, retorno;
     static Cartao::TarefaSD tarefa;
     static AppsSD::Leitura leitura;
@@ -17,16 +18,17 @@ namespace AppsGerenciar {
     static AppsSD::Estado estado;
     static std::string pastaAcao;
     static EscolhaConfirmacao confirmacao;
-    static unsigned linha, acaoDetalhe, paginaDetalhes;
+    // Na lista de projetos, a linha 0 é Voltar.
+    static unsigned opcao, linha, acaoDetalhe, paginaDetalhes;
     static uint32_t ultimaConsulta;
     static const char* mensagem;
     static const char* falhaOperacao;
     static bool cancelar, maisDetalhes;
 
-    static unsigned total() { return TotalAtalhos + leitura.catalogo.gerenciar().size(); }
+    static unsigned total() { return 1 + leitura.catalogo.gerenciar().size(); }
 
     static const Apps::AppCatalogado& selecionado() {
-        return leitura.catalogo.gerenciar()[linha - TotalAtalhos];
+        return leitura.catalogo.gerenciar()[linha - 1];
     }
 
     static void encerrar(Tela destino) {
@@ -74,7 +76,7 @@ namespace AppsGerenciar {
         return recarregar();
     }
 
-    static bool iniciar(Cartao::Operacao op, bool (*funcao)(), Tela destino = Tela::Lista) {
+    static bool iniciar(Cartao::Operacao op, bool (*funcao)(), Tela destino) {
         falhaOperacao = nullptr;
         cancelar = false;
         retorno = destino;
@@ -90,8 +92,9 @@ namespace AppsGerenciar {
     }
 
     void abrir() {
-        linha = Voltar;
-        iniciar(Cartao::Operacao::Montar, carregar);
+        opcao = Voltar;
+        linha = 0;
+        iniciar(Cartao::Operacao::Montar, carregar, Tela::Raiz);
     }
 
     bool aberta() { return tela != Tela::Fechada; }
@@ -100,11 +103,11 @@ namespace AppsGerenciar {
         const auto& apps = leitura.catalogo.gerenciar();
         for (unsigned i = 0; i < apps.size(); ++i) {
             if (apps[i].pasta != pastaAcao) continue;
-            linha = TotalAtalhos + i;
+            linha = 1 + i;
             return;
         }
-        if (linha >= total()) linha = apps.empty() ? unsigned(AtualizarLista) : total() - 1;
-        if (retorno == Tela::Acoes) retorno = Tela::Lista;
+        if (linha >= total()) linha = total() - 1;
+        if (retorno == Tela::Acoes) retorno = Tela::Projetos;
     }
 
     bool atualizar(bool) {
@@ -138,7 +141,7 @@ namespace AppsGerenciar {
     static bool editarConfig(bool visibilidade) {
         novaConfig = leitura.config;
         pastaAcao.clear();
-        retorno = visibilidade ? Tela::Acoes : Tela::Lista;
+        retorno = visibilidade ? Tela::Acoes : Tela::Raiz;
         if (visibilidade) {
             pastaAcao = selecionado().pasta;
             if (!Apps::Detalhe::idValido(pastaAcao)) return avisar("Nome de pasta inválido", retorno);
@@ -157,17 +160,28 @@ namespace AppsGerenciar {
         return true;
     }
 
-    static bool tratarLista(Acao acao) {
-        if (acao == Acao::Voltar || (linha == Voltar && acao == Acao::Confirmar)) {
+    static bool tratarRaiz(Acao acao) {
+        if (acao == Acao::Voltar || (opcao == Voltar && acao == Acao::Confirmar)) {
             encerrar(Tela::Fechada);
             return true;
         }
-        if (acao != Acao::Confirmar) return navegar(linha, total(), acao);
-        if (linha == AtualizarLista) {
+        if (acao != Acao::Confirmar) return navegar(opcao, TotalOpcoes, acao);
+        if (opcao == Som) return editarConfig(false);
+        if (opcao == AtualizarLista) {
             pastaAcao.clear();
-            return iniciar(Cartao::Operacao::Ler, recarregar);
+            return iniciar(Cartao::Operacao::Ler, recarregar, Tela::Raiz);
         }
-        if (linha == Som) return editarConfig(false);
+        linha = 0;
+        tela = Tela::Projetos;
+        return true;
+    }
+
+    static bool tratarProjetos(Acao acao) {
+        if (acao == Acao::Voltar || (!linha && acao == Acao::Confirmar)) {
+            tela = Tela::Raiz;
+            return true;
+        }
+        if (acao != Acao::Confirmar) return navegar(linha, total(), acao);
         paginaDetalhes = 0;
         tela = Tela::Detalhes;
         return true;
@@ -196,7 +210,7 @@ namespace AppsGerenciar {
             case EscolhaConfirmacao::Resultado::Confirmar:
                 if (!exclusao) return iniciar(Cartao::Operacao::SalvarConfig, salvarConfig, retorno);
                 pastaAcao = selecionado().pasta;
-                return iniciar(Cartao::Operacao::Excluir, remover);
+                return iniciar(Cartao::Operacao::Excluir, remover, Tela::Projetos);
         }
         return false;
     }
@@ -209,9 +223,10 @@ namespace AppsGerenciar {
                 tarefa.cancelarLeitura();
                 cancelar = true;
                 return true;
-            case Tela::Lista: return tratarLista(acao);
+            case Tela::Raiz: return tratarRaiz(acao);
+            case Tela::Projetos: return tratarProjetos(acao);
             case Tela::Detalhes:
-                if (acao == Acao::Voltar) tela = Tela::Lista;
+                if (acao == Acao::Voltar) tela = Tela::Projetos;
                 else if (acao == Acao::Confirmar) { tela = Tela::Acoes; acaoDetalhe = 0; }
                 else if (acao == Acao::Cima && paginaDetalhes) --paginaDetalhes;
                 else if (acao == Acao::Baixo && maisDetalhes) ++paginaDetalhes;
@@ -246,29 +261,48 @@ namespace AppsGerenciar {
         return nullptr;
     }
 
-    static void desenharLista() {
+    static void desenharRaiz() {
         UI_TELA("apps_gerenciar");
         cabecalho("Gerenciar apps");
+        const auto inicio = inicioLista(opcao);
+        for (unsigned i = inicio; i < TotalOpcoes && i < inicio + linhasVisiveis; ++i) {
+            const unsigned y = i - inicio;
+            const bool foco = i == opcao;
+            if (i == Voltar) linhaLista(y, foco, Icones::Voltar, "Voltar");
+            else if (i == Projetos) {
+                char quantidade[8];
+                snprintf(quantidade, sizeof quantidade, "%u", unsigned(leitura.catalogo.gerenciar().size()));
+                linhaLista(y, foco, Icones::Instalados, "Projetos", quantidade);
+            } else if (i == AtualizarLista) linhaLista(y, foco, Icones::Gerenciar, "Atualizar lista");
+            else linhaLista(y, foco, Icones::AltoFalante, "Som dos apps",
+                            leitura.config.som ? "Ligado" : "Desligado", leitura.config.som);
+        }
+        rolagemLista(inicio, TotalOpcoes);
+        if (opcao == Som && leitura.estadoConfig == Apps::EstadoConfig::Invalida) dica("config.json inválido   Enter: ajustar");
+        else dica("Enter: selecionar   Esc: voltar");
+    }
+
+    static void desenharProjetos() {
+        UI_TELA("apps_projetos");
+        cabecalho("Projetos");
         const auto inicio = inicioLista(linha);
         const auto& apps = leitura.catalogo.gerenciar();
         for (unsigned i = inicio; i < total() && i < inicio + linhasVisiveis; ++i) {
-            if (i == Voltar) linhaLista(i - inicio, i == linha, Icones::Voltar, "Voltar");
-            else if (i == AtualizarLista) linhaLista(i - inicio, i == linha, Icones::Instalados, "Atualizar lista");
-            else if (i == Som) linhaLista(i - inicio, i == linha, Icones::AltoFalante, "Som dos apps",
-                                        leitura.config.som ? "Ligado" : "Desligado", leitura.config.som);
-            else {
-                const auto& app = apps[i - TotalAtalhos];
-                const bool valido = app.situacao == Apps::Situacao::Valido;
-                const bool oculto = Apps::Catalogo::oculto(app, leitura.config);
-                const char* status = valido ? (oculto ? "Oculto" : "Válido") :
-                    app.situacao == Apps::Situacao::Incompativel ? "Incompatível" : "Inválido";
-                linhaLista(i - inicio, i == linha, Icones::Instalados, app.nome().c_str(), status, valido && !oculto);
+            if (!i) {
+                linhaLista(0, !linha, Icones::Voltar, "Voltar");
+                continue;
             }
+            const auto& app = apps[i - 1];
+            const bool valido = app.situacao == Apps::Situacao::Valido;
+            const bool oculto = Apps::Catalogo::oculto(app, leitura.config);
+            const char* status = valido ? (oculto ? "Oculto" : "Válido") :
+                app.situacao == Apps::Situacao::Incompativel ? "Incompatível" : "Inválido";
+            linhaLista(i - inicio, i == linha, Icones::Instalados, app.nome().c_str(), status, valido && !oculto);
         }
+        if (apps.empty()) centralizar("Nenhum app em /apps", 70, Tema::secundario);
         rolagemLista(inicio, total());
         if (leitura.catalogo.excedeu()) dica("Limite de 32 apps   Enter: selecionar");
-        else if (linha == Som && leitura.estadoConfig == Apps::EstadoConfig::Invalida) dica("config.json inválido   Enter: ajustar");
-        else dica(linha >= TotalAtalhos ? "Enter: detalhes   Esc: voltar" : "Enter: selecionar   Esc: voltar");
+        else dica(linha ? "Enter: detalhes   Esc: voltar" : "Enter: selecionar   Esc: voltar");
     }
 
     static void desenharDetalhes() {
@@ -324,7 +358,8 @@ namespace AppsGerenciar {
     void desenhar() {
         switch (tela) {
             case Tela::Fechada: return;
-            case Tela::Lista: desenharLista(); return;
+            case Tela::Raiz: desenharRaiz(); return;
+            case Tela::Projetos: desenharProjetos(); return;
             case Tela::Detalhes: desenharDetalhes(); return;
             case Tela::Acoes: {
                 UI_TELA("apps_acoes");
