@@ -2,9 +2,9 @@
 
 **Alvo:** Cardputer v1.1, tela horizontal de 240 × 135 px.
 
-O diagnóstico de hardware está disponível em **Ferramentas → Diagnóstico**. As seções seguintes reúnem o escopo planejado e as decisões de interface já aplicadas. Consulte o [README](../README.md) para o comportamento atual e para compilar e testar.
+Este documento registra o escopo planejado, os requisitos e o que falta para o MVP. Para o que o firmware faz hoje, consulte o [manual](manual.md), a [arquitetura](arquitetura.md) e a [referência técnica](referencia.md).
 
-**Situação na versão 0.2.0-dev.** Além do escopo original, o firmware já tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth e busca passiva BLE. Ainda não foram implementados os aplicativos, a busca e a conexão Wi-Fi, a transmissão IR, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI.
+**Situação na versão 0.2.0-dev.** A fundação está implementada e falta a validação completa na placa. Além do escopo original, o firmware tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth, transferências do microSD por USB e tela de bloqueio animada. Ainda não existem os aplicativos, a busca e a conexão Wi-Fi, os perfis de aparelhos do infravermelho, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI. A [situação por requisito](#6-requisitos-funcionais-e-critérios-de-aceite) está na seção 6.
 
 ## 1. Visão e objetivo
 
@@ -69,18 +69,18 @@ Não apresentar telas ou funcionalidades fictícias como operacionais.
 | Arquivos | SD/FS, FAT no microSD | Armazenamento removível |
 | Apps | JSON declarativo | Manifesto e runtime mínimo |
 | Wi-Fi | Arduino-ESP32 Wi-Fi | Descoberta, conexão e estado |
-| BLE | API BLE compatível | Descoberta e estado |
-| IR | Biblioteca compatível | Transmissão de protocolos conhecidos |
+| BLE | NimBLE-Arduino | Descoberta, estado e teclado HID |
+| IR | Driver RMT do ESP-IDF | Transmissão NEC |
 | Testes | PlatformIO + Unity | Testes independentes de hardware |
 | Versionamento | Git/GitHub | Código e releases |
-| CI | GitHub Actions | Build, testes e artefatos |
+| CI | GitHub Actions (ainda não configurado) | Build, testes e artefatos |
 | Gravação | PlatformIO/esptool | Backup, upload e recuperação |
 
-Não escolher versões arbitrárias de dependências. Verificar compatibilidade com a revisão física e registrar versões efetivamente testadas. Não adicionar bibliotecas pesadas ou interpretadores sem necessidade comprovada. Lua poderá ser avaliada futuramente com medições de RAM, flash e execução.
+As versões em uso estão em [hardware e plataforma](hardware.md#dependências). Não escolher versões arbitrárias de dependências. Verificar compatibilidade com a revisão física e registrar versões efetivamente testadas. Não adicionar bibliotecas pesadas ou interpretadores sem necessidade comprovada. Lua poderá ser avaliada futuramente com medições de RAM, flash e execução.
 
 ## 4. Arquitetura
 
-**Monólito modular**, com composição explícita e contratos simples.
+**Monólito modular**, com composição explícita e contratos simples. O diagrama e a tabela abaixo descrevem o alvo do MVP. A organização atual está na [arquitetura](arquitetura.md).
 
 ```text
 Apps externos / Ferramentas nativas
@@ -125,33 +125,7 @@ Apps externos / Ferramentas nativas
 
 ### Estrutura
 
-```text
-chorinho/
-├── src/
-│   ├── main.cpp
-│   ├── app/
-│   ├── config/
-│   ├── services/
-│   └── ui/
-│       ├── componentes/
-│       ├── telas/
-│       ├── Layout.h
-│       └── Tema.h
-├── include/
-│   ├── config/
-│   ├── core/
-│   └── third_party/
-├── test/
-├── scripts/
-├── docs/
-├── chorinho.cmd
-├── requirements-dev.txt
-├── .gitignore
-├── platformio.ini
-└── README.md
-```
-
-Ainda não existem o manifesto de demonstração (`data/apps/demo/manifest.json`), o roteiro de testes na placa (`docs/testes-hardware.md`) e os workflows de CI (`.github/workflows/`). Criar diretórios apenas quando houver implementação real. Os dados de demonstração devem ser copiados para o SD; gravar a flash não transfere automaticamente arquivos para o cartão.
+A estrutura atual está na [arquitetura](arquitetura.md#camadas). Ainda não existem o manifesto de demonstração (`data/apps/demo/manifest.json`), o roteiro de testes na placa (`docs/testes-hardware.md`) e os workflows de CI (`.github/workflows/`). Criar diretórios apenas quando houver implementação real. Os dados de demonstração devem ser copiados para o SD; gravar a flash não transfere automaticamente arquivos para o cartão.
 
 ## 5. Interface
 
@@ -171,6 +145,8 @@ As cores ficam em `src/ui/Tema.h` no formato RGB565. Os valores hexadecimais sã
 | Dica do rodapé | `dica` | 0xFFFF | #FFFFFF |
 | Ativo e sucesso | `ativo` | 0x47EC | #42FF63 |
 | Erro e ação destrutiva | `perigo` | 0xF986 | #FF3031 |
+| Paisagem do bloqueio | `paisagem` | 0x1AD1 | #19598C |
+| Item desabilitado | `desabilitado` | 0x7BEF | #7B7D7B |
 
 Evitar efeitos pesados e uso desnecessário de buffer de tela inteira. Verificar acentos do português e legibilidade no visor real.
 
@@ -205,7 +181,7 @@ Menu principal
 │   │   ├── Teclado (digitação física via BLE)
 │   │   ├── BadBLE (prévia e simulação visual local)
 │   │   └── SpamBLE (em desenvolvimento)
-│   ├── Infravermelho
+│   ├── Infravermelho (TV, som, ar-condicionado e envio de código NEC)
 │   ├── USB
 │   │   ├── Transferências (microSD como unidade de disco)
 │   │   ├── Teclado (digitação pelo cabo USB)
@@ -261,35 +237,35 @@ Cabeçalho, grade de apps, lista rolável, painel de detalhes, diálogo de confi
 
 ## 6. Requisitos funcionais e critérios de aceite
 
-**P0:** fundação. **P1:** recursos nativos. **P2:** extensibilidade mínima. As três etapas integram o MVP e devem ser implementadas nessa ordem.
+**P0:** fundação. **P1:** recursos nativos. **P2:** extensibilidade mínima. As três etapas integram o MVP e devem ser implementadas nessa ordem. A coluna de situação trata apenas do código e não substitui a [validação na placa](#validação-no-cardputer).
 
-| ID | Prioridade | Requisito / aceite |
-|---|---|---|
-| RF01 | P0 | Boot com bootloader padrão; inicializar display, teclado e serviços necessários; chegar ao menu mesmo sem SD ou conectividade. |
-| RF02 | P0 | Apresentar exatamente as cinco categorias; seleção clara e navegação pelo teclado. |
-| RF03 | P0 | Abrir telas, voltar, manter foco coerente e cancelar atividades. |
-| RF04 | P0 | Listas, detalhes, diálogo, entrada de texto, progresso e feedback de erros; sem cortes. |
-| RF05 | P0 | Ler teclas, modificadores e repetição sem disparos acidentais. |
-| RF06 | P0 | Validar e persistir brilho/volume suportados; aplicar e restaurar defaults com confirmação. |
-| RF07 | P0 | Montar SD, mostrar estado/espaço quando suportado, tratar ausência e oferecer nova tentativa. |
-| RF08 | P0 | Navegar em diretórios, criar pasta, renomear, copiar/mover e excluir arquivos com confirmação; tratar colisão, nome inválido, espaço insuficiente e mídia removida. |
-| RF09 | P0 | Visualizar texto com leitura limitada; não carregar arquivos grandes integralmente. Memória interna mostra informações, não expõe NVS ou memória bruta. |
-| RF10 | P0 | Mostrar versão, revisão configurada, heap livre/mínimo, flash e estado dos periféricos; bateria apenas quando leitura confiável. |
-| RF11 | P0 | Logs seriais de boot, erros e operações relevantes, sem segredos. |
-| RF12 | P0 | Retorno ao menu após falha recuperável; reinício controlado e procedimento documentado de recuperação. |
-| RF13 | P1 | Ativar/desativar Wi-Fi; buscar redes e mostrar SSID, RSSI, canal e autenticação quando informados pelo SDK. |
-| RF14 | P1 | Conectar a rede própria/autorizada, mostrar estado e IP, desconectar. Não registrar senha ou persistir credencial por padrão; verificar comportamento do SDK. |
-| RF15 | P1 | Ativar/desativar BLE; descobrir anunciantes, listar nome/endereço quando disponíveis e RSSI; limitar resultados, duração e permitir cancelar. |
-| RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. |
-| RF17 | P1 | Exibir capacidades GPIO/expansão validadas da revisão; não ativar pinos desconhecidos; preparar integração externa. |
-| RF18 | P1 | Comunicação USB serial para logs/comandos; conectar/desconectar sem bloquear o sistema. |
-| RF19 | P1 | Ajustar volume, reproduzir teste curto em volume seguro e exibir disponibilidade do microfone; sem gravação automática. |
-| RF20 | P1 | Terminal restrito a comandos internos: help, version, status, storage, clear e exit; sem shell arbitrário. |
-| RF21 | P1 | Ajustar brilho/timeout e realizar suspensão simples da tela quando suportada; restaurar por entrada. |
-| RF22 | P2 | Descobrir manifestos em /apps do SD; validar campos, tamanho, ID, tipo e versão; lidar com inválidos sem travar. |
-| RF23 | P2 | Abrir aplicativo declarativo com título/texto, permitir voltar e liberar recursos; incluir exemplo instalável copiando manifesto. |
-| RF24 | P2 | Atualizar catálogo e remover app com confirmação, somente dentro da pasta de apps validada. |
-| RF25 | P2 | Contrato interno documentado e versionado para registro, navegação e ciclo de vida; rejeitar apps incompatíveis. |
+| ID | Prioridade | Requisito / aceite | Situação no código |
+|---|---|---|---|
+| RF01 | P0 | Boot com bootloader padrão; inicializar display, teclado e serviços necessários; chegar ao menu mesmo sem SD ou conectividade. | Implementado |
+| RF02 | P0 | Apresentar exatamente as cinco categorias; seleção clara e navegação pelo teclado. | Implementado |
+| RF03 | P0 | Abrir telas, voltar, manter foco coerente e cancelar atividades. | Implementado |
+| RF04 | P0 | Listas, detalhes, diálogo, entrada de texto, progresso e feedback de erros; sem cortes. | Implementado |
+| RF05 | P0 | Ler teclas, modificadores e repetição sem disparos acidentais. | Parcial. Sem repetição automática ao manter a tecla |
+| RF06 | P0 | Validar e persistir brilho/volume suportados; aplicar e restaurar defaults com confirmação. | Implementado |
+| RF07 | P0 | Montar SD, mostrar estado/espaço quando suportado, tratar ausência e oferecer nova tentativa. | Implementado |
+| RF08 | P0 | Navegar em diretórios, criar pasta, renomear, copiar/mover e excluir arquivos com confirmação; tratar colisão, nome inválido, espaço insuficiente e mídia removida. | Implementado. Copiar e mover valem só para arquivos |
+| RF09 | P0 | Visualizar texto com leitura limitada; não carregar arquivos grandes integralmente. Memória interna mostra informações, não expõe NVS ou memória bruta. | Implementado |
+| RF10 | P0 | Mostrar versão, revisão configurada, heap livre/mínimo, flash e estado dos periféricos; bateria apenas quando leitura confiável. | Parcial. A revisão da placa aparece só na serial |
+| RF11 | P0 | Logs seriais de boot, erros e operações relevantes, sem segredos. | Parcial. Sem níveis nem registro das operações no SD |
+| RF12 | P0 | Retorno ao menu após falha recuperável; reinício controlado e procedimento documentado de recuperação. | Implementado |
+| RF13 | P1 | Ativar/desativar Wi-Fi; buscar redes e mostrar SSID, RSSI, canal e autenticação quando informados pelo SDK. | Parcial. Liga e desliga, sem busca |
+| RF14 | P1 | Conectar a rede própria/autorizada, mostrar estado e IP, desconectar. Não registrar senha ou persistir credencial por padrão; verificar comportamento do SDK. | Não iniciado |
+| RF15 | P1 | Ativar/desativar BLE; descobrir anunciantes, listar nome/endereço quando disponíveis e RSSI; limitar resultados, duração e permitir cancelar. | Implementado |
+| RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. | Implementado para NEC. Grades sem perfis |
+| RF17 | P1 | Exibir capacidades GPIO/expansão validadas da revisão; não ativar pinos desconhecidos; preparar integração externa. | Não iniciado |
+| RF18 | P1 | Comunicação USB serial para logs/comandos; conectar/desconectar sem bloquear o sistema. | Parcial. Registros sem comandos |
+| RF19 | P1 | Ajustar volume, reproduzir teste curto em volume seguro e exibir disponibilidade do microfone; sem gravação automática. | Implementado |
+| RF20 | P1 | Terminal restrito a comandos internos: help, version, status, storage, clear e exit; sem shell arbitrário. | Não iniciado |
+| RF21 | P1 | Ajustar brilho/timeout e realizar suspensão simples da tela quando suportada; restaurar por entrada. | Implementado |
+| RF22 | P2 | Descobrir manifestos em /apps do SD; validar campos, tamanho, ID, tipo e versão; lidar com inválidos sem travar. | Não iniciado |
+| RF23 | P2 | Abrir aplicativo declarativo com título/texto, permitir voltar e liberar recursos; incluir exemplo instalável copiando manifesto. | Não iniciado |
+| RF24 | P2 | Atualizar catálogo e remover app com confirmação, somente dentro da pasta de apps validada. | Não iniciado |
+| RF25 | P2 | Contrato interno documentado e versionado para registro, navegação e ciclo de vida; rejeitar apps incompatíveis. | Não iniciado |
 
 ### Limites funcionais
 
@@ -380,6 +356,8 @@ Metas quantitativas são propostas e precisam ser medidas no dispositivo.
 
 ## 9. Plano de execução para o Codex
 
+Uma etapa só é marcada depois da validação na placa. O andamento do código está na seção 6.
+
 ### Etapa 0 — Ambiente
 
 - [x] Configurar o perfil do Cardputer v1.1 e os testes nativos.
@@ -425,6 +403,8 @@ Metas quantitativas são propostas e precisam ser medidas no dispositivo.
 
 ### Automatizados
 
+As suítes existentes estão em [desenvolvimento](desenvolvimento.md#testes). A lista abaixo é o alvo do MVP. Manifestos e terminal ainda não têm código nem testes.
+
 - Navegação e seleção, retorno no limite da pilha.
 - Defaults, validação de preferências, valores inválidos.
 - Manifestos válidos, malformados, duplicados, grandes e incompatíveis.
@@ -451,6 +431,8 @@ Testes nativos não comprovam comunicação física.
 | IR | Ver checklist abaixo para formulário NEC e controles |
 | Áudio | Teste curto com volume adequado |
 | USB | Serial CDC e teclado físico HID |
+| Transferências USB | Copiar nos dois sentidos, ejetar no computador e reabrir o cartão no explorador. Repetir com encerramento por Esc e Enter |
+| Interrupções | Conferir a [tabela de efeitos](arquitetura.md#o-que-cada-interrupção-afeta) do bloqueio, dos avisos e da tela apagada |
 | App válido | Copiar novo manifesto ao SD, atualizar, abrir e sair sem recompilar |
 | App inválido | Rejeição sem travar |
 | Uso repetido | Alternar ferramentas e observar heap mínimo/estabilidade |
@@ -469,7 +451,7 @@ Validação física pendente. O firmware desta etapa aguarda os modelos dos apar
 
 ## 11. Build, gravação e recuperação
 
-Consulte os comandos no [README](../README.md) e o [procedimento de recuperação](recuperacao.md). Confira o uso de memória e as partições geradas antes de gravar.
+Consulte os comandos em [desenvolvimento](desenvolvimento.md) e o [procedimento de recuperação](recuperacao.md). Confira o uso de memória e as partições geradas antes de gravar.
 
 Antes de gravar:
 1. Confirmar revisão física, porta e autorização expressa para substituir o firmware existente.
