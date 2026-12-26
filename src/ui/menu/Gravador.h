@@ -6,7 +6,7 @@ namespace Gravador {
     bool aberto();
     bool monitorando();
     bool tratar(Menu::Acao acao);
-    bool atualizar();
+    bool atualizar(bool visivel = true);
     void interromper();
     void desenhar();
 }

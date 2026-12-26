@@ -134,7 +134,7 @@ namespace Gravador {
         lcd.endWrite();
     }
 
-    bool atualizar() {
+    bool atualizar(bool visivel) {
         if (!monitorando()) return false;
         auto& mic = M5Cardputer.Mic;
         // A fila do microfone libera os blocos na ordem em que foram pedidos.
@@ -154,7 +154,7 @@ namespace Gravador {
                     return true;
                 }
             }
-            if (ultimoBloco - ultimaTela >= 60) {
+            if (visivel && ultimoBloco - ultimaTela >= 60) {
                 espectro.analisar(amostras[i]);
                 painel();
                 ultimaTela = ultimoBloco;

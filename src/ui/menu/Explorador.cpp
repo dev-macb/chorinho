@@ -177,19 +177,19 @@ namespace Explorador {
         consulta = millis();
     }
 
-    static bool atualizarLeitura() {
+    static bool atualizarLeitura(bool visivel) {
         using Cartao::Situacao;
         const auto agora = millis();
         const auto op = tarefa.estado().operacao();
         const auto tempo = tarefa.estado().decorrido(agora);
-        if (op == Operacao::Transferir &&
+        if (visivel && op == Operacao::Transferir &&
             IndicadorSD::aguardarTransferencia(tempo, transferencia.mover, transferencia.progresso.load()))
             return false;
 
         const auto resultado = tarefa.consultar(agora, Config::atual().leituraMs);
         if (resultado == Situacao::Exibir) return modo != Modo::Scripts || !mostrarLeiturasScripts;
         if (resultado == Situacao::Aguardar) {
-            if (op != Operacao::Transferir) IndicadorSD::animar(tempo);
+            if (visivel && op != Operacao::Transferir) IndicadorSD::animar(tempo);
             return false;
         }
         IndicadorSD::finalizar();
@@ -211,15 +211,15 @@ namespace Explorador {
         tela = Tela::Interno;
     }
 
-    bool verificar() {
-        if (tela == Tela::Lendo) return atualizarLeitura();
+    bool verificar(bool visivel) {
+        if (tela == Tela::Lendo) return atualizarLeitura(visivel);
         if (tela == Tela::Audio && Reprodutor::atualizar()) {
             if (!Reprodutor::tocando() || Reprodutor::erro()) return true;
-            vista().atualizarAudio();
+            if (visivel) vista().atualizarAudio();
         }
-        if (tela == Tela::Previa && Visualizador::atualizarSimulacao()) return true;
+        if (tela == Tela::Previa && Visualizador::atualizarSimulacao(visivel)) return true;
         if (tela == Tela::Interno || tela == Tela::ErroFormato) return false;
-        if (tela == Tela::Acoes || tela == Tela::ConfirmarExclusao) vista().atualizarDica();
+        if (visivel && (tela == Tela::Acoes || tela == Tela::ConfirmarExclusao)) vista().atualizarDica();
         if (!aberto() || tela == Tela::Erro || millis() - consulta < 2000) return false;
         consulta = millis();
         if (Cartao::presente()) return false;

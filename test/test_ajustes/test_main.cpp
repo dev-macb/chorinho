@@ -170,6 +170,37 @@ void teste_carga_tendencia() {
     TEST_ASSERT_FALSE(t.medir(3690));
 }
 
+void teste_bateria_filtra_picos_e_descarta_leitura_perdida() {
+    Energia::MedicaoBateria medicao;
+    TEST_ASSERT_EQUAL_INT(-1, Energia::nivelEstimado(medicao.tensao()));
+    medicao.amostrar(3700);
+    medicao.amostrar(4000);
+    TEST_ASSERT_EQUAL_INT(3700, medicao.tensao());
+    medicao.amostrar(3700);
+    TEST_ASSERT_EQUAL_INT(3700, medicao.tensao());
+    medicao.amostrar(3820);
+    medicao.amostrar(3820);
+    TEST_ASSERT_EQUAL_INT(3820, medicao.tensao());
+    medicao.amostrar(0);
+    medicao.amostrar(4500);
+    TEST_ASSERT_EQUAL_INT(3820, medicao.tensao());
+    medicao.amostrar(-1);
+    TEST_ASSERT_EQUAL_INT(-1, Energia::nivelEstimado(medicao.tensao()));
+    medicao.amostrar(3650);
+    TEST_ASSERT_EQUAL_INT(3650, medicao.tensao());
+}
+
+void teste_nivel_estimado_da_tensao_filtrada() {
+    TEST_ASSERT_EQUAL_INT(-1, Energia::nivelEstimado(2599));
+    TEST_ASSERT_EQUAL_INT(0, Energia::nivelEstimado(2600));
+    TEST_ASSERT_EQUAL_INT(0, Energia::nivelEstimado(3300));
+    TEST_ASSERT_EQUAL_INT(50, Energia::nivelEstimado(3700));
+    TEST_ASSERT_EQUAL_INT(99, Energia::nivelEstimado(4099));
+    TEST_ASSERT_EQUAL_INT(100, Energia::nivelEstimado(4100));
+    TEST_ASSERT_EQUAL_INT(100, Energia::nivelEstimado(4400));
+    TEST_ASSERT_EQUAL_INT(-1, Energia::nivelEstimado(4401));
+}
+
 void teste_carga_estavel_e_invalida() {
     Energia::Tendencia t;
     for (int i = 0; i < 5; ++i) t.medir(3800);
@@ -183,11 +214,68 @@ void teste_carga_estavel_e_invalida() {
     TEST_ASSERT_FALSE(t.medir(4500));
 }
 
+void teste_indicio_de_carga_atravessa_mudanca_de_brilho() {
+    Energia::Tendencia tendencia;
+    for (int i = 0; i < 5; ++i) TEST_ASSERT_FALSE(tendencia.medir(3700));
+    for (int i = 0; i < 4; ++i) TEST_ASSERT_FALSE(tendencia.medir(3740));
+    TEST_ASSERT_TRUE(tendencia.medir(3740));
+
+    tendencia.reancorar();
+    for (int i = 0; i < 10; ++i) TEST_ASSERT_TRUE(tendencia.medir(3790, false));
+    for (int i = 0; i < 5; ++i) TEST_ASSERT_TRUE(tendencia.medir(3790));
+
+    tendencia.reancorar();
+    for (int i = 0; i < 10; ++i) TEST_ASSERT_TRUE(tendencia.medir(3740, false));
+    for (int i = 0; i < 5; ++i) TEST_ASSERT_TRUE(tendencia.medir(3740));
+    for (int i = 0; i < 89; ++i) TEST_ASSERT_TRUE(tendencia.medir(3740));
+    TEST_ASSERT_FALSE(tendencia.medir(3740));
+
+    tendencia.reancorar();
+    for (int i = 0; i < 10; ++i) TEST_ASSERT_FALSE(tendencia.medir(3850, false));
+    for (int i = 0; i < 10; ++i) TEST_ASSERT_FALSE(tendencia.medir(3850));
+}
+
+void teste_nivel_em_descarga_apos_usb_ou_carga() {
+    Energia::NivelEmDescarga nivel;
+    TEST_ASSERT_EQUAL_INT(45, nivel.atualizar(0, 3660, false));
+    TEST_ASSERT_EQUAL_INT(-1, nivel.atualizar(1000, 4180, true));
+    TEST_ASSERT_FALSE(nivel.estabilizando());
+    TEST_ASSERT_EQUAL_INT(-1, nivel.atualizar(2000, 4180, false));
+    TEST_ASSERT_TRUE(nivel.estabilizando());
+    TEST_ASSERT_EQUAL_INT(-1, nivel.atualizar(11999, 3660, false));
+    TEST_ASSERT_EQUAL_INT(45, nivel.atualizar(12000, 3660, false));
+    TEST_ASSERT_FALSE(nivel.estabilizando());
+
+    TEST_ASSERT_EQUAL_INT(-1, nivel.atualizar(UINT32_MAX - 1000, 4180, true));
+    TEST_ASSERT_EQUAL_INT(-1, nivel.atualizar(UINT32_MAX - 500, 4180, false));
+    TEST_ASSERT_EQUAL_INT(-1, nivel.atualizar(500, 4180, true));
+    TEST_ASSERT_EQUAL_INT(-1, nivel.atualizar(600, 3660, false));
+    TEST_ASSERT_EQUAL_INT(45, nivel.atualizar(10600, 3660, false));
+}
+
+void teste_aviso_acorda_e_consome_tecla_ate_soltar() {
+    Energia::Inatividade tempo;
+    tempo.carregar(15);
+    TEST_ASSERT_EQUAL_INT(int(Evento::Apagar), int(tempo.atualizar(15000, false)));
+    TEST_ASSERT_TRUE(tempo.telaApagada());
+    TEST_ASSERT_EQUAL_INT(int(Evento::Acordar), int(tempo.atualizar(16000, true, true)));
+    TEST_ASSERT_FALSE(tempo.telaApagada());
+    TEST_ASSERT_EQUAL_INT(int(Evento::Ignorar), int(tempo.atualizar(17000, true, true)));
+    TEST_ASSERT_EQUAL_INT(int(Evento::Normal), int(tempo.atualizar(18000, false, true)));
+    TEST_ASSERT_EQUAL_INT(int(Evento::Normal), int(tempo.atualizar(36000, false, true)));
+    TEST_ASSERT_EQUAL_INT(int(Evento::Apagar), int(tempo.atualizar(51000, false)));
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(teste_indicio_de_carga_atravessa_mudanca_de_brilho);
+    RUN_TEST(teste_nivel_em_descarga_apos_usb_ou_carga);
+    RUN_TEST(teste_aviso_acorda_e_consome_tecla_ate_soltar);
     RUN_TEST(teste_usb_ativo);
     RUN_TEST(teste_carga_tendencia);
     RUN_TEST(teste_carga_estavel_e_invalida);
+    RUN_TEST(teste_bateria_filtra_picos_e_descarta_leitura_perdida);
+    RUN_TEST(teste_nivel_estimado_da_tensao_filtrada);
     RUN_TEST(teste_radios_independentes);
     RUN_TEST(teste_falhas_radio);
     RUN_TEST(teste_tempo_salvo);

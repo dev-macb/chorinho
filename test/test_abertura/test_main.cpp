@@ -118,6 +118,19 @@ void teste_bateria_baixa_tem_histerese() {
     TEST_ASSERT_FALSE(bateriaBaixa(false, -1, false));
 }
 
+void teste_indicio_de_carga_preserva_aviso_de_bateria_baixa() {
+    Motor m;
+    Sinais sinais{};
+    sinais.nivel = 12;
+    sinais.indicioCarga = true;
+    m.notificar(sinais);
+    TEST_ASSERT_TRUE(m.notificacoes().ativa(Item::Carregando));
+    TEST_ASSERT_TRUE(m.notificacoes().ativa(Item::Baixa));
+    sinais.carregando = true;
+    m.notificar(sinais);
+    TEST_ASSERT_FALSE(m.notificacoes().ativa(Item::Baixa));
+}
+
 void teste_pilha_prioriza_nova_e_bateria_baixa() {
     Pilha p;
     TEST_ASSERT_TRUE(p.proxima(Item::Livre) == Item::Livre);
@@ -280,6 +293,7 @@ int main() {
     UNITY_BEGIN();
     RUN_TEST(teste_trechos_reconstroem_cena);
     RUN_TEST(teste_bateria_baixa_tem_histerese);
+    RUN_TEST(teste_indicio_de_carga_preserva_aviso_de_bateria_baixa);
     RUN_TEST(teste_pilha_prioriza_nova_e_bateria_baixa);
     RUN_TEST(teste_pilha_troca_no_fim_do_tempo_ou_com_nova);
     RUN_TEST(teste_cenas_seguem_os_sinais);

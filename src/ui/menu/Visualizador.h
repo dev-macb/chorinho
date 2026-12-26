@@ -7,7 +7,7 @@ namespace Visualizador {
     bool iniciarSimulacao();
     void pararSimulacao();
     bool simulando();
-    bool atualizarSimulacao();
+    bool atualizarSimulacao(bool visivel = true);
     bool mover(bool avancar);
     bool carregar();
     void desenhar();

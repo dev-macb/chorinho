@@ -116,24 +116,34 @@ namespace Menu {
     void desenharBateria(bool completa) {
         if (completa) cabecalho("Consultar Bateria");
         const auto bateria = Energia::lerBateria();
-        const bool carga = Energia::indicadorVerde();
-        const char* estado = carga ? Energia::estadoCarga() : "Sem indicação de carga";
         static Energia::Bateria anterior;
-        static const char* ultimoEstado;
         const bool leitura = completa || anterior.nivel != bateria.nivel || anterior.mv != bateria.mv;
-        const bool mudouEstado = completa || estado != ultimoEstado;
+        const bool mudouEstado = completa || anterior.carga != bateria.carga;
+        const bool mudouUsb = completa || anterior.usbAtivo != bateria.usbAtivo;
+        const bool mudouEstabilizacao = completa || anterior.estabilizando != bateria.estabilizando;
         anterior = bateria;
-        ultimoEstado = estado;
-        if (!leitura && !mudouEstado) return;
+        if (!leitura && !mudouEstado && !mudouUsb && !mudouEstabilizacao) return;
         UI_PARCIAL();
-        if (!completa && leitura) limparFaixa(42, 25);
-        if (!completa && mudouEstado) limparFaixa(82, 14);
+        if (!completa && leitura) limparFaixa(32, 25);
+        if (!completa && mudouEstado) limparFaixa(60, 14);
+        if (!completa && mudouUsb) limparFaixa(78, 14);
+        if (!completa && mudouEstabilizacao) limparFaixa(98, 14);
         if (leitura && bateria.valida()) {
             char info[32];
-            snprintf(info, sizeof info, "%d%%    %d mV", bateria.nivel, bateria.mv);
-            Menu::centralizar(info, 42, Tema::texto, Layout::Fonte::grande);
-        } else if (leitura) Menu::centralizar("Bateria indisponível", 45, Tema::texto, Layout::Fonte::titulo);
-        if (mudouEstado) Menu::centralizar(estado, 82, carga ? Tema::ativo : Tema::secundario);
+            snprintf(info, sizeof info, "~%d%%    %d mV", bateria.nivel, bateria.mv);
+            Menu::centralizar(info, 32, Tema::texto, Layout::Fonte::grande);
+        } else if (leitura && Energia::tensaoValida(bateria.mv)) {
+            char info[24];
+            snprintf(info, sizeof info, "%d mV", bateria.mv);
+            Menu::centralizar(info, 32, Tema::texto, Layout::Fonte::grande);
+        } else if (leitura) Menu::centralizar("Bateria indisponível", 35, Tema::texto, Layout::Fonte::titulo);
+        if (mudouEstado)
+            Menu::centralizar(Energia::estadoCarga(bateria.carga), 60,
+                              bateria.temIndicacaoCarga() ? Tema::ativo : Tema::secundario);
+        if (mudouUsb)
+            Menu::centralizar(bateria.usbAtivo ? "USB ativo" : "USB sem dados", 78, Tema::secundario);
+        if (mudouEstabilizacao && bateria.estabilizando)
+            Menu::centralizar("Nível estabilizando…", 98, Tema::secundario);
         if (completa) dica("Enter / Esc: voltar");
     }
 
