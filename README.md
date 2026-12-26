@@ -1,62 +1,30 @@
-# Chorinho
+# Chorinho 🐶
 
-Firmware para o **M5Stack Cardputer v1.1**, com identidade visual própria e interface em português. Versão atual: `0.2.0-dev`.
+Firmware em português para o **M5Stack Cardputer v1.1**, com ferramentas para o dia a dia e um cachorro animado que faz companhia na tela de bloqueio.
 
-O aparelho reúne ferramentas de uso diário, gerenciador do cartão SD, teclado USB e Bluetooth e uma tela de bloqueio com um cachorro animado, que mostra o que está ativo.
+## O que ele faz
 
-## Funcionalidades
+- **Relógio:** alarmes, cronômetro, temporizador e Pomodoro.
+- **Áudio:** toca MP3 e WAV e grava pelo microfone.
+- **Arquivos:** organiza o cartão SD, abre textos e imagens e transfere arquivos por USB.
+- **Teclado:** funciona como teclado USB ou Bluetooth.
+- **Infravermelho:** envia códigos NEC.
+- **Bloqueio:** as cenas do cachorro mostram o que está ativo no aparelho.
 
-| Área | Disponível |
-|---|---|
-| Bloqueio | Cenas animadas para SD, relógio, Bluetooth, Wi-Fi e bateria |
-| Relógio | Três alarmes, cronômetro, temporizador e Pomodoro |
-| Áudio | Reprodutor de MP3 e WAV, gravador WAV com espectro ao vivo |
-| Arquivos | Navegar, criar pastas, renomear, copiar, mover, excluir, ver textos e imagens |
-| USB | Teclado físico, microSD como unidade de disco e serial de registros |
-| Bluetooth | Teclado físico com pareamento seguro e busca passiva de dispositivos |
-| Infravermelho | Envio de códigos NEC e NEC estendido |
-| Configurações | Data e hora, brilho, volume, inatividade, energia, rádios e perfil em JSON no cartão |
-| Diagnóstico | Teclado, tela, áudio, bateria, rádios e memória |
+O projeto está em desenvolvimento, na versão `0.2.0-dev`. O [manual](docs/manual/README.md#mapa-dos-menus) mostra o que já funciona em cada menu.
 
-**BadUSB** e **BadBLE** são apenas simulações visuais e não enviam teclas. Ainda estão em desenvolvimento os aplicativos, a busca e a conexão Wi-Fi, SpamBLE, os perfis de aparelhos do infravermelho, GPIO e os periféricos externos.
+## Como começar
 
-## Controles básicos
-
-| Tecla | Ação |
-|---|---|
-| `,` `/` `;` `.` | Esquerda, direita, cima e baixo |
-| Enter | Abrir ou confirmar |
-| Esc (tecla de crase) ou Backspace | Voltar |
-| `1` a `5` | Abrir uma categoria no menu principal |
-| G0 | Bloquear ou desbloquear |
-
-## Compilar e testar
-
-Com o [ambiente instalado](docs/desenvolvimento.md#instalação-no-windows-x64), no PowerShell, na raiz do projeto:
+[Prepare o ambiente](docs/desenvolvimento/README.md#instalação-no-windows-x64) no Windows e, na raiz do projeto, compile o firmware:
 
 ```powershell
 .\chorinho.cmd compilar
 ```
 
-```powershell
-.\chorinho.cmd testar
-```
+Esse comando não grava a placa. Antes da primeira gravação, faça o [backup da flash](docs/desenvolvimento/recuperacao.md) e siga as [instruções de gravação](docs/desenvolvimento/README.md#gravação-na-placa).
 
-Esses comandos não gravam a placa. Antes da primeira gravação, faça o [backup da flash](docs/recuperacao.md) e siga as [instruções de gravação](docs/desenvolvimento.md#gravação-na-placa).
+## Saiba mais
 
-## Documentação
-
-| Documento | Conteúdo |
-|---|---|
-| [Manual de uso](docs/manual.md) | Todas as telas, teclas e opções |
-| [Arquitetura](docs/arquitetura.md) | Camadas, ciclo principal, concorrência, persistência e limitações |
-| [Referência técnica](docs/referencia.md) | Implementação, limites e contratos de cada módulo |
-| [Hardware e plataforma](docs/hardware.md) | Pinos, USB, partições e dependências |
-| [Desenvolvimento](docs/desenvolvimento.md) | Instalação, comandos, testes, gravação e convenções |
-| [Guia da interface](docs/interface.md) | Desenho, componentes e atualização parcial |
-| [Desempenho](docs/desempenho.md) | Medição do custo das telas |
-| [Preservação e recuperação](docs/recuperacao.md) | Backup e restauração da flash |
-| [Especificação](docs/especificacao.md) | Escopo do MVP, situação dos requisitos e roteiro de validação |
-| [Plano de refatoração](docs/plano-arquitetura.md) | Mudanças previstas na arquitetura |
-
-O arquivo [chorinho.json](docs/chorinho.json) é o perfil de fábrica, pronto para copiar para o cartão.
+- [Manual de uso](docs/manual/README.md): telas, teclas e opções.
+- [Desenvolvimento](docs/desenvolvimento/README.md): instalação, testes e como contribuir com código.
+- [Documentação completa](docs/README.md): arquitetura, hardware e demais guias técnicos.

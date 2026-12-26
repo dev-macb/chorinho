@@ -42,7 +42,7 @@ O relatório soma tempos e contagens antes de calcular as taxas. Uma tela parada
 
 O tempo é decorrido em microssegundos e pode incluir espera pelo display ou interrupções. A ocupação não mede utilização de CPU. A coleta de heap usa `ESP.getHeapSize()` e `ESP.getFreeHeap()` na entrada da tela e aproximadamente a cada 250 ms. Inclui outras tarefas do sistema e pode perder alocações muito curtas. Para investigar retenção de memória, repita a mesma navegação e compare o heap ao retornar à mesma tela.
 
-## Transporte e extensão
+## Transporte
 
 Cada janela gera três linhas com o mesmo identificador. O script ignora outros logs e avisa sobre descartes e grupos incompletos.
 

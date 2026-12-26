@@ -1,8 +1,8 @@
-# Cardputer v1.1 — preservação e recuperação
+# Preservação e recuperação
 
 ## Capturar a flash atual
 
-Prepare o ambiente e compile uma vez conforme o [guia de desenvolvimento](desenvolvimento.md#instalação-no-windows-x64) para instalar o esptool. Se o Chorinho já estiver gravado, uma nova captura preservará o Chorinho. Mantenha a cópia anterior à primeira gravação.
+Prepare o ambiente e compile uma vez conforme o [guia de desenvolvimento](README.md#instalação-no-windows-x64) para instalar o esptool. Se o Chorinho já estiver gravado, uma nova captura preservará o Chorinho. Mantenha a cópia anterior à primeira gravação.
 
 O backup preserva o conteúdo instalado no momento da leitura, incluindo partições, configurações e possíveis credenciais. Não comprova a origem do firmware. Não inclui microSD nem eFuses. Guarde a pasta em local privado, com uma segunda cópia em armazenamento criptografado. Não publique o manifesto, que contém o MAC.
 

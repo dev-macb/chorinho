@@ -1,6 +1,6 @@
 # Plano de refatoração da arquitetura
 
-Este plano registra as mudanças previstas. O estado atual está na [arquitetura](arquitetura.md).
+Este plano registra as mudanças previstas. O estado atual está na [arquitetura](../arquitetura/README.md).
 
 Situação: etapas 1 e 2 concluídas. Da etapa 6, existem o verificador de camadas e a documentação. Faltam as etapas 3, 4 e 5 e a execução automática no GitHub Actions, adiada por enquanto. O comportamento do aparelho, a chave da NVS e o formato de `chorinho.json` não mudam.
 
