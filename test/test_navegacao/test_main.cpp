@@ -7,6 +7,7 @@
 #include <core/interface/MenuPrincipal.h>
 #include <unity.h>
 #include "test_desenho.h"
+#include "test_carrossel.h"
 #include "test_explorador.h"
 #include "test_operacao_sd.h"
 #include "test_metricas_ui.h"
@@ -1060,6 +1061,11 @@ int main() {
     RUN_TEST(teste_sobre_preserva_foco);
     RUN_TEST(teste_listas_circulares);
     RUN_TEST(teste_carrossel_circular);
+    RUN_TEST(teste_transicao_do_carrossel);
+    RUN_TEST(teste_transicao_circular_e_interrompida);
+    RUN_TEST(teste_ritmo_do_icone);
+    RUN_TEST(teste_icones_das_categorias);
+    RUN_TEST(teste_mistura_de_cores);
     RUN_TEST(teste_enter_abre_e_volta_em_cada_categoria);
     RUN_TEST(teste_atalho_voltar_preserva_categoria);
     RUN_TEST(teste_voltar_na_raiz_preserva_selecao);

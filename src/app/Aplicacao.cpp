@@ -182,9 +182,11 @@ void Aplicacao::atualizar() {
             UI_COMPLETA();
             EventosGlobais::restaurarStatus();
             desenharConteudo();
-        } else desenharConteudo();
+        } else if (!estado.noSubmenu()) navegarPrincipal(estado);
+        else desenharConteudo();
     }
     anterior = acao;
     atualizarRolagemLista();
+    if (!estado.noSubmenu()) animarPrincipal();
     EventosGlobais::atualizarCabecalho(!estado.noSubmenu());
 }
