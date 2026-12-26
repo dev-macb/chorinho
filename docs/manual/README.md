@@ -4,7 +4,7 @@ O que o Chorinho `0.2.0-dev` faz hoje, tela por tela. Esta página cobre a naveg
 
 | Página | Assunto |
 |---|---|
-| [Apps](apps.md) | Instalação pelo microSD, Ventura e gerenciamento |
+| [Apps](apps.md) | Instalação pelo microSD, Ventura, Chaveiro e gerenciamento |
 | [Tela de bloqueio](bloqueio.md) | Cenas, notificações e efeito do bloqueio |
 | [Infravermelho](infravermelho.md) | Grades e envio de código NEC |
 | [Bluetooth](bluetooth.md) | Busca de dispositivos e teclado sem fio |

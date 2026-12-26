@@ -14,4 +14,5 @@ A API 1 oferece desenho, teclado, som, tempo e dados salvos. O [Ventura 0.2.0](.
 - [Manual de apps](../manual/apps.md) para instalar, jogar e gerenciar.
 - [Guia da API 1](../apps/README.md) para criar e distribuir apps.
 - [Módulo Apps](../modulos/apps.md) para a arquitetura e os limites do firmware.
+- [Plano do app Chaveiro](app-chaveiro.md) para o medidor de chaves.
 - [Plano da plataforma de apps](../../PLANO.md) para etapas, validação e possíveis extensões.

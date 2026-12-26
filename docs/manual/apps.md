@@ -34,6 +34,26 @@ A moeda dá cara, com um rosto, ou coroa. Com duas ou mais, o número mostra qua
 
 O Ventura guarda a última quantidade, o tipo de dado e os recordes no cartão. O histórico em `H` começa vazio a cada abertura. G0 ativa o bloqueio do Chorinho. O app também pausa durante um aviso do relógio ou quando a tela apaga. A primeira tecla para reacender a tela é consumida pelo sistema.
 
+## Medir uma chave com o Chaveiro
+
+Copie a pasta [`chaveiro`](../../exemplos/apps/chaveiro) para `/apps`, como no Ventura. Na primeira vez, abra **M → Ajustar tela**, apoie uma moeda de 10 centavos e use `,` e `/` até as linhas encostarem nas bordas dela.
+
+1. Em **M → Formato**, escolha o modelo da chave. Para marcas fora da lista, use **Livre** e informe as medidas em milímetros.
+2. Apoie a chave na tela, com os cortes para cima e o ombro na linha laranja. O ombro é o batente entre a cabeça e a lâmina.
+3. Olhe de frente, com um olho fechado. Desça cada corte até o azul sumir, e pare no primeiro ponto em que ele some.
+4. Se o app pedir, deslize a chave para a esquerda e alinhe pelos cortes já medidos.
+5. Em **M → Salvar chave**, digite um nome e pressione **Enter**.
+
+| Tecla | No Chaveiro |
+|---|---|
+| `,` e `/` | Escolher o corte |
+| `.` e `;` | Deixar o corte mais fundo ou mais raso |
+| Números | Definir a profundidade e passar ao próximo corte |
+| Apagar | Voltar o corte ao mais raso. Em **Minhas chaves**, duas vezes, excluir a chave |
+| `M` | Abrir o menu ou voltar |
+
+O aviso **Salto raro: confira** indica uma diferença incomum entre cortes vizinhos. Os códigos ficam sem criptografia no cartão, e um deles basta para copiar a chave. Evite nomes que indiquem o endereço e meça só chaves suas ou com autorização do dono.
+
 ## Gerenciar apps
 
 Abra **Apps → Gerenciar**. A tela tem três opções:

@@ -15,6 +15,7 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 | `test_navegacao` | Menus, explorador, cartão, áudio, gravador, teclado, diagnóstico, perfil, layout e métricas |
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 | `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
+| `test_chaveiro` | Escala, contorno, formatos, chaves longas, limite dos dados salvos e uso da API do firmware |
 
 | Ferramenta em `tools/` | Função |
 |---|---|
@@ -70,6 +71,7 @@ Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão co
 - [ ] No app `ola`, contar, sair com Esc e reabrir. Conferir o valor guardado. No Ventura, lançar uma e seis moedas e conferir se o lado que fica visível corresponde ao resultado.
 - [ ] No Ventura, mudar a quantidade e o tipo de dado, rolar, sair com Esc e reiniciar. Conferir as escolhas e os recordes restaurados. Alternar **Som dos apps**, **Ocultar** e **Mostrar** e verificar a persistência após reinício.
 - [ ] Durante uma rolagem, testar G0, aviso do relógio e inatividade. Conferir a parada do som, a retomada da animação e o consumo da tecla usada para acordar ou fechar o aviso.
+- [ ] No Chaveiro, usar **Ajustar tela** com uma moeda de 10 centavos e medir três vezes uma chave própria de código conhecido. Conferir se a moldura deixa o ombro chegar à linha laranja, se as três leituras coincidem e se a chave salva volta após reiniciar.
 - [ ] Em cópias de teste, provocar erro de sintaxe, laço infinito e alocação acima do limite. Conferir a mensagem, o retorno à lista e a abertura de outro app depois de cada falha.
 - [ ] Remover o cartão durante leitura do catálogo, com a lista aberta e durante a gravação de estado. Verificar o aviso, reinserir o cartão, atualizar a lista e conferir os dados que puderam ser recuperados.
 - [ ] Com recordes no Ventura, cancelar e depois confirmar **Apagar dados**. Conferir que o jogo abre com os padrões, que os dados de outro app continuam e que repetir a ação informa que não há dados salvos.
