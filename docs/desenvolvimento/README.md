@@ -45,9 +45,20 @@ Nenhum deles grava a placa. Para verificar as dependências entre camadas no có
 
 ## GitHub Actions
 
-O [workflow Firmware](../../.github/workflows/firmware.yml) roda em pull requests, em pushes para `main` e `dev` e por acionamento manual. Ele verifica as camadas, compila o ambiente `cardputer` e roda os testes Python e nativos. Em uma execução bem-sucedida, abra **Artifacts**, baixe `chorinho-cardputer-<sha>` e extraia o `firmware.bin` da aplicação.
+O [workflow Firmware](../../.github/workflows/firmware.yml) roda em pull requests, em pushes para `main` e `dev`, no envio de uma tag de versão e por acionamento manual. Ele verifica as camadas, compila o ambiente `cardputer` e roda os testes Python e nativos. Em uma execução bem-sucedida, abra **Artifacts**, baixe `chorinho-cardputer-<sha>` e extraia o `firmware.bin` da aplicação.
 
 O ZIP contém somente a imagem da aplicação. A gravação desse binário pressupõe que a placa já tenha o bootloader e a tabela de partições compatíveis. O resultado da primeira gravação pelo artefato está no [plano de refatoração](../projeto/refatoracao.md#resultado-da-etapa-6).
+
+### Publicar uma versão
+
+Envie uma tag no formato `vMAJOR.MINOR.PATCH` para publicar o `firmware.bin` em [GitHub Releases](https://github.com/dev-macb/chorinho/releases). O job de publicação usa o mesmo binário da execução de CI, depois que todas as verificações passam. Um sufixo como `-rc.1` ou `-dev` marca a versão como pré-release.
+
+Por exemplo, em um commit já revisado:
+
+```powershell
+git tag -a v0.2.0-rc.1 -m "Chorinho v0.2.0-rc.1"
+git push origin v0.2.0-rc.1
+```
 
 ## Gravação na placa
 
