@@ -18,6 +18,8 @@ namespace AppsSD {
     bool gravarConfig(const Apps::ConfigApps& config);
     enum class Remocao { Removido, NomeInvalido, Profundidade, Falha };
     Remocao remover(const std::string& pasta);
+    enum class Limpeza { Apagado, SemDados, Falha };
+    Limpeza apagarEstado(const std::string& id);
     // Requer uma sessão montada. Retorna a razão da falha ou nullptr.
     const char* lerPrincipal(const std::string& id, Apps::CodigoLua& codigo);
     const char* lerModulo(const std::string& id, const char* nome, Apps::CodigoLua& codigo);

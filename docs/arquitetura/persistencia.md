@@ -78,4 +78,4 @@ A importação lê o arquivo, valida e grava na NVS. A interface reinicia o apar
 
 A [API 1](../apps/README.md#dados-salvos) valida os tipos e o limite do estado antes de agendar uma gravação. As duas gravações no cartão usam [`ArquivoSeguro`](../../src/services/armazenamento/ArquivoSeguro.cpp), que relê o `.tmp` antes de promover o arquivo a `.json`. Se o `.json` atual existir, ele passa temporariamente a `.bak`. Na leitura, o `.bak` é usado quando o `.json` está ausente. Um `.tmp` interrompido é descartado na próxima gravação.
 
-O estado fica na pasta do app. Atualizar os arquivos Lua e o manifesto preserva os dados se `salvos/` for mantida. Remover o app em **Gerenciar** apaga também essa pasta.
+O estado fica na pasta do app. Atualizar os arquivos Lua e o manifesto preserva os dados se `salvos/` for mantida. Remover o app em **Gerenciar** apaga também essa pasta. **Apagar dados** exclui só `estado.json` e as cópias `.bak` e `.tmp` da gravação segura.

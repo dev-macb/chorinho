@@ -210,6 +210,16 @@ namespace AppsSD {
                ArquivoSeguro::gravar(pasta + "/estado", estado, presente);
     }
 
+    Limpeza apagarEstado(const std::string& id) {
+        if (!Apps::Detalhe::idValido(id) || !mesmoVolume()) return Limpeza::Falha;
+        switch (ArquivoSeguro::apagar(pastaSalvos(id) + "/estado")) {
+            case ArquivoSeguro::Exclusao::Apagado: return mesmoVolume() ? Limpeza::Apagado : Limpeza::Falha;
+            case ArquivoSeguro::Exclusao::Ausente: return Limpeza::SemDados;
+            case ArquivoSeguro::Exclusao::Erro: break;
+        }
+        return Limpeza::Falha;
+    }
+
     bool presente() { return Cartao::presente(); }
     void fechar() { Cartao::desmontar(Cartao::Uso::Apps); }
 }

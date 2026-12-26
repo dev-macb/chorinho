@@ -71,6 +71,7 @@ Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão co
 - [ ] Durante uma rolagem, testar G0, aviso do relógio e inatividade. Conferir a parada do som, a retomada da animação e o consumo da tecla usada para acordar ou fechar o aviso.
 - [ ] Em cópias de teste, provocar erro de sintaxe, laço infinito e alocação acima do limite. Conferir a mensagem, o retorno à lista e a abertura de outro app depois de cada falha.
 - [ ] Remover o cartão durante leitura do catálogo, com a lista aberta e durante a gravação de estado. Verificar o aviso, reinserir o cartão, atualizar a lista e conferir os dados que puderam ser recuperados.
+- [ ] Com recordes no Ventura, cancelar e depois confirmar **Apagar dados**. Conferir que o jogo abre com os padrões, que os dados de outro app continuam e que repetir a ação informa que não há dados salvos.
 - [ ] Cancelar e depois confirmar a remoção de cópias válidas e inválidas com nomes de pasta permitidos. Verificar subpastas, arquivo somente leitura, dados salvos e foco no item vizinho. Conferir que os arquivos fora da pasta do app foram preservados.
 - [ ] Alternar entre apps, Explorador, Gravador, Reprodutor e Transferências USB. Repetir com Bluetooth ligado e desligado e observar heap livre, pilha e resposta da interface. Rodar as 50 aberturas e saídas previstas no plano.
 

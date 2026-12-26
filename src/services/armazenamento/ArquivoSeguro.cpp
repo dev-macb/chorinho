@@ -2,6 +2,7 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include <sys/stat.h>
 
 namespace ArquivoSeguro {
@@ -72,5 +73,18 @@ namespace ArquivoSeguro {
         if (tAtual == Tipo::Regular || tAnterior == Tipo::Regular)
             if (remove(anterior.c_str()) != 0) return false;
         return presente();
+    }
+
+    Exclusao apagar(const std::string& base) {
+        bool apagou = false;
+        // O .json sai por último: sem ele, um .bak esquecido voltaria a valer na leitura.
+        for (const char* extensao : {".tmp", ".bak", ".json"}) {
+            const auto caminho = base + extensao;
+            const auto encontrado = tipo(caminho.c_str());
+            if (encontrado == Tipo::Ausente) continue;
+            if (encontrado == Tipo::Erro || remove(caminho.c_str()) != 0) return Exclusao::Erro;
+            apagou = true;
+        }
+        return apagou ? Exclusao::Apagado : Exclusao::Ausente;
     }
 }
