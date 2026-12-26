@@ -1,5 +1,4 @@
 #include "Energia.h"
-#include <core/Carga.h>
 #include <M5Cardputer.h>
 #include <esp32-hal-rgb-led.h>
 #include <tusb.h>
@@ -7,38 +6,56 @@
 
 namespace Energia {
     Inatividade tempo;
-    static uint8_t brilhoAnterior;
 
-    enum class Fonte { Nenhuma, Usb, Estimada, Confirmada };
-    static Fonte fonte = Fonte::Nenhuma;
+    static Bateria bateria;
+    static MedicaoBateria medicao;
     static Tendencia tendencia;
     static UsbAtivo usb;
+    static NivelEmDescarga nivel;
+    constexpr uint32_t intervaloAmostraMs = 1000;
+    constexpr uint32_t estabilizacaoConsumoMs = 10000;
 
-    bool indicadorVerde() { return fonte != Fonte::Nenhuma; }
-
-    const char* estadoCarga() {
-        switch (fonte) {
-            case Fonte::Usb: return "USB ativo";
-            case Fonte::Estimada: return "Carga estimada";
-            case Fonte::Confirmada: return "Carregando";
-            default: return "";
+    const char* estadoCarga(Carga carga) {
+        switch (carga) {
+            case Carga::Estimada: return "Indício de carga";
+            case Carga::Confirmada: return "Carregando";
+            default: return "Sem indicação de carga";
         }
     }
 
     // No ESP-IDF 4 o backend RMT do M5Unified não implementa a escrita do LED.
     constexpr uint8_t pinoRGB = 21;
     static bool simulando;
+    static bool transmitindoIR;
+
+    static int brilhoEfetivo(int brilhoConfigurado) {
+        // O GPIO38 alimenta a iluminação e o RGB. O LED exige alimentação contínua.
+        if (bateria.alimentacaoDetectada()) return 255;
+        return tempo.telaApagada() ? 0 : brilhoConfigurado;
+    }
 
     static void atualizarLed(bool forcar = false) {
+        enum class Cor { Apagado, Verde, Vermelho, Azul };
         static uint32_t envio = 0;
-        static uint8_t anterior = 0;
+        static Cor anterior = Cor::Apagado;
         const uint32_t agora = millis();
-        const bool verde = !simulando && indicadorVerde();
-        const uint8_t cor = simulando ? 3 : verde ? 1 : 0;
-        // O LED da v1.1 compartilha a alimentação da iluminação da tela.
-        if (!M5Cardputer.Display.getBrightness()) return;
-        if (!forcar && anterior == cor && (!cor || agora - envio < 250)) return;
-        neopixelWrite(pinoRGB, simulando ? 64 : 0, verde ? 64 : 0, 0);
+        const Cor cor = bateria.alimentacaoDetectada() ? Cor::Verde :
+                        transmitindoIR ? Cor::Azul : simulando ? Cor::Vermelho : Cor::Apagado;
+        auto& tela = M5Cardputer.Display;
+        const int configurado = tela.getBrightness();
+        const int efetivo = brilhoEfetivo(configurado);
+        static int ultimoConfigurado = -1;
+        static int ultimoEfetivo = -1;
+        if (forcar || configurado != ultimoConfigurado || efetivo != ultimoEfetivo) {
+            // O painel recebe o brilho temporário sem sobrescrever o ajuste do usuário.
+            tela.getPanel()->setBrightness(efetivo);
+            ultimoConfigurado = configurado;
+            ultimoEfetivo = efetivo;
+        }
+        if (!efetivo) return;
+        if (!forcar && anterior == cor && (cor == Cor::Apagado || agora - envio < 250)) return;
+        neopixelWrite(pinoRGB, cor == Cor::Vermelho ? 64 : 0,
+                      cor == Cor::Verde ? 64 : 0, cor == Cor::Azul ? 64 : 0);
         envio = agora;
         anterior = cor;
     }
@@ -49,65 +66,82 @@ namespace Energia {
         atualizarLed(true);
     }
 
-    void atualizarCarga() {
-        static uint32_t ultima = 0;
+    void indicarTransmissaoIR(bool ativa) {
+        if (transmitindoIR == ativa) return;
+        transmitindoIR = ativa;
+        atualizarLed(true);
+    }
+
+    bool atualizarCarga(uint8_t atividades) {
+        static uint32_t ultima;
+        static bool amostrou = false;
+        static uint8_t atividadesAnteriores;
+        static int brilhoAnterior = -1;
+        static uint32_t ultimaTransicao;
         const uint32_t agora = millis();
-        // A enumeração USB independe da abertura do monitor serial.
-        const bool conectado = usb.atualizar(agora, tud_mounted());
-        static bool usbAnterior = false;
-        const bool mudouUsb = conectado != usbAnterior;
-        usbAnterior = conectado;
-        if (mudouUsb || agora - ultima >= 1000) {
-            ultima = agora;
-            const auto estado = M5Cardputer.Power.getChargeState();
-            Fonte nova = Fonte::Nenhuma;
-            if (estado == m5::charge_state_t::unsupported ||
-                estado == m5::charge_state_t::undetermined) {
-                if (conectado) {
-                    tendencia = Tendencia{};
-                    nova = Fonte::Usb;
-                } else if (tendencia.medir(M5Cardputer.Power.getBatteryVoltage())) {
-                    nova = Fonte::Estimada;
-                }
-            } else if (m5::charge_states_any_charging.contains(estado)) {
-                nova = Fonte::Confirmada;
-            }
-            if (nova != fonte) {
-                fonte = nova;
-                Serial.printf("Energia: %s, LED %s\n", indicadorVerde() ? estadoCarga() : "sem indicacao",
-                              indicadorVerde() ? "verde" : "apagado");
+        const auto anterior = bateria;
+        bateria.usbAtivo = usb.atualizar(agora, tud_mounted());
+        const int brilho = brilhoEfetivo(M5Cardputer.Display.getBrightness());
+        const bool mudouUsb = anterior.usbAtivo != bateria.usbAtivo;
+        if (brilho != brilhoAnterior || atividades != atividadesAnteriores || mudouUsb) {
+            brilhoAnterior = brilho;
+            atividadesAnteriores = atividades;
+            ultimaTransicao = agora;
+            if (mudouUsb) {
+                tendencia = {};
+                if (bateria.carga == Carga::Estimada) bateria.carga = Carga::SemIndicacao;
+            } else {
+                tendencia.reancorar();
             }
         }
+        const bool amostrar = !amostrou || agora - ultima >= intervaloAmostraMs;
+        const bool estavel = agora - ultimaTransicao >= estabilizacaoConsumoMs;
+        if (amostrar) {
+            amostrou = true;
+            ultima = agora;
+            const int mv = M5Cardputer.Power.getBatteryVoltage();
+            medicao.amostrar(mv);
+            bateria.mv = medicao.tensao();
+            const auto estado = M5Cardputer.Power.getChargeState();
+            if (estado == m5::charge_state_t::unsupported || estado == m5::charge_state_t::undetermined) {
+                bateria.carga = tendencia.medir(tensaoValida(mv) ? bateria.mv : mv, estavel)
+                                ? Carga::Estimada : Carga::SemIndicacao;
+            } else {
+                tendencia = {};
+                bateria.carga = m5::charge_states_any_charging.contains(estado)
+                                ? Carga::Confirmada : Carga::SemIndicacao;
+            }
+        }
+        bateria.nivel = nivel.atualizar(agora, bateria.mv, bateria.alimentacaoDetectada());
+        bateria.estabilizando = nivel.estabilizando();
+        const bool mudouEstado = anterior.carga != bateria.carga || anterior.usbAtivo != bateria.usbAtivo;
+        if (mudouEstado)
+            Serial.printf("Energia: %s, USB %s\n", estadoCarga(bateria.carga), bateria.usbAtivo ? "ativo" : "sem dados");
         atualizarLed();
+        return mudouEstado || anterior.valida() != bateria.valida() ||
+               anterior.estabilizando != bateria.estabilizando;
     }
 
-    Bateria lerBateria() {
-        // O driver limita o percentual mesmo quando o ADC retorna zero.
-        const int mv = M5Cardputer.Power.getBatteryVoltage();
-        return {mv, mv >= 2600 && mv <= 4400 ? M5Cardputer.Power.getBatteryLevel() : -1};
-    }
+    Bateria lerBateria() { return bateria; }
 
     void iniciar() {
-        atualizarLed(true);
         tempo.carregar(Config::atual().inatividade);
         tempo.atualizar(millis(), true);
     }
 
-    bool permitirEntrada(bool atividadeG0) {
-        auto& tela = M5Cardputer.Display;
+    Inatividade::Evento atualizarTela(bool atividadeG0, bool manterAcesa) {
         using Evento = Inatividade::Evento;
-        switch (tempo.atualizar(millis(), atividadeG0 || M5Cardputer.Keyboard.isPressed() != 0)) {
-            case Evento::Apagar:
-                brilhoAnterior = tela.getBrightness();
-                tela.setBrightness(0);
-                return false;
-            case Evento::Acordar:
-                tela.setBrightness(brilhoAnterior);
-                atualizarLed(true);
-                return false;
-            case Evento::Ignorar: return false;
-            case Evento::Normal: return true;
+        const bool tecla = atividadeG0 || M5Cardputer.Keyboard.isPressed() != 0;
+        const auto evento = tempo.atualizar(millis(), tecla, manterAcesa);
+        auto& tela = M5Cardputer.Display;
+        if (evento == Evento::Apagar) {
+            tela.waitDisplay();
+            tela.sleep();
+            atualizarLed(true);
+        } else if (evento == Evento::Acordar) {
+            tela.wakeup();
+            atualizarLed(true);
         }
-        return false;
+        return evento;
     }
 }

@@ -10,7 +10,7 @@ namespace Explorador {
     bool simulando();
     void abrirFormatacao();
     void abrirInterno();
-    bool verificar();
+    bool verificar(bool visivel = true);
     bool editando();
     bool editar();
     bool tratar(Menu::Acao acao);

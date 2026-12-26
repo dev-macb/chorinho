@@ -6,6 +6,7 @@
 #include "services/TecladoUsb.h"
 #include "config/Preferencias.h"
 #include "services/Ajustes.h"
+#include "services/Energia.h"
 #include "services/Conectividade.h"
 #include "services/Infravermelho.h"
 
@@ -36,6 +37,7 @@ void loop() {
     M5Cardputer.update();
 
     if (emAbertura) {
+        Energia::atualizarCarga();
         const uint32_t tempoDecorrido = millis() - inicioAbertura;
         if (Abertura::atualizar(tempoDecorrido)) {
             emAbertura = false;
@@ -48,5 +50,5 @@ void loop() {
 #ifdef CHORINHO_MEDIR_UI
     MetricasUI::atualizar();
 #endif
-    delay(5);
+    delay(!emAbertura && Menu::ociosoComTelaApagada() ? 20 : 5);
 }

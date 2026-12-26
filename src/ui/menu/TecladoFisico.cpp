@@ -4,6 +4,7 @@
 #include "services/TecladoBle.h"
 #include "ui/componentes/IndicadorEspera.h"
 #include "ui/componentes/Texto.h"
+#include "ui/componentes/DesenhoIcone.h"
 
 namespace TecladoFisico {
     using namespace TecladoHid;
@@ -14,6 +15,7 @@ namespace TecladoFisico {
     static bool aguardarSoltar;
     static bool iniciandoBle;
     static bool suspenso;
+    static bool bloquearEntrada;
     static IndicadorEspera indicador;
 
     static bool bluetooth() { return sessao.modo == Modo::Bluetooth; }
@@ -41,6 +43,7 @@ namespace TecladoFisico {
         if (bluetooth()) TecladoBle::fechar();
         iniciandoBle = false;
         suspenso = false;
+        bloquearEntrada = false;
         codigo = {};
         sessao = {};
     }
@@ -84,15 +87,17 @@ namespace TecladoFisico {
         return codigo.digitar(tecla == 0x27 ? '0' : '1' + tecla - 0x1e);
     }
 
-    bool atualizar() {
-        if (suspenso) return false;
+    bool atualizar(bool visivel) {
+        if (!aberto() || suspenso) return false;
         auto& fisico = M5Cardputer.Keyboard;
         const auto& teclas = fisico.keysState();
-        if (teclas.fn && teclas.del) {
+        if (!fisico.isPressed()) bloquearEntrada = false;
+        if (!visivel && fisico.isPressed()) bloquearEntrada = true;
+        if (visivel && !bloquearEntrada && teclas.fn && teclas.del) {
             fechar();
             return true;
         }
-        indicador.atualizar();
+        if (visivel) indicador.atualizar();
         if (iniciandoBle) {
             iniciandoBle = false;
             sessao.abrir(Modo::Bluetooth, TecladoBle::abrir());
@@ -108,6 +113,12 @@ namespace TecladoFisico {
         const bool conectado = bluetooth() ? estadoBle == EstadoBle::Pronto : TecladoUsb::conectado();
         const bool mudouSessao = sessao.conectar(conectado);
         const bool mudou = mudouBle || mudouSessao;
+        if (!visivel || bloquearEntrada) {
+            aguardarSoltar = true;
+            if (sessao.estado == Estado::Ativo && sessao.anterior != Relatorio{} && enviar({}))
+                sessao.anterior = {};
+            return mudou;
+        }
         if (estadoBle == EstadoBle::DigitarCodigo) {
             const bool editou = digitarCodigo(fisico.isPressed(), teclas);
             return mudou || editou;
@@ -142,7 +153,13 @@ namespace TecladoFisico {
                                   (estadoBle == EstadoBle::Anunciando || estadoBle == EstadoBle::Pareando ||
                                    estadoBle == EstadoBle::Preparando);
         using namespace Menu;
-        cabecalho(ble ? "Teclado Bluetooth" : "Teclado USB");
+        const bool mostrarUsb = !ble && conectado;
+        cabecalho(ble ? "Teclado Bluetooth" : "Teclado USB",
+                  Layout::margem + (mostrarUsb ? 18 : 0));
+        if (mostrarUsb) {
+            const auto cor = sessao.estado == TecladoHid::Estado::Ativo ? Tema::titulo : Tema::destaque;
+            desenharIcone(Icones::Usb, Layout::margem, 2, cor);
+        }
         const char* titulo = "Aguardando USB";
         const char* instrucao = "Conecte um cabo de dados";
         const char* rodape = "Fn + Backspace: voltar";

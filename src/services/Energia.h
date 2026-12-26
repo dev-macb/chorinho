@@ -1,18 +1,20 @@
 #pragma once
+#include <core/Carga.h>
 #include <core/Inatividade.h>
 
 namespace Energia {
-    struct Bateria {
-        int mv;
-        int nivel;
-        bool valida() const { return nivel >= 0 && nivel <= 100; }
+    enum class Atividade : uint8_t {
+        Audio = 1 << 0, Microfone = 1 << 1, Cartao = 1 << 2, Wifi = 1 << 3,
+        Ble = 1 << 4, Infravermelho = 1 << 5, Aviso = 1 << 6
     };
+
     Bateria lerBateria();
-    void atualizarCarga();
+    // Indica mudança de estado para atualização imediata da interface.
+    bool atualizarCarga(uint8_t atividades = 0);
     void indicarSimulacao(bool ativa);
-    bool indicadorVerde();
-    const char* estadoCarga();
+    void indicarTransmissaoIR(bool ativa);
+    const char* estadoCarga(Carga carga);
     extern Inatividade tempo;
     void iniciar();
-    bool permitirEntrada(bool atividadeG0 = false);
+    Inatividade::Evento atualizarTela(bool atividadeG0, bool manterAcesa);
 }

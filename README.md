@@ -15,7 +15,7 @@ Na versão `0.2.0-dev`, após o banner e a animação do cachorro, o aparelho ab
 | Enter | Abrir a categoria, confirmar a opção ou salvar o ajuste |
 | Esc (tecla de crase) ou Backspace | Voltar um nível mantendo a seleção |
 
-O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. Quando o texto do item selecionado ultrapassa o espaço disponível, ele desliza com pausas no início e no fim. O ícone e o valor ficam fixos. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Data e Hora**. Se a leitura de bateria for inválida, a barra fica vazia com contorno cinza.
+O título da categoria ativa aparece em laranja no carrossel e à esquerda no cabeçalho do submenu, sem hora nem bateria. **Voltar** é sempre a primeira opção. Quando o texto do item selecionado ultrapassa o espaço disponível, ele desliza com pausas no início e no fim. O ícone e o valor ficam fixos. As opções ainda indisponíveis mostram “Em desenvolvimento”. No menu principal, o cabeçalho mostra a hora centralizada e a barra de bateria à direita, sem porcentagem. A hora aparece como `--:--` até que o relógio seja ajustado. Ajuste a hora em **Configurações → Data e Hora**. Quando o nível da bateria está indisponível, a barra mostra um traço cinza. Com USB de dados conectado ou carga detectada, o ícone USB aparece em azul na pilha à esquerda da hora, também na tela de bloqueio. No cabeçalho do Teclado USB, o ícone fica laranja quando a sessão está ativa.
 
 ## Data e Hora
 
@@ -34,11 +34,11 @@ Nos menus, pressione G0 para mostrar o Chorinho em seu quintal, como em um bichi
 | Bluetooth ligado | Brinca com um passarinho | Passarinho |
 | Wi-Fi ligado | Senta e levanta as orelhas para a antena | Antena |
 | Bateria baixa | Deita ao lado do pote vazio | Pote |
-| Carregando | Come e abana o rabo | Ração |
+| Indício de carga ou carga confirmada | Come e abana o rabo | Ração |
 
-Cada cena dura pelo menos dez segundos e só troca ao terminar o movimento. Uma notificação nova é a próxima a aparecer. A bateria baixa volta a cada duas cenas. Sem notificações, o cachorro passeia, fareja e cochila. O aviso de bateria baixa aparece em 15% e some em 20% ou ao carregar.
+Cada cena dura pelo menos dez segundos e só troca ao terminar o movimento. Uma notificação nova é a próxima a aparecer. A bateria baixa volta a cada duas cenas. Sem notificações, o cachorro passeia, fareja e cochila. O aviso de bateria baixa aparece em 15% e some em 20% ou quando o driver confirma a carga.
 
-No cabeçalho, os ícones de SD, relógio, Bluetooth e Wi-Fi ficam à esquerda da hora, com o item em cena em laranja. A bateria fica verde ao carregar e vermelha quando baixa. O cartão conta como conectado enquanto está montado, por exemplo com o explorador aberto.
+No cabeçalho, os ícones de SD, relógio, Bluetooth e Wi-Fi ficam à esquerda da hora, com o item em cena em laranja. O cabeçalho mostra a barra de bateria verde quando há USB de dados, indício de carga ou carga confirmada. Fora da indicação de carga, o aviso de bateria baixa aparece no contorno vermelho. O cartão conta como conectado enquanto está montado, por exemplo com o explorador aberto.
 
 A opção **Apagar tela após** também vale no disfarce. Com a tela apagada, qualquer tecla ou G0 apenas reacende a iluminação e mantém o bloqueio. Com a tela acesa, pressione G0 para retomar a seleção ou o ajuste em andamento. O teclado fica bloqueado, exceto para responder aos avisos do Relógio. O disfarce não exige senha.
 
@@ -124,7 +124,7 @@ Abra a ferramenta pelo menu **Ferramentas → Relógio**. Use as setas verticais
 
 Se a data ou a hora do sistema for inválida, o cabeçalho mostra **Sem hora**. Ainda é possível editar alarmes, mas eles só disparam após o ajuste em **Configurações → Data e Hora**. A validação é local e não confere a hora com uma fonte externa. Cronômetro, temporizador e Pomodoro continuam disponíveis.
 
-O volume configurado vale para todos os avisos, inclusive o silêncio. Com a iluminação desligada por inatividade, um aviso acende a tela. No disfarce, o aviso aparece sobre a animação. Enquanto o aviso está ativo, G0 não desbloqueia o aparelho. Ao encerrar ou adiar, o cachorro reaparece e o menu permanece bloqueado. O aviso do Pomodoro fecha após cinco segundos em tela.
+O volume configurado vale para todos os avisos, inclusive o silêncio. Com a tela em repouso por inatividade, um aviso acende o painel. Durante o uso do microfone do gravador, o aviso é visual para preservar a captura. No disfarce, o aviso aparece sobre a animação. Enquanto o aviso está ativo, G0 não desbloqueia o aparelho. Ao encerrar ou adiar, o cachorro reaparece e o menu permanece bloqueado. O aviso do Pomodoro fecha após cinco segundos em tela.
 
 Os alarmes e ajustes do Pomodoro ficam na NVS local, fora do perfil JSON do SD. Restaurar padrões apaga esses ajustes. As contagens, sessões e sonecas duram até reiniciar. O aparelho precisa permanecer ligado para emitir os avisos.
 
@@ -179,7 +179,7 @@ Em **Configurações → Tela e Notificação**, use cima e baixo para seleciona
 
 - **Brilho** varia de 5% a 100% em passos de 5 pontos percentuais, com prévia imediata. O padrão é 80%.
 - **Áudio** ajusta o volume de 0% a 100% em passos de 5 pontos percentuais. Cada mudança produz um bip curto, exceto em 0% (mudo). O padrão é 30%.
-- **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade desliga apenas a iluminação. O prazo não corre no modo teclado USB ou Bluetooth, com o microfone do gravador aberto, durante a reprodução de áudio nem na simulação de scripts. A primeira tecla reacende a tela sem executar ações.
+- **Apagar tela após** permite escolher Nunca (padrão), 15 s, 30 s, 1 min, 2 min, 5 min ou 10 min. A inatividade coloca o painel em repouso, apaga a iluminação e suspende o desenho. Áudio, gravação, operações no SD, conexões HID, busca BLE, transmissão IR e simulação continuam em segundo plano. A primeira tecla reacende a tela sem executar ações nem enviar um relatório HID com essa tecla.
 - **Iniciar na tela de bloqueio** começa em Não. Escolha Sim para abrir a tela de bloqueio após a animação. G0 continua disponível nos dois modos.
 
 Para verificar na placa, salve 40%, reinicie e confira o valor. Ajuste para 60%, cancele e confirme que o brilho voltou a 40%.
@@ -190,9 +190,9 @@ Na placa, salve 20%, reinicie e confira o valor. Reduza até 0%, confirme o sil�
 
 Em **Configurações → Energia → Reiniciar**, confirme o reinício com a seta direita e Enter. A opção inicial é Cancelar. As preferências são mantidas.
 
-Em **Configurações → Energia → Consultar Bateria**, consulte a carga estimada e a tensão da bateria, atualizadas a cada cinco segundos. Se a leitura for inválida, a tela indica que a bateria está indisponível.
+Em **Configurações → Energia → Consultar Bateria**, a tensão em mV e o percentual estimado, marcado com `~`, vêm da mesma leitura. O firmware amostra o ADC nativo uma vez por segundo e usa a mediana de três leituras para reduzir oscilações. A tela atualiza os números a cada cinco segundos. Após três amostras inválidas seguidas, indica bateria indisponível.
 
-O LED e a barra ficam verdes quando há atividade USB do computador ou indícios de carga. **USB ativo** indica comunicação USB, inclusive com a bateria cheia. Não comprova corrente de carga. Após 500 ms sem conexão USB reconhecida, o indicador volta a depender da tensão. No Cardputer v1.1, o M5Unified lê a tensão via ADC e não fornece o estado direto de carga. Para carregadores de tomada e cabos sem dados, **Carga estimada** depende da tensão da bateria. Uma alta de 30 mV entre médias de cinco segundos ativa o verde. Uma queda de 25 mV ou cerca de 90 segundos sem alta relevante desativam a indicação. Variações de consumo podem causar falsos positivos e uma carga lenta pode passar despercebida. O LED compartilha a alimentação da luz da tela e pode apagar com ela.
+**USB ativo** indica comunicação de dados com o computador. Durante o USB de dados ou uma indicação de carga, a consulta exibe a tensão e oculta o percentual. O percentual volta após dez segundos sem esses sinais, para aguardar a estabilização da leitura. **Indício de carga** aparece se a tensão filtrada subir 30 mV entre médias de cinco amostras. Uma queda de 25 mV a partir do pico ou cerca de 90 segundos sem alta relevante limpam o indício. Após mudanças na iluminação ou na atividade dos periféricos acompanhados, o firmware preserva um indício ativo e estabelece uma nova referência de tensão após a estabilização. No Cardputer v1.1, variações no consumo podem parecer carga e uma carga lenta pode passar despercebida. A barra verde, o ícone USB e o LED verde indicam alimentação detectada por USB de dados ou por indicação de carga. A alimentação que ele compartilha com a luz de fundo fica em potência máxima nesse período, inclusive com o painel em repouso. Quando a indicação termina, o firmware restaura o brilho configurado ou desliga a iluminação se o painel continuar em repouso. [Medição no Cardputer v1.1](https://docs.m5stack.com/en/core/Cardputer_v1.1)
 
 ## Conectividade
 

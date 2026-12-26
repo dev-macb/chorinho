@@ -37,7 +37,6 @@ namespace EnumeracaoBle {
         if (!visivel || estado != Estado::Buscando) return false;
         if (primeiroPlano) indicador.atualizar();
         if (iniciando) {
-            if (!primeiroPlano) return false;
             iniciando = false;
             if (!BuscaBle::iniciar()) estado = Estado::Falha;
             return estado == Estado::Falha;

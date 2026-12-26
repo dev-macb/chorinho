@@ -7,6 +7,6 @@ namespace TecladoFisico {
     void suspender();
     void retomar();
     bool aberto();
-    bool atualizar();
+    bool atualizar(bool visivel = true);
     void desenhar();
 }

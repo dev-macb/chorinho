@@ -11,6 +11,7 @@
 #include "services/Cartao.h"
 #include "services/Conectividade.h"
 #include "services/Energia.h"
+#include "services/Infravermelho.h"
 #include "services/Relogio.h"
 #include "services/Reprodutor.h"
 #include "services/TarefaSD.h"
@@ -49,18 +50,19 @@ namespace EventosGlobais {
         const auto bateria = Energia::lerBateria();
         status.minutoDoDia = horaValida ? horario.tm_hour * 60 + horario.tm_min : -1;
         status.nivel = bateria.valida() ? bateria.nivel : -1;
-        status.carregando = Energia::indicadorVerde();
+        status.alimentacaoDetectada = bateria.alimentacaoDetectada();
         const bool relogio = Tempo::motor.temFuncaoAtiva(horaValida);
         if (disfarce.bloqueado()) {
             using Conectividade::Radio;
             sinais.relogio = relogio;
             sinais.wifi = Conectividade::ativo(Radio::Wifi);
-            sinais.carregando = status.carregando;
+            sinais.carregando = bateria.carga == Energia::Carga::Confirmada;
+            sinais.indicioCarga = bateria.carga == Energia::Carga::Estimada;
             sinais.nivel = status.nivel;
             mostrarNotificacoes(forcar);
             return;
         }
-        // O menu principal mostra somente o relógio.
+        // No menu principal, o relógio é o único ícone de notificação.
         status.bateriaBaixa = false;
         status.icones = relogio ? 1u << unsigned(Bloqueio::Item::Relogio) : 0;
         status.emCena = -1;
@@ -95,12 +97,6 @@ namespace EventosGlobais {
         else atualizarStatus();
     }
 
-    bool permitirEntrada() {
-        const bool atividade = TecladoFisico::aberto() || Gravador::monitorando() ||
-                               Explorador::simulando() || Reprodutor::tocando();
-        return Energia::permitirEntrada(atividade || M5Cardputer.BtnA.isPressed());
-    }
-
     static void desenharBloqueio(uint32_t tempo = 0) {
         UI_COMPLETA();
         UI_TELA("bloqueio");
@@ -123,8 +119,6 @@ namespace EventosGlobais {
 
     static Resultado tratarAviso(Tempo::Aviso aviso, Acao acao, Acao anterior) {
         if (avisoVisivel != aviso) {
-            Explorador::pararSimulacao();
-            Reprodutor::pausar();
             avisoVisivel = aviso;
             inicioAviso = millis();
             UI_COMPLETA();
@@ -146,22 +140,36 @@ namespace EventosGlobais {
 
     Resultado atualizar(Acao& anterior, Acao (*lerTeclado)()) {
         Tempo::atualizar();
-        const bool anteriorCarga = Energia::indicadorVerde();
-        Energia::atualizarCarga();
-        mudouCarga = anteriorCarga != Energia::indicadorVerde();
         const auto aviso = Tempo::motor.aviso();
+        using Conectividade::Radio;
+        using Energia::Atividade;
+        const auto registrar = [](Atividade atividade, bool ativa) -> uint8_t {
+            return ativa ? static_cast<uint8_t>(atividade) : 0;
+        };
+        mudouCarga = Energia::atualizarCarga(
+            registrar(Atividade::Audio, Reprodutor::tocando()) |
+            registrar(Atividade::Microfone, Gravador::monitorando()) |
+            registrar(Atividade::Cartao, Cartao::operando()) |
+            registrar(Atividade::Wifi, Conectividade::ativo(Radio::Wifi)) |
+            registrar(Atividade::Ble, Conectividade::ativo(Radio::Ble)) |
+            registrar(Atividade::Infravermelho, (Infravermelho::emissor().estado == Infravermelho::Estado::Enviando)) |
+            registrar(Atividade::Aviso, aviso != Tempo::Nenhum));
         if (aviso != Tempo::Nenhum) {
-            TecladoFisico::suspender();
             EnumeracaoBle::ocultar();
-            Gravador::interromper();
-            ControleIR::suspender();
-            Tempo::tocarAviso();
+            if (!Gravador::monitorando()) Tempo::tocarAviso();
+        } else if (disfarce.bloqueado()) {
+            EnumeracaoBle::atualizar(false);
         }
-        if (disfarce.bloqueado() || aviso != Tempo::Nenhum) EnumeracaoBle::atualizar(false);
         const uint32_t agora = millis();
         const bool pressionouG0 = M5Cardputer.BtnA.wasPressed();
-        if (aviso == Tempo::Nenhum && (disfarce.bloqueado() || pressionouG0) &&
-            !Energia::permitirEntrada(pressionouG0 || M5Cardputer.BtnA.isPressed())) {
+        using EventoTela = Energia::Inatividade::Evento;
+        const auto eventoTela = Energia::atualizarTela(
+            pressionouG0 || M5Cardputer.BtnA.isPressed(), aviso != Tempo::Nenhum);
+        const bool entradaPermitida = eventoTela == EventoTela::Normal;
+        if (aviso == Tempo::Nenhum && !entradaPermitida) {
+            const bool acordou = eventoTela == EventoTela::Acordar;
+            if (!disfarce.bloqueado()) return acordou ? Resultado::Restaurar : Resultado::SegundoPlano;
+            if (acordou) desenharBloqueio(disfarce.instante());
             disfarce.pausar(agora);
             return Resultado::Consumido;
         }
@@ -180,20 +188,19 @@ namespace EventosGlobais {
                 desenharBloqueio();
                 return Resultado::Consumido;
             case Evento::Animar:
-                if (renovarStatus()) atualizarStatus();
                 Bloqueio::atualizar(disfarce.instante());
-                mostrarNotificacoes();
+                if (renovarStatus()) atualizarStatus();
+                else mostrarNotificacoes();
                 return Resultado::Consumido;
             case Evento::Sair:
                 return Resultado::Restaurar;
             case Evento::Aguardar: return Resultado::Consumido;
             case Evento::Menu: return Resultado::Menu;
             case Evento::Aviso: {
-                Energia::permitirEntrada(true);
-                const auto acao = lerTeclado();
+                const auto acao = entradaPermitida ? lerTeclado() : Acao::Nenhuma;
                 const auto resultado = tratarAviso(aviso, acao, anterior);
                 anterior = acao;
-                return resultado;
+                return resultado == Resultado::Consumido ? Resultado::SegundoPlano : resultado;
             }
         }
         return Resultado::Consumido;

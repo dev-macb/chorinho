@@ -41,12 +41,12 @@ namespace Menu {
         escrever(texto, Layout::centro, y, Layout::util, cor, tamanho);
     }
 
-    inline void cabecalho(const char* titulo) {
+    inline void cabecalho(const char* titulo, int x = Layout::margem) {
         auto& tela = M5Cardputer.Display;
         limparCabecalho();
         fonte(Layout::Fonte::titulo);
         tela.setTextColor(Tema::titulo);
-        tela.drawString(titulo, Layout::margem, 2);
+        tela.drawString(titulo, x, 2);
     }
 
     inline int inicioRodape() {

@@ -11,6 +11,9 @@
 #include "Infravermelho.h"
 #include "ui/componentes/Lista.h"
 #include "Configuracoes.h"
+#include "services/Energia.h"
+#include "services/Infravermelho.h"
+#include "services/Reprodutor.h"
 #include <core/MenuPrincipal.h>
 #include <M5Cardputer.h>
 
@@ -95,6 +98,21 @@ namespace {
         tela.endWrite();
     }
 
+    bool atualizarFerramentas(bool visivel) {
+        bool mudou = EnumeracaoBle::atualizar(visivel);
+        mudou |= Gravador::atualizar(visivel);
+        mudou |= Diagnostico::verificar(visivel);
+        mudou |= Explorador::verificar(visivel);
+        return mudou;
+    }
+
+    void atualizarSegundoPlano() {
+        if (ControleIR::aberto()) Infravermelho::atualizar();
+        atualizarFerramentas(false);
+        TecladoFisico::atualizar(false);
+        if (Configuracoes::ocupada()) Configuracoes::concluirTransferencia();
+    }
+
     // Recompõe a tela sem reiniciar a navegação nem os ajustes em edição.
     void restaurarTela() {
         UI_COMPLETA();
@@ -106,6 +124,11 @@ namespace {
     }
 }
 
+bool Menu::ociosoComTelaApagada() {
+    return Energia::tempo.telaApagada() && !TecladoFisico::aberto() && !Gravador::monitorando() &&
+           !Reprodutor::tocando() && !(Infravermelho::emissor().estado == Infravermelho::Estado::Enviando);
+}
+
 void Menu::iniciar() {
     if (EventosGlobais::iniciar() == EventosGlobais::Resultado::Restaurar) restaurarTela();
 }
@@ -114,6 +137,7 @@ void Menu::atualizar() {
     switch (EventosGlobais::atualizar(anterior, lerTeclado)) {
         case EventosGlobais::Resultado::Restaurar: restaurarTela(); return;
         case EventosGlobais::Resultado::Consumido: return;
+        case EventosGlobais::Resultado::SegundoPlano: atualizarSegundoPlano(); return;
         case EventosGlobais::Resultado::Menu: break;
     }
     if (Configuracoes::ocupada()) {
@@ -123,7 +147,6 @@ void Menu::atualizar() {
         }
         return;
     }
-    if (!EventosGlobais::permitirEntrada()) return;
     if (ControleIR::aberto()) {
         if (ControleIR::atualizar()) desenharConteudo();
         anterior = lerTeclado();
@@ -131,8 +154,7 @@ void Menu::atualizar() {
         return;
     }
     FerramentaRelogio::atualizar();
-    if ((EnumeracaoBle::aberta() && EnumeracaoBle::atualizar()) || Gravador::atualizar() ||
-        Diagnostico::verificar() || Explorador::verificar()) desenharConteudo();
+    if (atualizarFerramentas(true)) desenharConteudo();
     if (TecladoFisico::aberto()) {
         anterior = lerTeclado();
         if (TecladoFisico::atualizar()) desenharConteudo();

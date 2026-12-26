@@ -111,13 +111,14 @@ namespace Visualizador {
         lcd.drawString(pagina.texto[i], Layout::margem, y);
     }
 
-    bool atualizarSimulacao() {
+    bool atualizarSimulacao(bool visivel) {
         if (!destaque.avancar(millis())) return false;
         if (destaque.linha >= pagina.usadas) {
             if (!mover(true) || !carregar() || erro) pararSimulacao();
             else destaque.iniciar(millis());
             return true;
         }
+        if (!visivel) return false;
         UI_PARCIAL();
         auto& lcd = M5Cardputer.Display;
         lcd.startWrite();
