@@ -13,7 +13,7 @@ Este manual descreve o que o Chorinho `0.2.0-dev` faz hoje, tela por tela. Para 
 
 ## Início
 
-Depois do banner e da animação do cachorro, que duram cerca de três segundos, o aparelho abre o menu principal ou a tela de bloqueio, conforme **Iniciar na tela de bloqueio**. A categoria selecionada aparece maior no centro, entre as duas vizinhas. Os cinco marcadores indicam a posição no carrossel. O aparelho inicia normalmente sem cartão SD e com os rádios desligados.
+Depois do banner e da animação do cachorro, que duram cerca de três segundos, o aparelho abre o menu principal ou a tela de bloqueio, conforme **Iniciar na tela de bloqueio**. A categoria selecionada aparece maior no centro, com o ícone animado, entre as duas vizinhas. Os cinco marcadores indicam a posição no carrossel. O aparelho inicia normalmente sem cartão SD e com os rádios desligados.
 
 ## Controles
 
