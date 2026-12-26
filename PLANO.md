@@ -314,7 +314,7 @@ Se a memória do quadro fizer falta ao bloqueio, ele é liberado na pausa e recr
 | Nenhum app | "Nenhum app em /apps" |
 | Erro no app | Nome, arquivo, linha e mensagem, com quebra de texto |
 
-**Gerenciar.** Tem **Voltar**, **Projetos**, com a quantidade de apps, **Atualizar lista** e **Som dos apps**. O submenu **Projetos** lista todos os apps, com a situação à direita: válido, oculto, incompatível ou inválido. Enter abre os detalhes:
+**Gerenciar.** Tem **Voltar**, **Atualizar lista**, **Som dos apps** e **Projetos**, com a quantidade de apps. O submenu **Projetos** lista todos os apps, com a situação à direita: válido, oculto, incompatível ou inválido. Enter abre os detalhes:
 
 - nome, versão, descrição e, se houver, o motivo da recusa;
 - **Mostrar** ou **Ocultar**;

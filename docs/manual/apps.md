@@ -38,9 +38,9 @@ Abra **Apps → Gerenciar**. A tela tem três opções:
 
 | Opção | Efeito |
 |---|---|
-| **Projetos** | Abre a lista de apps do cartão e mostra a quantidade |
 | **Atualizar lista** | Relê o cartão |
 | **Som dos apps** | Liga ou desliga os sons dos apps Lua, respeitando o volume geral do aparelho |
+| **Projetos** | Abre a lista de apps do cartão e mostra a quantidade |
 
 Em **Projetos**, selecione um app e pressione **Enter** para ver os detalhes. Pressione **Enter** novamente para abrir **Ações do app**.
 
