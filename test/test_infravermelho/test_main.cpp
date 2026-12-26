@@ -1,6 +1,6 @@
 #include <unity.h>
-#include <core/Grade.h>
-#include <core/Infravermelho.h>
+#include <core/interface/Grade.h>
+#include <core/conectividade/Infravermelho.h>
 
 using namespace Infravermelho;
 using Menu::Acao;
