@@ -45,7 +45,7 @@ namespace Menu {
             const size_t inicio = inicioLista(estado.linha());
             for (size_t i = inicio; i < total && i < inicio + linhasVisiveis; ++i)
                 if (linhas.inclui(i - inicio)) linhaLista(i - inicio, estado.linha() == i,
-                                                       ble ? bluetooth[i] : usb[i], ble ? itensBluetooth[i] : itensUsb[i]);
+                                                       ble ? bluetooth[i] : usb[i], estado.item(i).nome);
             if (linhas.completa()) rolagemLista(inicio, total);
             dica(estado.tecladoBluetoothSelecionado() ? "Enter: usar teclado Bluetooth" :
                  estado.enumeracaoBleSelecionada() ? "Enter: buscar dispositivos" :
@@ -87,7 +87,7 @@ namespace Menu {
         for (size_t i = inicio; i < total && i < inicio + linhasVisiveis; ++i) {
             if (!linhas.inclui(i - inicio)) continue;
             const auto simbolo = emConectividade ? iconesRede[i] : emSistema ? simbolos[armazenamento][i] : Icones::submenus[estado.categoria()][i];
-            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[armazenamento][i] : itens[estado.categoria()][i];
+            const auto nome = emConectividade ? redes[i] : emSistema ? opcoes[armazenamento][i] : estado.item(i).nome;
             const bool radio = emConectividade && i > 0;
             const bool ligado = radio && Conectividade::ativo(radios[i - 1]);
             const char* status = radio ? (ligado ? "Ligado" : "Desligado") : nullptr;

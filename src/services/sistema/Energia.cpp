@@ -1,4 +1,5 @@
 #include "Energia.h"
+#include "services/sistema/Entrada.h"
 #include <M5Cardputer.h>
 #include <esp32-hal-rgb-led.h>
 #include <tusb.h>
@@ -131,7 +132,7 @@ namespace Energia {
 
     Inatividade::Evento atualizarTela(bool atividadeG0, bool manterAcesa) {
         using Evento = Inatividade::Evento;
-        const bool tecla = atividadeG0 || M5Cardputer.Keyboard.isPressed() != 0;
+        const bool tecla = atividadeG0 || Entrada::quantidade() != 0;
         const auto evento = tempo.atualizar(millis(), tecla, manterAcesa);
         auto& tela = M5Cardputer.Display;
         if (evento == Evento::Apagar) {

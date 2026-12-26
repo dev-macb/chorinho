@@ -15,6 +15,7 @@
 #include <sys/stat.h>
 #include <cerrno>
 #include <atomic>
+#include <mutex>
 #include <unistd.h>
 
 namespace Cartao {
@@ -36,7 +37,8 @@ namespace Cartao {
     static uint8_t setorInicial[512];
     static Dados sd;
     static uint8_t setor[512];
-    static std::atomic<bool> conectado{false};
+    static std::mutex montagem;
+    static std::atomic<Uso> dono{Uso::Livre};
     static constexpr int cs = 12;
     static constexpr uint32_t frequencia = 25000000;
     static uint8_t unidadeUsb = 0xff;
@@ -44,23 +46,30 @@ namespace Cartao {
     static void iniciarSpi() { SPI.begin(40, 39, 14, cs); }
 
     namespace AcessoUsb {
-        uint32_t abrir() {
-            if (montado() || unidadeUsb != 0xff) return 0;
+        uint32_t montar() {
+            std::lock_guard<std::mutex> trava(montagem);
+            if (dono != Uso::Livre) return 0;
             iniciarSpi();
             unidadeUsb = sdcard_init(cs, &SPI, frequencia);
             if (unidadeUsb == 0xff) return 0;
             if (!(disk_initialize(unidadeUsb) & STA_NOINIT)) {
                 const auto setores = sdcard_num_sectors(unidadeUsb);
-                if (setores && sdcard_sector_size(unidadeUsb) == 512) return setores;
+                if (setores && sdcard_sector_size(unidadeUsb) == 512) {
+                    dono = Uso::Usb;
+                    return setores;
+                }
             }
-            fechar();
+            sdcard_uninit(unidadeUsb);
+            unidadeUsb = 0xff;
             return 0;
         }
 
-        void fechar() {
-            if (unidadeUsb == 0xff) return;
+        void desmontar() {
+            std::lock_guard<std::mutex> trava(montagem);
+            if (dono != Uso::Usb) return;
             sdcard_uninit(unidadeUsb);
             unidadeUsb = 0xff;
+            dono = Uso::Livre;
         }
 
         bool ler(uint32_t lba, uint8_t* dados, unsigned setores) {
@@ -76,12 +85,8 @@ namespace Cartao {
 
     const Dados& dados() { return sd; }
 
-    void fechar() {
-        conectado.store(false);
-        unidade.end();
-    }
-
-    bool montado() { return conectado.load(); }
+    static bool usoLocal(Uso uso) { return uso != Uso::Livre && uso != Uso::Usb; }
+    bool montado() { return usoLocal(dono.load()); }
 
     bool presente() {
         return unidade.cardType() != CARD_NONE && unidade.readRAW(setor, 0);
@@ -93,37 +98,51 @@ namespace Cartao {
         return errno == ENOENT && mkdir(caminho, 0777) == 0;
     }
 
-    static bool conectar() {
-        if (unidadeUsb != 0xff) return false;
+    // Chamadas com a trava de montagem. O dono só é publicado após validar o volume.
+    static void desmontarVolume() {
+        unidade.end();
+        dono = Uso::Livre;
+    }
+
+    static bool montarVolume(Uso uso) {
         filtro = Filtro::Todos;
-        fechar();
         sd.pasta = Pasta{};
         iniciarSpi();
         if (!unidade.begin(cs, SPI, frequencia, "/sd", 5, false)) return false;
         if (!presente()) {
-            fechar();
+            desmontarVolume();
             return false;
         }
         memcpy(setorInicial, setor, sizeof setor);
-        conectado.store(true);
+        if (uso != Uso::Gravador) {
+            sd.total = unidade.totalBytes();
+            sd.usado = unidade.usedBytes();
+            if (!sd.total || sd.usado > sd.total || !presente()) {
+                desmontarVolume();
+                return false;
+            }
+        }
+        dono = uso;
         return true;
     }
 
-    bool montarGravador() {
-        return conectar();
+    bool montar(Uso uso) {
+        std::lock_guard<std::mutex> trava(montagem);
+        return usoLocal(uso) && dono == Uso::Livre && montarVolume(uso);
     }
 
-    bool montar() {
-        if (!conectar()) return false;
-        sd.total = unidade.totalBytes();
-        sd.usado = unidade.usedBytes();
-        return sd.total && sd.usado <= sd.total && presente();
+    void desmontar(Uso uso) {
+        std::lock_guard<std::mutex> trava(montagem);
+        if (usoLocal(uso) && dono == uso) desmontarVolume();
     }
 
     bool formatar() {
-        if (!presente() || memcmp(setorInicial, setor, sizeof setor) != 0) return false;
-        if (!unidade.criarVolume()) return false;
-        return montar();
+        std::lock_guard<std::mutex> trava(montagem);
+        if (dono != Uso::Explorador || !presente() ||
+            memcmp(setorInicial, setor, sizeof setor) != 0) return false;
+        const bool formatado = unidade.criarVolume();
+        desmontarVolume();
+        return formatado && montarVolume(Uso::Explorador);
     }
 
     // A referência é a borda da página anterior ou a pasta de onde voltamos.
@@ -165,16 +184,20 @@ namespace Cartao {
     }
 
     bool montarAudio() {
-        if (!montar()) return false;
+        if (!montar(Uso::Explorador)) return false;
         filtro = Filtro::Audio;
         sd.pasta = Pasta::audio();
-        return listar();
+        if (listar()) return true;
+        desmontar(Uso::Explorador);
+        return false;
     }
 
     bool montarScripts() {
-        if (!montar()) return false;
+        if (!montar(Uso::Explorador)) return false;
         filtro = Filtro::Scripts;
-        return sd.pasta.entrar("scripts") && listar();
+        if (sd.pasta.entrar("scripts") && listar()) return true;
+        desmontar(Uso::Explorador);
+        return false;
     }
 
     bool listar() {

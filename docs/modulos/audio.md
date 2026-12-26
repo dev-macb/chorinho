@@ -17,7 +17,7 @@ O reprodutor não avança para a próxima faixa nem permite buscar um ponto.
 
 ## Gravador
 
-[Gravador.cpp](../../src/ui/telas/gravador/Gravador.cpp) captura PCM mono de 16 bits a 16 kHz em blocos de 512 amostras, ou 32 ms. São 32.000 bytes por segundo. O alto-falante fica desligado enquanto o microfone está em uso.
+[Microfone.cpp](../../src/services/audio/Microfone.cpp) captura PCM mono de 16 bits a 16 kHz em blocos de 512 amostras, ou 32 ms. São 32.000 bytes por segundo. A saída de áudio fica suspensa durante a captura. [Som.h](../../src/services/audio/Som.h) reserva os canais 0 a 3 para prévia de volume, diagnóstico, avisos e reprodução, respectivamente.
 
 O bloco só é gravado se tiver sido pedido com a gravação ativa. Isso evita que amostras anteriores ao início ou à retomada entrem no arquivo.
 

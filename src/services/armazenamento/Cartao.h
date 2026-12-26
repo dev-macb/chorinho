@@ -14,14 +14,15 @@ namespace Cartao {
         const Entrada& atual() const { return entradas[pasta.indice()]; }
     };
     const Dados& dados();
-    bool montar();
-    bool montarGravador();
+    enum class Uso { Livre, Explorador, Gravador, Diagnostico, Perfil, Usb };
+    // Reserva o volume local até desmontar com o mesmo uso.
+    bool montar(Uso uso);
     bool garantirPasta(const char* caminho);
     bool formatar();
     bool presente();
     // Consulta sem acessar o cartão, segura durante uma operação.
     bool montado();
-    void fechar();
+    void desmontar(Uso uso);
     bool listar();
     bool montarScripts();
     bool montarAudio();

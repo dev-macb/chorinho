@@ -97,7 +97,7 @@ void teste_listas_circulares() {
     for (size_t i = 0; i < Menu::quantidade; ++i) {
         menu.aplicar(Menu::Acao::Confirmar);
         TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
-        TEST_ASSERT_EQUAL_STRING("Voltar", Menu::itens[i][menu.linha()]);
+        TEST_ASSERT_EQUAL_STRING("Voltar", menu.item(menu.linha()).nome);
         menu.aplicar(Menu::Acao::Cima);
         TEST_ASSERT_EQUAL_UINT(totais[i] - 1, menu.linha());
         if (i != 4) TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Confirmar));
@@ -114,7 +114,7 @@ void teste_sobre_preserva_foco() {
     menu.aplicar(Acao::Esquerda);
     menu.aplicar(Acao::Confirmar);
     menu.aplicar(Acao::Cima);
-    TEST_ASSERT_EQUAL_STRING("Sobre", Menu::itens[menu.categoria()][menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Sobre", menu.item(menu.linha()).nome);
     const Acao saidas[] = {Acao::Voltar, Acao::Confirmar};
     for (auto saida : saidas) {
         TEST_ASSERT_TRUE(menu.aplicar(Acao::Confirmar));
@@ -133,7 +133,7 @@ void teste_tela_notificacao() {
     const char* ordem[] = {"Voltar", "Data e Hora", "Tela e Notificação", "Energia",
                            "Armazenamento", "Conectividade", "Sobre"};
     for (auto nome : ordem) {
-        TEST_ASSERT_EQUAL_STRING(nome, itens[menu.categoria()][menu.linha()]);
+        TEST_ASSERT_EQUAL_STRING(nome, menu.item(menu.linha()).nome);
         TEST_ASSERT_EQUAL(!strcmp(nome, "Data e Hora"), menu.dataHoraSelecionada());
         TEST_ASSERT_EQUAL(!strcmp(nome, "Tela e Notificação"), menu.telaSelecionada());
         TEST_ASSERT_EQUAL(!strcmp(nome, "Energia"), menu.energiaSelecionada());
@@ -224,7 +224,7 @@ void teste_sd_selecao() {
     e.aplicar(Menu::Acao::Confirmar);
     e.aplicar(Menu::Acao::Baixo);
     TEST_ASSERT_TRUE(e.cartaoSelecionado());
-    TEST_ASSERT_EQUAL_STRING("Cartão SD", Menu::itens[e.categoria()][e.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Cartão SD", e.item(e.linha()).nome);
 }
 
 void teste_sd_retorno() {
@@ -268,7 +268,7 @@ void teste_interno_selecao() {
     e.aplicar(Menu::Acao::Cima);
     TEST_ASSERT_TRUE(e.internoSelecionado());
     TEST_ASSERT_FALSE(e.cartaoSelecionado());
-    TEST_ASSERT_EQUAL_STRING("Interno", Menu::itens[e.categoria()][e.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Interno", e.item(e.linha()).nome);
 }
 
 void teste_espaco() {
@@ -656,45 +656,45 @@ void teste_modulos_e_ferramentas() {
     TEST_ASSERT_TRUE(menu.emBluetooth());
     TEST_ASSERT_FALSE(menu.emUsb());
     TEST_ASSERT_EQUAL_UINT(5, menu.total());
-    TEST_ASSERT_EQUAL_STRING("Voltar", itensBluetooth[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Voltar", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.enumeracaoBleSelecionada());
     TEST_ASSERT_FALSE(menu.tecladoBluetoothSelecionado());
-    TEST_ASSERT_EQUAL_STRING("Enumerar", itensBluetooth[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Enumerar", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.tecladoBluetoothSelecionado());
     TEST_ASSERT_FALSE(menu.tecladoUsbSelecionado());
-    TEST_ASSERT_EQUAL_STRING("Teclado", itensBluetooth[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Teclado", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.badBleSelecionado());
     TEST_ASSERT_FALSE(menu.badUsbSelecionado());
-    TEST_ASSERT_EQUAL_STRING("BadBLE", itensBluetooth[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("BadBLE", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.spamBleSelecionado());
-    TEST_ASSERT_EQUAL_STRING("SpamBLE", itensBluetooth[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("SpamBLE", menu.item(menu.linha()).nome);
     TEST_ASSERT_FALSE(menu.aplicar(Acao::Confirmar));
     menu.aplicar(Acao::Voltar);
     TEST_ASSERT_TRUE(menu.bluetoothSelecionado());
     menu.aplicar(Acao::Cima);
     menu.aplicar(Acao::Cima);
     menu.aplicar(Acao::Cima);
-    TEST_ASSERT_EQUAL_STRING("Periféricos externos", itens[menu.categoria()][menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Periféricos externos", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Cima);
-    TEST_ASSERT_EQUAL_STRING("GPIO / Expansão", itens[menu.categoria()][menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("GPIO / Expansão", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Cima);
-    TEST_ASSERT_EQUAL_STRING("USB", itens[menu.categoria()][menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("USB", menu.item(menu.linha()).nome);
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(menu.emUsb());
     TEST_ASSERT_EQUAL_UINT(4, menu.total());
-    TEST_ASSERT_EQUAL_STRING("Voltar", itensUsb[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Voltar", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.transferenciasSelecionada());
-    TEST_ASSERT_EQUAL_STRING("Transferências", itensUsb[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Transferências", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.tecladoUsbSelecionado());
     TEST_ASSERT_FALSE(menu.badUsbSelecionado());
-    TEST_ASSERT_EQUAL_STRING("Teclado", itensUsb[menu.linha()]);
+    TEST_ASSERT_EQUAL_STRING("Teclado", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.badUsbSelecionado());
     menu.aplicar(Acao::Voltar);
@@ -706,7 +706,7 @@ void teste_modulos_e_ferramentas() {
     menu.aplicar(Acao::Numero3);
     const char* ferramentas[] = {"Voltar", "Relógio", "Reprodutor de áudio", "Gravador", "Diagnóstico"};
     for (auto nome : ferramentas) {
-        TEST_ASSERT_EQUAL_STRING(nome, itens[menu.categoria()][menu.linha()]);
+        TEST_ASSERT_EQUAL_STRING(nome, menu.item(menu.linha()).nome);
         TEST_ASSERT_EQUAL(!strcmp(nome, "Relógio"), menu.relogioSelecionado());
         TEST_ASSERT_EQUAL(!strcmp(nome, "Gravador"), menu.gravadorSelecionado());
         TEST_ASSERT_EQUAL(!strcmp(nome, "Reprodutor de áudio"), menu.reprodutorSelecionado());

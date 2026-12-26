@@ -39,12 +39,7 @@ O par `release` e `acquire` garante que a interface enxergue os dados completos 
 
 ## Posse do cartão
 
-`Cartao` mantém um único volume e uma única pasta atual, sem mutex próprio. A exclusão depende de duas condições:
-
-- Só uma ferramenta fica em primeiro plano.
-- A interface não consulta os dados enquanto a tarefa trabalha.
-
-O compartilhamento USB é a exceção com proteção explícita. O FAT local e o acesso MSC nunca ficam ativos juntos: cada um recusa a abertura se o outro estiver em uso. Ao criar um fluxo novo com o cartão, respeite essa posse.
+`Cartao` serializa a montagem e a desmontagem e concede acesso exclusivo a um consumidor por vez. Explorador, Gravador, Diagnóstico e perfil JSON usam o volume FAT local. O disco USB recebe acesso por setores. Cada consumidor local mantém a posse até concluir sua operação e fechar seus arquivos. O Explorador pode manter a posse entre operações e aguarda a tarefa em andamento antes de desmontar ao cancelar.
 
 O gravador e o reprodutor acessam o cartão em blocos curtos no próprio loop.
 
@@ -53,7 +48,7 @@ O gravador e o reprodutor acessam o cartão em blocos curtos no próprio loop.
 | Recurso | Divisão |
 |---|---|
 | Alto-falante | Canal 0: prévia do volume. 1: diagnóstico. 2: avisos do relógio. 3: reprodutor |
-| Microfone e alto-falante | Uso alternado. O gravador desliga o alto-falante ao abrir e o religa ao encerrar |
+| Microfone e alto-falante | Uso alternado. `Microfone` pede a `Som` que suspenda a saída ao abrir a captura e a restaure ao encerrar |
 | RMT | Primeiro canal de transmissão: LED RGB. Canal 3: emissor IR |
 | Controlador BLE | Preferência do usuário, teclado HID e busca se alternam. Teclado e busca guardam o estado anterior e o restauram ao fechar |
 | Iluminação e LED | Dividem a mesma alimentação. Com o LED de alimentação aceso, a luz de fundo fica no máximo |

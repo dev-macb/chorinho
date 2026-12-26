@@ -9,19 +9,41 @@ namespace Menu {
     };
     constexpr size_t quantidade = sizeof(nomes) / sizeof(nomes[0]);
 
-    constexpr size_t linhaDiagnostico = 4;
+    enum class Destino {
+        Nenhum, Voltar, Instalados, Gerenciar, Wifi, Bluetooth, Infravermelho, Usb,
+        Gpio, Perifericos, Relogio, Reprodutor, Gravador, Diagnostico, CartaoSD, Interno,
+        DataHora, Tela, Energia, Armazenamento, Conectividade, Sobre,
+        EnumeracaoBle, TecladoBluetooth, BadBle, SpamBle, Transferencias, TecladoUsb, BadUsb
+    };
+
+    struct ItemMenu {
+        const char* nome;
+        Destino destino;
+    };
+
     constexpr size_t maxItens = 7;
-    constexpr const char* itens[][maxItens] = {
-        {"Voltar", "Instalados", "Gerenciar"},
-        {"Voltar", "Wi-Fi", "Bluetooth", "Infravermelho", "USB", "GPIO / Expansão", "Periféricos externos"},
-        {"Voltar", "Relógio", "Reprodutor de áudio", "Gravador", "Diagnóstico"},
-        {"Voltar", "Cartão SD", "Interno"},
-        {"Voltar", "Data e Hora", "Tela e Notificação", "Energia", "Armazenamento", "Conectividade", "Sobre"}
+    constexpr ItemMenu itens[][maxItens] = {
+        {{"Voltar", Destino::Voltar}, {"Instalados", Destino::Instalados}, {"Gerenciar", Destino::Gerenciar}},
+        {{"Voltar", Destino::Voltar}, {"Wi-Fi", Destino::Wifi}, {"Bluetooth", Destino::Bluetooth},
+         {"Infravermelho", Destino::Infravermelho}, {"USB", Destino::Usb}, {"GPIO / Expansão", Destino::Gpio},
+         {"Periféricos externos", Destino::Perifericos}},
+        {{"Voltar", Destino::Voltar}, {"Relógio", Destino::Relogio}, {"Reprodutor de áudio", Destino::Reprodutor},
+         {"Gravador", Destino::Gravador}, {"Diagnóstico", Destino::Diagnostico}},
+        {{"Voltar", Destino::Voltar}, {"Cartão SD", Destino::CartaoSD}, {"Interno", Destino::Interno}},
+        {{"Voltar", Destino::Voltar}, {"Data e Hora", Destino::DataHora}, {"Tela e Notificação", Destino::Tela},
+         {"Energia", Destino::Energia}, {"Armazenamento", Destino::Armazenamento},
+         {"Conectividade", Destino::Conectividade}, {"Sobre", Destino::Sobre}}
     };
     static_assert(sizeof(itens) / sizeof(itens[0]) == quantidade, "Falta submenu");
 
-    constexpr const char* itensBluetooth[] = {"Voltar", "Enumerar", "Teclado", "BadBLE", "SpamBLE"};
-    constexpr const char* itensUsb[] = {"Voltar", "Transferências", "Teclado", "BadUSB"};
+    constexpr ItemMenu itensBluetooth[] = {
+        {"Voltar", Destino::Voltar}, {"Enumerar", Destino::EnumeracaoBle}, {"Teclado", Destino::TecladoBluetooth},
+        {"BadBLE", Destino::BadBle}, {"SpamBLE", Destino::SpamBle}
+    };
+    constexpr ItemMenu itensUsb[] = {
+        {"Voltar", Destino::Voltar}, {"Transferências", Destino::Transferencias},
+        {"Teclado", Destino::TecladoUsb}, {"BadUSB", Destino::BadUsb}
+    };
 
     namespace PainelTela {
         enum Item { Voltar, Brilho, Audio, Inatividade, Bloqueio, Total };
@@ -36,66 +58,49 @@ namespace Menu {
         Navegacao<3> navegacao;
         bool sobre = false;
 
+        Destino submenuPai() const {
+            if (navegacao.nivelAtual() != 2) return Destino::Nenhum;
+            return itens[categoria()][navegacao.selecaoPai()].destino;
+        }
+
     public:
         size_t categoria() const { return navegacao.selecaoRaiz(); }
         bool noSubmenu() const { return !navegacao.naRaiz(); }
         size_t anterior() const { return (categoria() + quantidade - 1) % quantidade; }
         size_t proxima() const { return (categoria() + 1) % quantidade; }
 
-        bool emUsb() const { return navegacao.nivelAtual() == 2 && navegacao.selecaoPai() == 4; }
-        bool emBluetooth() const { return navegacao.nivelAtual() == 2 && navegacao.selecaoPai() == 2; }
-        bool bluetoothSelecionado() const {
-            return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 2;
+        bool emUsb() const { return submenuPai() == Destino::Usb; }
+        bool emBluetooth() const { return submenuPai() == Destino::Bluetooth; }
+
+        const ItemMenu& item(size_t indice) const {
+            if (emUsb()) return itensUsb[indice];
+            if (emBluetooth()) return itensBluetooth[indice];
+            return itens[categoria()][indice];
         }
-        bool enumeracaoBleSelecionada() const { return emBluetooth() && linha() == 1; }
-        bool tecladoBluetoothSelecionado() const { return emBluetooth() && linha() == 2; }
-        bool badBleSelecionado() const { return emBluetooth() && linha() == 3; }
-        bool spamBleSelecionado() const { return emBluetooth() && linha() == 4; }
-        bool infravermelhoSelecionado() const {
-            return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 3;
-        }
-        bool usbSelecionado() const {
-            return navegacao.nivelAtual() == 1 && categoria() == 1 && linha() == 4;
-        }
-        bool transferenciasSelecionada() const { return emUsb() && linha() == 1; }
-        bool tecladoUsbSelecionado() const { return emUsb() && linha() == 2; }
-        bool badUsbSelecionado() const { return emUsb() && linha() == 3; }
-        bool relogioSelecionado() const {
-            return noSubmenu() && categoria() == 2 && linha() == 1;
-        }
-        bool reprodutorSelecionado() const {
-            return noSubmenu() && categoria() == 2 && linha() == 2;
-        }
-        bool gravadorSelecionado() const {
-            return noSubmenu() && categoria() == 2 && linha() == 3;
-        }
-        bool diagnosticoSelecionado() const {
-            return noSubmenu() && categoria() == 2 && linha() == linhaDiagnostico;
-        }
-        bool internoSelecionado() const {
-            return noSubmenu() && categoria() == 3 && linha() == 2;
-        }
-        bool cartaoSelecionado() const {
-            return noSubmenu() && categoria() == 3 && linha() == 1;
-        }
-        bool dataHoraSelecionada() const {
-            return noSubmenu() && categoria() == 4 && linha() == 1;
-        }
-        bool telaSelecionada() const {
-            return noSubmenu() && categoria() == 4 && linha() == 2;
-        }
-        bool energiaSelecionada() const {
-            return noSubmenu() && categoria() == 4 && linha() == 3;
-        }
-        bool armazenamentoSelecionado() const {
-            return noSubmenu() && categoria() == 4 && linha() == 4;
-        }
-        bool conectividadeSelecionada() const {
-            return noSubmenu() && categoria() == 4 && linha() == 5;
-        }
-        bool sobreSelecionado() const {
-            return noSubmenu() && categoria() == 4 && linha() == 6;
-        }
+
+        Destino destino() const { return noSubmenu() ? item(linha()).destino : Destino::Nenhum; }
+        bool bluetoothSelecionado() const { return destino() == Destino::Bluetooth; }
+        bool enumeracaoBleSelecionada() const { return destino() == Destino::EnumeracaoBle; }
+        bool tecladoBluetoothSelecionado() const { return destino() == Destino::TecladoBluetooth; }
+        bool badBleSelecionado() const { return destino() == Destino::BadBle; }
+        bool spamBleSelecionado() const { return destino() == Destino::SpamBle; }
+        bool infravermelhoSelecionado() const { return destino() == Destino::Infravermelho; }
+        bool usbSelecionado() const { return destino() == Destino::Usb; }
+        bool transferenciasSelecionada() const { return destino() == Destino::Transferencias; }
+        bool tecladoUsbSelecionado() const { return destino() == Destino::TecladoUsb; }
+        bool badUsbSelecionado() const { return destino() == Destino::BadUsb; }
+        bool relogioSelecionado() const { return destino() == Destino::Relogio; }
+        bool reprodutorSelecionado() const { return destino() == Destino::Reprodutor; }
+        bool gravadorSelecionado() const { return destino() == Destino::Gravador; }
+        bool diagnosticoSelecionado() const { return destino() == Destino::Diagnostico; }
+        bool internoSelecionado() const { return destino() == Destino::Interno; }
+        bool cartaoSelecionado() const { return destino() == Destino::CartaoSD; }
+        bool dataHoraSelecionada() const { return destino() == Destino::DataHora; }
+        bool telaSelecionada() const { return destino() == Destino::Tela; }
+        bool energiaSelecionada() const { return destino() == Destino::Energia; }
+        bool armazenamentoSelecionado() const { return destino() == Destino::Armazenamento; }
+        bool conectividadeSelecionada() const { return destino() == Destino::Conectividade; }
+        bool sobreSelecionado() const { return destino() == Destino::Sobre; }
         bool emSobre() const { return sobre; }
         size_t linha() const { return navegacao.selecionado(); }
         size_t total() const {
@@ -103,7 +108,7 @@ namespace Menu {
             if (emUsb()) return sizeof(itensUsb) / sizeof(itensUsb[0]);
             const auto& lista = itens[categoria()];
             size_t n = 0;
-            while (n < sizeof(lista) / sizeof(lista[0]) && lista[n]) ++n;
+            while (n < sizeof(lista) / sizeof(lista[0]) && lista[n].nome) ++n;
             return n;
         }
 
@@ -125,7 +130,7 @@ namespace Menu {
                     sobre = true;
                     return true;
                 }
-                return linha() == 0 && navegacao.voltar();
+                return destino() == Destino::Voltar && navegacao.voltar();
             }
             if (noSubmenu()) {
                 if (acao != Acao::Cima && acao != Acao::Baixo) return false;

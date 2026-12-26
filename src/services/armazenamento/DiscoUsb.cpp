@@ -52,7 +52,7 @@ namespace DiscoUsb {
 
     static void liberar() {
         disco.mediaPresent(false);
-        Cartao::AcessoUsb::fechar();
+        Cartao::AcessoUsb::desmontar();
         compartilhado = false;
     }
 
@@ -76,7 +76,7 @@ namespace DiscoUsb {
     bool abrir() {
         std::lock_guard<std::mutex> trava(acesso);
         if (compartilhado) return true;
-        setores = Cartao::AcessoUsb::abrir();
+        setores = Cartao::AcessoUsb::montar();
         if (!setores) return false;
         disco.vendorID("Chorinho");
         disco.productID("Cartao microSD");
@@ -89,7 +89,7 @@ namespace DiscoUsb {
             return transferir(lba, offset, dados, tamanho, true);
         });
         if (!disco.begin(setores, tamanhoSetor)) {
-            Cartao::AcessoUsb::fechar();
+            Cartao::AcessoUsb::desmontar();
             return false;
         }
         compartilhado = true;

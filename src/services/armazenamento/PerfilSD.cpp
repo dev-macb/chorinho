@@ -71,8 +71,10 @@ namespace PerfilSD {
     template<bool lerArquivo>
     static void executar(void*) {
         Resultado fim = Resultado::SemCartao;
-        if (Cartao::montar()) fim = lerArquivo ? importar() : exportar();
-        Cartao::fechar();
+        if (Cartao::montar(Cartao::Uso::Perfil)) {
+            fim = lerArquivo ? importar() : exportar();
+            Cartao::desmontar(Cartao::Uso::Perfil);
+        }
         estado.store(fim);
     }
 

@@ -42,8 +42,12 @@ Nenhum deles grava a placa. A verificação de camadas e seus testes são execut
 ```
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest -b scripts.test_verificar_camadas
+.\.venv\Scripts\python.exe -m unittest discover -b -s scripts -p test_verificar_camadas.py
 ```
+
+## GitHub Actions
+
+O [workflow Firmware](../../.github/workflows/firmware.yml) roda em pull requests, em pushes para `main` e `dev` e por acionamento manual. Ele verifica as camadas, compila o ambiente `cardputer` e roda os testes Python e nativos. Após a aprovação dessas etapas, o binário da aplicação `firmware.bin` fica disponível em **Artifacts**, no artefato `chorinho-cardputer-<sha>` da execução.
 
 ## Gravação na placa
 
