@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.metricas_ui import resumir
+from tools.metricas_ui import resumir
 
 
 class TesteMetricas(unittest.TestCase):

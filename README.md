@@ -15,6 +15,8 @@ O projeto está em desenvolvimento, na versão `0.2.0-dev`. O [manual](docs/manu
 
 ## Como começar
 
+Para baixar o firmware publicado, acesse [GitHub Releases](https://github.com/dev-macb/chorinho/releases).
+
 [Prepare o ambiente](docs/desenvolvimento/README.md#instalação-no-windows-x64) no Windows e, na raiz do projeto, compile o firmware:
 
 ```powershell

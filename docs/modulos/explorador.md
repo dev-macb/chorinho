@@ -19,7 +19,7 @@ Três funções recebem o estado e devolvem um comando, sem acessar o cartão ou
 
 Dentro da página, mover o foco só altera um índice. Atravessar a borda da página exige ler o cartão. O retorno depende do modo: na raiz do cartão, mostra o resumo. Na raiz de áudio e na lista de scripts, fecha o explorador. Dentro de uma subpasta, restaura a seleção da pasta anterior.
 
-Para acrescentar um destino, teste primeiro a decisão em `test/test_navegacao/test_explorador.h` e implemente o efeito em `Explorador.cpp`.
+Para acrescentar um destino, teste primeiro a decisão em `tests/native/test_navegacao/test_explorador.h` e implemente o efeito em `Explorador.cpp`.
 
 ## Operações em segundo plano
 
