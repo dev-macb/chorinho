@@ -1,14 +1,14 @@
 #include <config/Firmware.h>
 #include <M5Cardputer.h>
-#include "ui/abertura/Abertura.h"
-#include "ui/menu/Menu.h"
+#include "ui/telas/abertura/Abertura.h"
+#include "app/Aplicacao.h"
 #include "ui/Desempenho.h"
-#include "services/TecladoUsb.h"
+#include "services/conectividade/TecladoUsb.h"
 #include "config/Preferencias.h"
-#include "services/Ajustes.h"
-#include "services/Energia.h"
-#include "services/Conectividade.h"
-#include "services/Infravermelho.h"
+#include "services/sistema/Ajustes.h"
+#include "services/conectividade/Conectividade.h"
+#include "services/sistema/Energia.h"
+#include "services/conectividade/Infravermelho.h"
 
 namespace {
     constexpr int rotacaoHorizontal = 0;
@@ -41,14 +41,14 @@ void loop() {
         const uint32_t tempoDecorrido = millis() - inicioAbertura;
         if (Abertura::atualizar(tempoDecorrido)) {
             emAbertura = false;
-            Menu::iniciar();
+            Aplicacao::iniciar();
         }
     } else {
-        Menu::atualizar();
+        Aplicacao::atualizar();
     }
 
 #ifdef CHORINHO_MEDIR_UI
     MetricasUI::atualizar();
 #endif
-    delay(!emAbertura && Menu::ociosoComTelaApagada() ? 20 : 5);
+    delay(!emAbertura && Aplicacao::ociosoComTelaApagada() ? 20 : 5);
 }

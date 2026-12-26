@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ui/abertura/Cachorro.h"
+#include "ui/telas/abertura/Cachorro.h"
 #include <Arduino.h>
 
 class IndicadorEspera {

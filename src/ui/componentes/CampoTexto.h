@@ -1,6 +1,6 @@
 #pragma once
 #include "Texto.h"
-#include <core/EntradaTexto.h>
+#include <core/interface/EntradaTexto.h>
 
 namespace Menu {
     inline uint64_t teclasFisicasPressionadas() {

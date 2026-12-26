@@ -1,7 +1,7 @@
 #include "ui/Desempenho.h"
 #include "Lista.h"
 #include "config/Preferencias.h"
-#include <core/Rolagem.h>
+#include <core/interface/Rolagem.h>
 
 namespace Menu {
     // O rótulo pode vir de uma variável local ou de uma página do cartão SD.
