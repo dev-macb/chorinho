@@ -4,7 +4,7 @@ Compilar e passar nos testes não comprova o funcionamento no dispositivo. Uma m
 
 ## Testes automatizados
 
-As suítes nativas usam Unity e rodam no computador, no ambiente `native` do PlatformIO. Cobrem o `core`, o formato do perfil e o decodificador de MP3. Não comprovam o funcionamento do hardware.
+As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `native` do PlatformIO. Cobrem o `core`, o formato do perfil e o decodificador de MP3. Não comprovam o funcionamento do hardware.
 
 | Suíte | Cobertura |
 |---|---|
@@ -14,13 +14,13 @@ As suítes nativas usam Unity e rodam no computador, no ambiente `native` do Pla
 | `test_navegacao` | Menus, explorador, cartão, áudio, gravador, teclado, diagnóstico, perfil, layout e métricas |
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 
-| Script em `scripts` | Função |
+| Ferramenta em `tools/` | Função |
 |---|---|
 | `backup.py` | Cópia e verificação da flash |
 | `metricas_ui.py` | Resumo do desempenho da interface |
 | `verificar_camadas.py` | Dependências entre camadas |
 
-Os scripts `test_*.py` da mesma pasta testam essas ferramentas sem precisar da placa.
+Os testes Python em `tests/python/` exercitam essas ferramentas sem precisar da placa.
 
 ## Conferência rápida
 

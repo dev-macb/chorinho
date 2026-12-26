@@ -13,7 +13,7 @@ O backup preserva o conteúdo instalado no momento da leitura, incluindo partiç
 
 ```powershell
 $porta = Read-Host "Porta USB do Cardputer (COM seguida do numero)"
-.\.venv\Scripts\python.exe scripts\backup.py --porta $porta
+.\.venv\Scripts\python.exe tools\backup.py --porta $porta
 ```
 
 O script usa o esptool 4.5.1 do PlatformIO, sem carregar stub. Configura os parâmetros SPI temporariamente em RAM. Recusa proteção detectada, chip ou capacidade incompatível. Em caso de falha, não force a operação. Um arquivo parcial não serve para restauração.
@@ -22,7 +22,7 @@ O script usa o esptool 4.5.1 do PlatformIO, sem carregar stub. Configura os par�
 
 ```powershell
 $pasta = Read-Host "Caminho da pasta do backup"
-.\.venv\Scripts\python.exe scripts\backup.py --verificar $pasta
+.\.venv\Scripts\python.exe tools\backup.py --verificar $pasta
 ```
 
 6. Desconecte o USB com a chave em OFF. Para iniciar normalmente, ligue novamente sem pressionar G0. Registre a versão exibida, se disponível. A verificação dos arquivos não comprova o funcionamento após uma restauração.
@@ -39,4 +39,4 @@ O [executável indicado pelo fabricante](https://m5stack.oss-cn-shenzhen.aliyunc
 62C909E5B6AF57FA0B83AD731578D26726F2FD44B641ACD1D7E9621190C42BB3
 ```
 
-Para testar a rotina sem placa, execute `.\.venv\Scripts\python.exe -m unittest -b scripts.test_backup`. Nenhum teste simulado substitui a captura real.
+Para testar a rotina sem placa, execute `.\.venv\Scripts\python.exe -m unittest discover -b -s tests/python -p test_backup.py`. Nenhum teste simulado substitui a captura real.

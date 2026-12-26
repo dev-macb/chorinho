@@ -2,7 +2,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from verificar_camadas import verificar
+from tools.verificar_camadas import verificar
 
 
 class Camadas(unittest.TestCase):

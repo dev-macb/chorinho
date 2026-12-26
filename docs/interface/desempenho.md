@@ -14,13 +14,13 @@ O primeiro comando gera `.pio/build/cardputer_metricas/firmware.bin` sem gravar 
 Feche outros monitores da mesma porta. No exemplo, substitua `COM7` pela porta identificada. A captura dura 60 segundos e produz um CSV por tela, ordenado pelo tempo total de desenho.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/metricas_ui.py --porta COM7 --segundos 60 | Set-Content -Encoding utf8 metricas.csv
+.\.venv\Scripts\python.exe tools/metricas_ui.py --porta COM7 --segundos 60 | Set-Content -Encoding utf8 metricas.csv
 ```
 
 Para resumir um log serial UTF-8 já salvo, execute o mesmo programa com `--arquivo`.
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/metricas_ui.py --arquivo sessao.log
+.\.venv\Scripts\python.exe tools/metricas_ui.py --arquivo sessao.log
 ```
 
 A transmissão é feita a 115200 baud. O firmware encerra uma janela a cada cinco segundos ou quando outra tela é desenhada. A primeira janela pode incluir tempo anterior à conexão. Para comparar duas versões, abra a captura antes de entrar na tela de interesse, repita a mesma sequência e saia da tela alguns segundos antes do fim da captura. Use uma sessão por arquivo.

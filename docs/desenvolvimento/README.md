@@ -28,21 +28,19 @@ Em uma instalação nova, compile antes de testar. A primeira compilação baixa
 
 ## Comandos
 
+Execute os comandos na raiz do repositório. O PlatformIO usa `src/` e `include/` para o firmware e `tests/native/` para as suítes C++. As ferramentas Python ficam em `tools/` e seus testes em `tests/python/`. A pasta `artifacts/` é reservada para saídas geradas e fica fora do Git.
+
 | Comando | Resultado |
 |---|---|
-| `.\chorinho.cmd testar` | Testes dos scripts de backup e de métricas e suítes nativas |
+| `.\chorinho.cmd testar` | Testes Python em `tests/python/` e suítes nativas em `tests/native/` |
 | `.\chorinho.cmd compilar` | `.pio/build/cardputer/firmware.bin`, somente a aplicação |
 | `.\chorinho.cmd medir` | `.pio/build/cardputer_metricas/firmware.bin`, com o [coletor de métricas](../interface/desempenho.md) |
 | `.\chorinho.cmd portas` | Lista os dispositivos seriais |
 
-Nenhum deles grava a placa. A verificação de camadas e seus testes são executados à parte:
+Nenhum deles grava a placa. Para verificar as dependências entre camadas no código atual, execute:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\verificar_camadas.py
-```
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -b -s scripts -p test_verificar_camadas.py
+.\.venv\Scripts\python.exe tools\verificar_camadas.py
 ```
 
 ## GitHub Actions

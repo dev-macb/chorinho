@@ -30,7 +30,7 @@ Cada camada usa apenas as que estão abaixo dela, e pode pular níveis.
 
 `include/third_party` guarda o `dr_mp3`, fora das camadas.
 
-[verificar_camadas.py](../../scripts/verificar_camadas.py) lê as diretivas `#include` de `include` e `src`, resolve cada arquivo do projeto e falha quando o destino pertence a uma camada acima da origem. Também acusa caminhos de camada que não existem. Cabeçalhos de bibliotecas são ignorados.
+[verificar_camadas.py](../../tools/verificar_camadas.py) lê as diretivas `#include` de `include` e `src`, resolve cada arquivo do projeto e falha quando o destino pertence a uma camada acima da origem. Também acusa caminhos de camada que não existem. Cabeçalhos de bibliotecas são ignorados.
 
 ## Decisão e efeito
 

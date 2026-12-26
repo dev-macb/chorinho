@@ -15,8 +15,8 @@ echo Uso: chorinho.cmd testar ^| compilar ^| medir ^| portas
 exit /b 2
 
 :testar
-echo Testando backup e relatorios da interface...
-"%ferramentas%\python.exe" -m unittest -b scripts.test_backup scripts.test_metricas_ui
+echo Testando as ferramentas Python...
+"%ferramentas%\python.exe" -m unittest discover -b -s tests/python -p "test_*.py"
 if errorlevel 1 exit /b 1
 
 echo Testando os menus no computador...

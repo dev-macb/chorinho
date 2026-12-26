@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
-from scripts.backup import TAMANHO_BLOCO, TAMANHO_FLASH, capturar, verificar
+from tools.backup import TAMANHO_BLOCO, TAMANHO_FLASH, capturar, verificar
 
 BLOCOS_POR_LEITURA = TAMANHO_FLASH // TAMANHO_BLOCO
 
