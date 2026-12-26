@@ -2,7 +2,7 @@
 
 Este plano registra as mudanças previstas. O estado atual está na [arquitetura](../arquitetura/README.md).
 
-As etapas 1 a 5 foram implementadas. A etapa 6 tem um [workflow no GitHub Actions](../../.github/workflows/firmware.yml) para verificar camadas, compilar, testar e publicar o binário. A validação de bancada das etapas recentes e parte da medição da linha de base estão pendentes.
+As etapas 1 a 5 foram implementadas. A etapa 6 foi concluída com a primeira execução do GitHub Actions e a gravação verificada do artefato no Cardputer. Os testes manuais de bancada e parte da medição da linha de base continuam pendentes.
 
 ## Problemas encontrados
 
@@ -75,6 +75,13 @@ Cada etapa é um PR pequeno, compila sozinha e pode ser revertida.
 | 4. Telas | Contrato, registro e identificadores no menu, uma tela por commit | Médio |
 | 5. Telas grandes | Dividir Explorador e Configurações | Médio |
 | 6. Garantia | Script que recusa dependência entre camadas no sentido errado, rodando no Actions; documentação atualizada | Baixo |
+
+## Resultado da etapa 6
+
+- **GitHub Actions.** A primeira execução do [workflow Firmware](../../.github/workflows/firmware.yml), disparada pelo push do commit `1acce30` na branch `dev`, concluiu com sucesso. Passaram a compilação do ambiente `cardputer`, os testes Python e nativos e a verificação de dependências entre camadas. [Execução 51985112599](https://github.com/dev-macb/chorinho/actions/runs/51985112599)
+- **Artefato.** O ZIP publicado teve o SHA-256 conferido após o download e contém o `firmware.bin` de **2.076.592 bytes**. [Artefato 17926428563](https://github.com/dev-macb/chorinho/actions/runs/51985112599/artifacts/17926428563)
+- **Gravação.** O binário do artefato foi gravado na partição `app0` do Cardputer v1.1, no endereço `0x10000`, pela `COM3`. O esptool verificou a integridade dos dados gravados.
+- **Validação manual pendente.** A execução do roteiro de teclado, áudio, microSD e navegação foi adiada. O critério de aceite em bancada permanece aberto.
 
 ## Linha de base da etapa 0
 
