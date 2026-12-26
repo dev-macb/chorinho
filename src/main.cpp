@@ -10,6 +10,11 @@
 #include "services/sistema/Energia.h"
 #include "services/conectividade/Infravermelho.h"
 
+#ifdef CHORINHO_TESTE_LUA
+// Folga para medir o uso real antes de escolher o tamanho definitivo.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024)
+#endif
+
 namespace {
     constexpr int rotacaoHorizontal = 0;
     uint32_t inicioAbertura = 0;

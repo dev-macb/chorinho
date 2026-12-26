@@ -47,7 +47,7 @@ O gravador e o reprodutor acessam o cartão em blocos curtos no próprio loop.
 
 | Recurso | Divisão |
 |---|---|
-| Alto-falante | Canal 0: prévia do volume. 1: diagnóstico. 2: avisos do relógio. 3: reprodutor |
+| Alto-falante | Canal 0: prévia do volume. 1: diagnóstico. 2: avisos do relógio. 3: reprodutor. 4: apps, usado só no teste da Lua |
 | Microfone e alto-falante | Uso alternado. `Microfone` pede a `Som` que suspenda a saída ao abrir a captura e a restaure ao encerrar |
 | RMT | Primeiro canal de transmissão: LED RGB. Canal 3: emissor IR |
 | Controlador BLE | Preferência do usuário, teclado HID e busca se alternam. Teclado e busca guardam o estado anterior e o restauram ao fechar |
