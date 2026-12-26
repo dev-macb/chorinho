@@ -53,6 +53,8 @@ O ZIP contém somente a imagem da aplicação. A gravação desse binário press
 
 Envie uma tag no formato `vMAJOR.MINOR.PATCH` para publicar o `firmware.bin` em [GitHub Releases](https://github.com/dev-macb/chorinho/releases). O job de publicação usa o mesmo binário da execução de CI, depois que todas as verificações passam. Um sufixo como `-rc.1` ou `-dev` marca a versão como pré-release.
 
+O build de uma tag usa o nome dela sem o prefixo `v` na abertura, na tela **Sobre** e no log serial. Por exemplo, `v0.2.0-rc.1` aparece como `0.2.0-rc.1`. As compilações sem tag usam `0.2.0-dev`.
+
 Por exemplo, em um commit já revisado:
 
 ```powershell
