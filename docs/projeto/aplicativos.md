@@ -9,7 +9,7 @@ O Chorinho executa um app Lua de cada vez pelo menu **Apps → Instalados**. O a
 | Ferramenta | Firmware | Usa os serviços nativos |
 | App Lua | Cartão microSD | Extensão instalada pelo usuário e executada pela API pública |
 
-A API 1 oferece desenho, teclado, som, tempo e dados salvos. O [Ventura 0.1.0](../../exemplos/apps/ventura/manifesto.json) é o exemplo de integração, junto com o [Olá](../../exemplos/apps/ola/manifesto.json), que demonstra o pacote mínimo. Os testes no computador cobrem o motor e os exemplos. A validação física do módulo e do Ventura permanece pendente.
+A API 1 oferece desenho, teclado, som, tempo e dados salvos. O [Ventura 0.2.0](../../exemplos/apps/ventura/manifesto.json) é o exemplo de integração, junto com o [Olá](../../exemplos/apps/ola/manifesto.json), que demonstra o pacote mínimo. Os testes no computador cobrem o motor e os exemplos. A validação física do módulo e do Ventura permanece pendente.
 
 - [Manual de apps](../manual/apps.md) para instalar, jogar e gerenciar.
 - [Guia da API 1](../apps/README.md) para criar e distribuir apps.

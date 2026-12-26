@@ -30,6 +30,6 @@ Um bloqueio, um aviso ou o apagamento da tela para o canal `Som::Canal::Apps`, c
 | Quadro do app | 13.680 bytes para 240 × 114 pixels em 4 bits, mais a paleta |
 | Memória do motor Lua | Limite configurado de 64 KiB no Cardputer |
 | Pilha do `loop()` | Reserva configurada de 16 KiB |
-| Ventura 0.1.0 | Regras, 200 rolagens e integração com a API verificadas no computador |
+| Ventura 0.2.0 | Regras, 200 rolagens e integração com a API verificadas no computador |
 
 Heap, pilha livre, taxa de quadros, Bluetooth ligado e comportamento da remoção física do cartão ainda precisam ser medidos na placa. O [registro do A0](../projeto/viabilidade-lua.md) contém as medidas da compilação de referência, e o [roteiro de apps na placa](../desenvolvimento/testes.md#apps-lua) cobre a integração de ponta a ponta.

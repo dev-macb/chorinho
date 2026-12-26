@@ -13,29 +13,41 @@ Crie a pasta `ola` e salve os dois arquivos abaixo em UTF-8. O [exemplo completo
   "api": 1,
   "id": "ola",
   "nome": "Olá, Chorinho",
-  "versao": "1.0.0"
+  "versao": "1.1.0"
 }
 ```
 
 **`principal.lua`**
 
 ```lua
-local valor = 1
+local valor = 0
+
+function iniciar()
+  valor = salvos.ler().valor or 0
+end
 
 function tecla(nome)
-  if nome == "enter" then
-    valor = math.random(6)
+  if nome == "cima" or nome == "enter" then
+    valor = valor + 1
+  elseif nome == "baixo" then
+    valor = valor - 1
+  elseif nome == "apagar" then
+    valor = 0
   end
 end
 
 function desenhar()
   tela.limpar()
-  tela.texto(120, 28, valor, cor.destaque, 4, "centro")
-  tela.texto(120, 94, "Enter: sortear   Esc: sair", cor.secundario, 1, "centro")
+  tela.texto(120, 24, valor, cor.destaque, 4, "centro")
+  tela.texto(120, 94, "^ v: contar   Apagar: zerar", cor.secundario, 1, "centro")
+end
+
+function encerrar()
+  salvos.gravar({valor = valor})
 end
 ```
 
-Copie a pasta para `/apps/ola`, abra **Apps → Instalados → Olá, Chorinho** e pressione **Enter**. O firmware chama `desenhar()` depois do evento de tecla. Para experimentar uma mudança, saia com **Esc**, edite `principal.lua` no cartão pelo computador e abra o app novamente. A abertura relê o arquivo. Veja os passos de transferência no [manual](../manual/apps.md#instalar-o-ventura).
+Copie a pasta para `/apps/ola`, abra **Apps → Instalados → Olá, Chorinho** e pressione **Enter**. O app é um contador: cima ou Enter soma, baixo tira e Apagar zera. O firmware chama `desenhar()` depois de cada tecla. `encerrar()` guarda o valor, e `iniciar()` o recupera na próxima abertura. Para experimentar uma mudança, saia com **Esc**, edite `principal.lua` no cartão pelo computador e abra o app novamente. A abertura relê o arquivo. Veja os passos de transferência no [manual](../manual/apps.md#instalar-o-ventura).
 
 ## Formato do pacote
 
@@ -146,9 +158,9 @@ O motor verifica o prazo durante instruções da Lua e ao retornar da chamada. O
 
 ## Exemplo completo com o Ventura
 
-O [Ventura 0.1.0](../../exemplos/apps/ventura/manifesto.json) mostra como compor um app com a API 1:
+O [Ventura 0.2.0](../../exemplos/apps/ventura/manifesto.json) mostra como compor um app com a API 1:
 
-1. [`principal.lua`](../../exemplos/apps/ventura/principal.lua) carrega `regras` e `dados` no início. [`lib/regras.lua`](../../exemplos/apps/ventura/lib/regras.lua) faz o sorteio e a pontuação. [`lib/dados.lua`](../../exemplos/apps/ventura/lib/dados.lua) usa linhas, círculos, triângulos e bitmaps para desenhar faces e dígitos.
+1. [`principal.lua`](../../exemplos/apps/ventura/principal.lua) carrega `regras` e `dados` no início. [`lib/regras.lua`](../../exemplos/apps/ventura/lib/regras.lua) faz o sorteio e a pontuação. [`lib/dados.lua`](../../exemplos/apps/ventura/lib/dados.lua) usa linhas, círculos, triângulos e bitmaps para desenhar faces, moedas e dígitos.
 2. `tecla` muda a quantidade e o tipo de dados ou inicia a rolagem. O resultado é sorteado no início. `atualizar(dt)` avança a animação até a revelação, e `desenhar()` exibe o quadro.
 3. O jogo toca efeitos com `som.tom()`, lê as escolhas e os recordes em `iniciar()` e grava os dados quando mudam ou ao encerrar. O histórico fica na sessão.
 

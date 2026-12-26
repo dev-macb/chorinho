@@ -79,6 +79,15 @@ confere({2, 2}, 6, 4, "Todos iguais!", false)
 confere({6, 6}, 6, 12, "Máximo!", true)
 confere({4, 4, 4}, 20, 12, "Todos iguais!", true)
 confere({4, 4, 5}, 20, 13, nil, false)
+confere({2}, 2, 1, nil, false)
+confere({1}, 2, 0, nil, false)
+confere({2, 2}, 2, 2, nil, false)
+confere({2, 1, 2}, 2, 2, nil, false)
+confere({1, 1, 1}, 2, 0, "Só coroas!", false)
+confere({2, 2, 2, 2}, 2, 4, "Só caras!", true)
+assert(r.caras(1, 1) == "Cara" and r.caras(1, 0) == "Coroa")
+assert(r.caras(3, 1) == "1 cara" and r.caras(3, 0) == "0 caras")
+assert(not r.suspense({2, 2, 1}, 2) and r.suspense({1, 1, 1, 2}, 2))
 assert(not r.suspense({6}, 6))
 assert(not r.suspense({2, 2}, 6) and r.suspense({6, 1}, 6))
 assert(r.suspense({2, 2, 5}, 6) and not r.suspense({2, 3, 3}, 6))
@@ -100,15 +109,17 @@ end
 void rola_todas_as_combinacoes() {
     MotorLua motor(limites);
     iniciar(motor);
-    const int lados[] = {6, 8, 10, 12, 20, 4};
+    const int lados[] = {6, 8, 10, 12, 20, 2, 4};
     tecla(motor, "esquerda");
     tecla(motor, "esquerda");
     tecla(motor, "esquerda");
     unsigned maisDesenhos = 0;
     for (int n = 1; n <= 6; ++n) {
         for (int l : lados) {
-            char nome[8];
-            snprintf(nome, sizeof nome, "%dD%d", n, l);
+            const bool moeda = l == 2;
+            char nome[12];
+            if (moeda) snprintf(nome, sizeof nome, n == 1 ? "%d moeda" : "%d moedas", n);
+            else snprintf(nome, sizeof nome, "%dD%d", n, l);
             TEST_ASSERT_TRUE_MESSAGE(naTela(nome), nome);
             for (int vez = 0; vez < 6; ++vez) {
                 tecla(motor, "enter");
@@ -122,6 +133,13 @@ void rola_todas_as_combinacoes() {
                 passar(motor, 2.6f);
                 TEST_ASSERT_FALSE(naTela("Enter: mostrar"));
                 const int total = ultimoTotal(motor, nome);
+                if (moeda) {
+                    TEST_ASSERT_TRUE_MESSAGE(total >= 0 && total <= n, nome);
+                    TEST_ASSERT_TRUE_MESSAGE((n >= 3 && total == n) == naTela("Só caras!"), nome);
+                    TEST_ASSERT_TRUE_MESSAGE((n >= 3 && total == 0) == naTela("Só coroas!"), nome);
+                    if (n == 1) TEST_ASSERT_TRUE(naTela("Cara") != naTela("Coroa"));
+                    continue;
+                }
                 TEST_ASSERT_TRUE_MESSAGE(total >= n && total <= n * l, nome);
                 TEST_ASSERT_TRUE_MESSAGE((total == n * l) == naTela("Máximo!"), nome);
             }
@@ -161,7 +179,9 @@ void dados_salvos_estranhos_sao_ignorados() {
     // Substitui a leitura antes de o jogo começar.
     const char* const padrao[] = {
         "salvos.ler = function() return nil end ",
-        "salvos.ler = function() return {versao = 2, quantos = 5, tipo = 6} end ",
+        "salvos.ler = function() return {versao = 3, quantos = 5, lados = 20} end ",
+        "salvos.ler = function() return {versao = 2, quantos = 0, lados = 7} end ",
+        "salvos.ler = function() return {versao = 1, tipo = 7} end ",
         "salvos.ler = function() return {versao = 1, quantos = 7, tipo = 'x', recordes = 3} end ",
         "salvos.ler = function() return {versao = 1, quantos = 2.5, recordes = {['3D6'] = 99}} end "
     };
@@ -174,6 +194,18 @@ void dados_salvos_estranhos_sao_ignorados() {
     MotorLua motor(limites);
     iniciar(motor, "salvos.ler = function() return {versao = 1, quantos = 5, tipo = 6, recordes = {['5D20'] = 77}} end ");
     TEST_ASSERT_TRUE(naTela("5D20") && naTela("Recorde 77"));
+}
+
+void moeda_volta_sem_recorde() {
+    MotorLua motor(limites);
+    iniciar(motor, "salvos.ler = function() return {versao = 2, quantos = 2, lados = 2, recordes = {['2D2'] = 4}} end ");
+    TEST_ASSERT_TRUE(naTela("2 moedas"));
+    TEST_ASSERT_FALSE(naTela("Recorde 4"));
+    registro().gravacoes = 0;
+    tecla(motor, "enter");
+    tecla(motor, "enter");
+    TEST_ASSERT_TRUE(naTela("cara") || naTela("caras"));
+    TEST_ASSERT_EQUAL_UINT(0, registro().gravacoes);
 }
 
 void grava_so_quando_muda() {
@@ -224,7 +256,7 @@ void joga_com_a_api_do_firmware() {
     api.carregando = false;
     TEST_ASSERT_EQUAL_UINT(2, api.modulos);
     for (int i = 0; i < 3; ++i) tecla(motor, "direita");
-    for (int i = 0; i < 6; ++i) {
+    for (int i = 0; i < 7; ++i) {
         tecla(motor, "enter");
         passar(motor, 3.2f, 0.1f);
         tecla(motor, "cima");
@@ -243,6 +275,7 @@ int main(int, char**) {
     RUN_TEST(enter_mostra_o_resultado_na_hora);
     RUN_TEST(historico_guarda_dez);
     RUN_TEST(dados_salvos_estranhos_sao_ignorados);
+    RUN_TEST(moeda_volta_sem_recorde);
     RUN_TEST(grava_so_quando_muda);
     RUN_TEST(duzentas_rolagens_sem_acumular_memoria);
     RUN_TEST(joga_com_a_api_do_firmware);
