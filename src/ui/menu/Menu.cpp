@@ -6,6 +6,7 @@
 #include "Explorador.h"
 #include "Gravador.h"
 #include "TecladoFisico.h"
+#include "Transferencias.h"
 #include "Diagnostico.h"
 #include "Relogio.h"
 #include "Infravermelho.h"
@@ -53,6 +54,7 @@ namespace {
         if (Gravador::aberto()) return Gravador::tratar(acao);
         if (Diagnostico::aberto()) return Diagnostico::tratar(acao);
         if (EnumeracaoBle::aberta()) return EnumeracaoBle::tratar(acao);
+        if (Transferencias::aberta()) return Transferencias::tratar(acao);
         if (Explorador::aberto()) return Explorador::tratar(acao);
         if (Configuracoes::aberta()) return Configuracoes::tratar(estado, acao);
         if (estado.noSubmenu() && (acao == Acao::Cima || acao == Acao::Baixo)) {
@@ -66,6 +68,7 @@ namespace {
         else if (estado.gravadorSelecionado()) Gravador::abrir();
         else if (estado.diagnosticoSelecionado()) Diagnostico::abrir();
         else if (estado.reprodutorSelecionado()) Explorador::abrirAudio();
+        else if (estado.transferenciasSelecionada()) Transferencias::abrir();
         else if (estado.tecladoUsbSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Usb);
         else if (estado.enumeracaoBleSelecionada()) EnumeracaoBle::abrir();
         else if (estado.tecladoBluetoothSelecionado()) TecladoFisico::abrir(TecladoHid::Modo::Bluetooth);
@@ -85,6 +88,7 @@ namespace {
         limparConteudo();
         if (FerramentaRelogio::aberta()) FerramentaRelogio::desenhar();
         else if (TecladoFisico::aberto()) TecladoFisico::desenhar();
+        else if (Transferencias::aberta()) Transferencias::desenhar();
         else if (EnumeracaoBle::aberta()) EnumeracaoBle::desenhar();
         else if (Gravador::aberto()) Gravador::desenhar();
         else if (ControleIR::aberto()) ControleIR::desenhar();
@@ -103,6 +107,7 @@ namespace {
         mudou |= Gravador::atualizar(visivel);
         mudou |= Diagnostico::verificar(visivel);
         mudou |= Explorador::verificar(visivel);
+        mudou |= Transferencias::atualizar();
         return mudou;
     }
 

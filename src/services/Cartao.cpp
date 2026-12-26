@@ -1,4 +1,5 @@
 #include "Cartao.h"
+#include "AcessoUsbSD.h"
 #include "TransferenciaSD.h"
 #include <core/AcoesSD.h>
 #include <core/Simulacao.h>
@@ -8,6 +9,8 @@
 #include <SD.h>
 #include <vfs_api.h>
 #include <ff.h>
+#include <diskio.h>
+#include <sd_diskio.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <cerrno>
@@ -34,6 +37,42 @@ namespace Cartao {
     static Dados sd;
     static uint8_t setor[512];
     static std::atomic<bool> conectado{false};
+    static constexpr int cs = 12;
+    static constexpr uint32_t frequencia = 25000000;
+    static uint8_t unidadeUsb = 0xff;
+
+    static void iniciarSpi() { SPI.begin(40, 39, 14, cs); }
+
+    namespace AcessoUsb {
+        uint32_t abrir() {
+            if (montado() || unidadeUsb != 0xff) return 0;
+            iniciarSpi();
+            unidadeUsb = sdcard_init(cs, &SPI, frequencia);
+            if (unidadeUsb == 0xff) return 0;
+            if (!(disk_initialize(unidadeUsb) & STA_NOINIT)) {
+                const auto setores = sdcard_num_sectors(unidadeUsb);
+                if (setores && sdcard_sector_size(unidadeUsb) == 512) return setores;
+            }
+            fechar();
+            return 0;
+        }
+
+        void fechar() {
+            if (unidadeUsb == 0xff) return;
+            sdcard_uninit(unidadeUsb);
+            unidadeUsb = 0xff;
+        }
+
+        bool ler(uint32_t lba, uint8_t* dados, unsigned setores) {
+            return disk_read(unidadeUsb, dados, lba, setores) == RES_OK;
+        }
+
+        bool gravar(uint32_t lba, const uint8_t* dados, unsigned setores) {
+            return disk_write(unidadeUsb, dados, lba, setores) == RES_OK;
+        }
+
+        bool sincronizar() { return disk_ioctl(unidadeUsb, CTRL_SYNC, nullptr) == RES_OK; }
+    }
 
     const Dados& dados() { return sd; }
 
@@ -55,12 +94,16 @@ namespace Cartao {
     }
 
     static bool conectar() {
+        if (unidadeUsb != 0xff) return false;
         filtro = Filtro::Todos;
         fechar();
         sd.pasta = Pasta{};
-        constexpr int cs = 12;
-        SPI.begin(40, 39, 14, cs);
-        if (!unidade.begin(cs, SPI, 25000000, "/sd", 5, false) || !presente()) return false;
+        iniciarSpi();
+        if (!unidade.begin(cs, SPI, frequencia, "/sd", 5, false)) return false;
+        if (!presente()) {
+            fechar();
+            return false;
+        }
         memcpy(setorInicial, setor, sizeof setor);
         conectado.store(true);
         return true;

@@ -208,6 +208,7 @@ Menu principal
 │   │   └── SpamBLE (em desenvolvimento)
 │   ├── Infravermelho
 │   ├── USB
+│   │   ├── Transferências (microSD como unidade de disco)
 │   │   ├── Teclado (digitação pelo cabo USB)
 │   │   └── BadUSB (prévia e simulação local de texto em /scripts)
 │   ├── GPIO / Expansão

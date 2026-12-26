@@ -78,9 +78,13 @@ Se o outro dispositivo já tiver um pareamento do firmware anterior, remova **Ch
 
 Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e **Fn + Backspace** para sair. O bloqueio e os avisos do relógio pausam o envio de teclas, preservam uma conexão pronta e encerram tentativas de pareamento em andamento. Ao voltar, solte as teclas para retomar a digitação. Se o outro dispositivo se desconectar durante a pausa, o Chorinho volta a anunciar o teclado quando a tela do teclado reaparecer. Ao sair, o firmware restaura o estado anterior do rádio e mantém a preferência salva em Conectividade.
 
+**Módulos → USB → Transferências** compartilha o microSD inteiro pelo cabo USB de dados. Abra a unidade no Explorador do Windows ou no gerenciador de arquivos do Linux. Você pode copiar arquivos nos dois sentidos e escolher qualquer pasta do cartão, como `/scripts` ou `/audio`.
+
+Ao terminar, ejete a unidade no computador antes de desconectar o cabo. Se o sistema oferecer apenas a opção de desmontar, desmonte todos os volumes do cartão e use **Esc → Enter** no Cardputer para encerrar. O firmware libera o cartão para uso local ao encerrar a sessão.
+
 **Módulos → USB → Teclado** permite digitar no computador usando o teclado físico do Cardputer. Use um cabo USB de dados, abra a opção e solte as teclas. O computador determina o layout de digitação. Use Fn com as setas para navegar, Fn com a tecla de crase para enviar Esc e Fn + Backspace para sair. O bloqueio e os avisos do relógio encerram o modo teclado.
 
-O dispositivo apresenta as interfaces de teclado HID e serial CDC desde a inicialização. A porta COM pode mudar após a atualização. As teclas físicas só são transmitidas pelo cabo com o modo Teclado USB aberto.
+O dispositivo apresenta as interfaces de teclado HID, serial CDC e armazenamento MSC desde a inicialização. O microSD fica disponível ao computador durante **Transferências**. A porta COM pode mudar após a atualização. As teclas físicas só são transmitidas pelo cabo com o modo Teclado USB aberto.
 
 **Módulos → USB → BadUSB** e **Módulos → Bluetooth → BadBLE** abrem a mesma simulação visual local. Em `/scripts` na raiz do SD, coloque arquivos de texto UTF-8 com extensão `.txt`, `.duck` ou `.ducky`. Selecione um arquivo com as setas e pressione Enter para ver a prévia. Use as setas para mudar de página. No BadBLE, o cachorro gira durante a montagem e as leituras do cartão.
 

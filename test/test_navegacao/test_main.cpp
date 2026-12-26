@@ -685,8 +685,11 @@ void teste_modulos_e_ferramentas() {
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(menu.emUsb());
-    TEST_ASSERT_EQUAL_UINT(3, menu.total());
+    TEST_ASSERT_EQUAL_UINT(4, menu.total());
     TEST_ASSERT_EQUAL_STRING("Voltar", itensUsb[menu.linha()]);
+    menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.transferenciasSelecionada());
+    TEST_ASSERT_EQUAL_STRING("Transferências", itensUsb[menu.linha()]);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.tecladoUsbSelecionado());
     TEST_ASSERT_FALSE(menu.badUsbSelecionado());
