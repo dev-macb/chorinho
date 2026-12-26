@@ -10,7 +10,7 @@ namespace AppsGerenciar {
     using namespace Menu;
 
     enum class Tela { Fechada, Ocupada, Raiz, Projetos, Detalhes, Acoes, ConfirmarRemocao, ConfirmarDados, ConfirmarConfig, Erro, Mensagem };
-    enum Opcao : unsigned { Voltar, Projetos, AtualizarLista, Som, TotalOpcoes };
+    enum Opcao : unsigned { Voltar, AtualizarLista, Som, Projetos, TotalOpcoes };
     enum AcaoApp : unsigned { VoltarDetalhes, Visibilidade, ApagarDados, Remover, TotalAcoes };
     static Tela tela = Tela::Fechada, retorno;
     static Cartao::TarefaSD tarefa;
@@ -282,13 +282,14 @@ namespace AppsGerenciar {
             const unsigned y = i - inicio;
             const bool foco = i == opcao;
             if (i == Voltar) linhaLista(y, foco, Icones::Voltar, "Voltar");
-            else if (i == Projetos) {
+            else if (i == AtualizarLista) linhaLista(y, foco, Icones::Gerenciar, "Atualizar lista");
+            else if (i == Som) linhaLista(y, foco, Icones::AltoFalante, "Som dos apps",
+                                        leitura.config.som ? "Ligado" : "Desligado", leitura.config.som);
+            else {
                 char quantidade[8];
                 snprintf(quantidade, sizeof quantidade, "%u", unsigned(leitura.catalogo.gerenciar().size()));
                 linhaLista(y, foco, Icones::Instalados, "Projetos", quantidade);
-            } else if (i == AtualizarLista) linhaLista(y, foco, Icones::Gerenciar, "Atualizar lista");
-            else linhaLista(y, foco, Icones::AltoFalante, "Som dos apps",
-                            leitura.config.som ? "Ligado" : "Desligado", leitura.config.som);
+            }
         }
         rolagemLista(inicio, TotalOpcoes);
         if (opcao == Som && leitura.estadoConfig == Apps::EstadoConfig::Invalida) dica("config.json inválido   Enter: ajustar");
