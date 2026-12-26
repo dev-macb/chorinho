@@ -29,7 +29,8 @@ namespace Explorador {
 
     static Vista vista() {
         return {tela, modo, Cartao::dados(), acoes, transferencia, interno, arquivo, campo,
-                avisoNome, avisoExclusao, paginaNome, confirmacao.selecionado, inicioDica};
+                avisoNome, avisoExclusao, paginaNome, confirmacao.selecionado, inicioDica,
+                modo == Modo::Scripts && !mostrarLeiturasScripts};
     }
 
     bool aberto() { return tela != Tela::Fechada; }

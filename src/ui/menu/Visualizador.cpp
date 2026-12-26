@@ -1,6 +1,7 @@
 #include "ui/Desempenho.h"
 #include "Visualizador.h"
 #include "services/Cartao.h"
+#include "ui/componentes/DesenhoIcone.h"
 #include "ui/componentes/Lista.h"
 #include <core/Leitor.h>
 #include <core/Simulacao.h>
@@ -130,13 +131,17 @@ namespace Visualizador {
         return false;
     }
 
-    void desenhar() {
+    void desenhar(bool mostrarUsb) {
         using namespace Menu;
         auto& lcd = M5Cardputer.Display;
         cabecalho("");
         const bool texto = tipo() == Formato::Texto;
         UI_TELA(script ? (simulando() ? "simulacao" : "previa_script") : texto ? "previa_texto" : "previa_imagem");
-        nomeLimitado(Cartao::dados().atual().nome, Layout::margem, 2, texto ? 175 : Layout::util);
+        const int espacoUsb = mostrarUsb ? 18 : 0;
+        if (mostrarUsb)
+            desenharIcone(Icones::Usb, Layout::margem, 2, simulando() ? Tema::titulo : Tema::destaque);
+        nomeLimitado(Cartao::dados().atual().nome, Layout::margem + espacoUsb, 2,
+                      (texto ? 175 : Layout::util) - espacoUsb);
         if (texto) {
             char pos[12];
             snprintf(pos, sizeof pos, "P. %u", indice + 1);
