@@ -9,8 +9,9 @@
 namespace AppsGerenciar {
     using namespace Menu;
 
-    enum class Tela { Fechada, Ocupada, Raiz, Projetos, Detalhes, Acoes, ConfirmarRemocao, ConfirmarConfig, Erro, Mensagem };
+    enum class Tela { Fechada, Ocupada, Raiz, Projetos, Detalhes, Acoes, ConfirmarRemocao, ConfirmarDados, ConfirmarConfig, Erro, Mensagem };
     enum Opcao : unsigned { Voltar, Projetos, AtualizarLista, Som, TotalOpcoes };
+    enum AcaoApp : unsigned { VoltarDetalhes, Visibilidade, ApagarDados, Remover, TotalAcoes };
     static Tela tela = Tela::Fechada, retorno;
     static Cartao::TarefaSD tarefa;
     static AppsSD::Leitura leitura;
@@ -22,7 +23,7 @@ namespace AppsGerenciar {
     static unsigned opcao, linha, acaoDetalhe, paginaDetalhes;
     static uint32_t ultimaConsulta;
     static const char* mensagem;
-    static const char* falhaOperacao;
+    static const char* avisoOperacao;
     static bool cancelar, maisDetalhes;
 
     static unsigned total() { return 1 + leitura.catalogo.gerenciar().size(); }
@@ -62,22 +63,31 @@ namespace AppsGerenciar {
     }
 
     static bool salvarConfig() {
-        if (!AppsSD::gravarConfig(novaConfig)) falhaOperacao = "Falha ao gravar config.json";
+        if (!AppsSD::gravarConfig(novaConfig)) avisoOperacao = "Falha ao gravar config.json";
         return recarregar();
     }
 
     static bool remover() {
         switch (AppsSD::remover(pastaAcao)) {
             case AppsSD::Remocao::Removido: break;
-            case AppsSD::Remocao::NomeInvalido: falhaOperacao = "Nome de pasta inválido"; break;
-            case AppsSD::Remocao::Profundidade: falhaOperacao = "A pasta excede quatro níveis"; break;
-            case AppsSD::Remocao::Falha: falhaOperacao = "Remoção incompleta. Confira a pasta"; break;
+            case AppsSD::Remocao::NomeInvalido: avisoOperacao = "Nome de pasta inválido"; break;
+            case AppsSD::Remocao::Profundidade: avisoOperacao = "A pasta excede quatro níveis"; break;
+            case AppsSD::Remocao::Falha: avisoOperacao = "Remoção incompleta. Confira a pasta"; break;
+        }
+        return recarregar();
+    }
+
+    static bool apagarDados() {
+        switch (AppsSD::apagarEstado(pastaAcao)) {
+            case AppsSD::Limpeza::Apagado: avisoOperacao = "Dados apagados"; break;
+            case AppsSD::Limpeza::SemDados: avisoOperacao = "O app não tem dados salvos"; break;
+            case AppsSD::Limpeza::Falha: avisoOperacao = "Falha ao apagar os dados"; break;
         }
         return recarregar();
     }
 
     static bool iniciar(Cartao::Operacao op, bool (*funcao)(), Tela destino) {
-        falhaOperacao = nullptr;
+        avisoOperacao = nullptr;
         cancelar = false;
         retorno = destino;
         if (tarefa.iniciar(op, funcao, millis())) {
@@ -126,7 +136,7 @@ namespace AppsGerenciar {
                     ultimaConsulta = agora;
                     reencontrar();
                     if (op == Cartao::Operacao::SalvarConfig) novaConfig = Apps::ConfigApps{};
-                    if (falhaOperacao) return avisar(falhaOperacao, retorno);
+                    if (avisoOperacao) return avisar(avisoOperacao, retorno);
                     tela = retorno;
                     return true;
             }
@@ -188,29 +198,31 @@ namespace AppsGerenciar {
     }
 
     static bool tratarAcoes(Acao acao) {
-        if (acao == Acao::Voltar || (!acaoDetalhe && acao == Acao::Confirmar)) {
+        if (acao == Acao::Voltar || (acaoDetalhe == VoltarDetalhes && acao == Acao::Confirmar)) {
             tela = Tela::Detalhes;
             return true;
         }
-        if (acao != Acao::Confirmar) return navegar(acaoDetalhe, 3, acao);
-        if (acaoDetalhe == 1) return editarConfig(true);
+        if (acao != Acao::Confirmar) return navegar(acaoDetalhe, TotalAcoes, acao);
+        if (acaoDetalhe == Visibilidade) return editarConfig(true);
         if (!Apps::Detalhe::idValido(selecionado().pasta)) return avisar("Nome de pasta inválido. Use o explorador", Tela::Acoes);
         confirmacao = {};
-        tela = Tela::ConfirmarRemocao;
+        tela = acaoDetalhe == ApagarDados ? Tela::ConfirmarDados : Tela::ConfirmarRemocao;
         return true;
     }
 
     static bool tratarConfirmacao(Acao acao) {
-        const bool exclusao = tela == Tela::ConfirmarRemocao;
+        const bool config = tela == Tela::ConfirmarConfig;
+        const bool dados = tela == Tela::ConfirmarDados;
         switch (confirmacao.aplicar(acao)) {
             case EscolhaConfirmacao::Resultado::Aguardar: return acao == Acao::Esquerda || acao == Acao::Direita;
             case EscolhaConfirmacao::Resultado::Cancelar:
-                tela = exclusao ? Tela::Acoes : retorno;
+                tela = config ? retorno : Tela::Acoes;
                 return true;
             case EscolhaConfirmacao::Resultado::Confirmar:
-                if (!exclusao) return iniciar(Cartao::Operacao::SalvarConfig, salvarConfig, retorno);
+                if (config) return iniciar(Cartao::Operacao::SalvarConfig, salvarConfig, retorno);
                 pastaAcao = selecionado().pasta;
-                return iniciar(Cartao::Operacao::Excluir, remover, Tela::Projetos);
+                return dados ? iniciar(Cartao::Operacao::Excluir, apagarDados, Tela::Acoes)
+                             : iniciar(Cartao::Operacao::Excluir, remover, Tela::Projetos);
         }
         return false;
     }
@@ -227,13 +239,14 @@ namespace AppsGerenciar {
             case Tela::Projetos: return tratarProjetos(acao);
             case Tela::Detalhes:
                 if (acao == Acao::Voltar) tela = Tela::Projetos;
-                else if (acao == Acao::Confirmar) { tela = Tela::Acoes; acaoDetalhe = 0; }
+                else if (acao == Acao::Confirmar) { tela = Tela::Acoes; acaoDetalhe = VoltarDetalhes; }
                 else if (acao == Acao::Cima && paginaDetalhes) --paginaDetalhes;
                 else if (acao == Acao::Baixo && maisDetalhes) ++paginaDetalhes;
                 else return false;
                 return true;
             case Tela::Acoes: return tratarAcoes(acao);
             case Tela::ConfirmarRemocao:
+            case Tela::ConfirmarDados:
             case Tela::ConfirmarConfig: return tratarConfirmacao(acao);
             case Tela::Mensagem:
                 if (acao != Acao::Confirmar && acao != Acao::Voltar) return false;
@@ -366,9 +379,10 @@ namespace AppsGerenciar {
                 cabecalho("Ações do app");
                 const auto& app = selecionado();
                 const bool oculto = Apps::Catalogo::oculto(app, leitura.config);
-                linhaLista(0, acaoDetalhe == 0, Icones::Voltar, "Voltar");
-                linhaLista(1, acaoDetalhe == 1, Icones::Instalados, oculto ? "Mostrar" : "Ocultar");
-                linhaLista(2, acaoDetalhe == 2, Icones::Excluir, "Remover");
+                linhaLista(VoltarDetalhes, acaoDetalhe == VoltarDetalhes, Icones::Voltar, "Voltar");
+                linhaLista(Visibilidade, acaoDetalhe == Visibilidade, Icones::Instalados, oculto ? "Mostrar" : "Ocultar");
+                linhaLista(ApagarDados, acaoDetalhe == ApagarDados, Icones::Cartao, "Apagar dados");
+                linhaLista(Remover, acaoDetalhe == Remover, Icones::Excluir, "Remover");
                 dica("Enter: selecionar   Esc: voltar");
                 return;
             }
@@ -376,6 +390,11 @@ namespace AppsGerenciar {
                 UI_TELA("apps_confirmar_remocao");
                 cabecalho("Remover app");
                 confirmar(selecionado().nome().c_str(), "Apaga o app e os dados salvos", "Remover", confirmacao.selecionado, true);
+                return;
+            case Tela::ConfirmarDados:
+                UI_TELA("apps_confirmar_dados");
+                cabecalho("Apagar dados");
+                confirmar(selecionado().nome().c_str(), "Apaga só os dados salvos", "Apagar", confirmacao.selecionado, true);
                 return;
             case Tela::ConfirmarConfig:
                 UI_TELA("apps_confirmar_config");
@@ -386,7 +405,7 @@ namespace AppsGerenciar {
                 UI_TELA("apps_operacao_sd");
                 cabecalho("Gerenciar apps");
                 const auto op = tarefa.estado().operacao();
-                centralizar(cancelar ? "Cancelando leitura..." : op == Cartao::Operacao::Excluir ? "Removendo app..." :
+                centralizar(cancelar ? "Cancelando leitura..." : op == Cartao::Operacao::Excluir ? "Apagando..." :
                             op == Cartao::Operacao::SalvarConfig ? "Salvando ajustes..." : "Lendo apps...", 55, Tema::texto);
                 if (!cancelar && op == Cartao::Operacao::Montar) dica("Esc: cancelar");
                 return;

@@ -318,6 +318,7 @@ Se a memória do quadro fizer falta ao bloqueio, ele é liberado na pausa e recr
 
 - nome, versão, descrição e, se houver, o motivo da recusa;
 - **Mostrar** ou **Ocultar**;
+- **Apagar dados**, com a confirmação "Apaga só os dados salvos";
 - **Remover**, com a confirmação "Apaga o app e os dados salvos".
 
 A remoção só age em uma pasta direta de `/apps` com nome válido, até quatro níveis de profundidade. Ela apaga o `manifesto.json` por último, para que uma remoção interrompida ainda possa ser identificada e repetida. Pastas com nome fora da regra são listadas, mas a remoção delas fica com o explorador ou o computador.
@@ -406,6 +407,7 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 
 - [x] Submenu **Projetos** com a lista completa, a situação e o motivo da recusa.
 - [x] Detalhes, mostrar ou ocultar, som dos apps e atualizar lista.
+- [x] Exclusão só dos dados salvos, com confirmação.
 - [x] Remoção em segundo plano, com confirmação e foco no item vizinho.
 
 **Validação na placa:** remover app válido, inválido, com subpastas e com arquivo somente leitura; retirar o cartão no meio e repetir; conferir que nada fora da pasta do app mudou.

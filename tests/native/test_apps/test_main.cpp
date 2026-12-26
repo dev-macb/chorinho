@@ -167,5 +167,6 @@ int main(int, char**) {
     RUN_TEST(TesteApiLua::som_e_dados_entre_sessoes);
     RUN_TEST(TesteApiLua::salvos_recusa_formatos_invalidos);
     RUN_TEST(TesteApiLua::recupera_backup_da_gravacao);
+    RUN_TEST(TesteApiLua::apaga_dados_e_copias);
     return UNITY_END();
 }

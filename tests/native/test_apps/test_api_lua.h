@@ -198,4 +198,29 @@ namespace TesteApiLua {
         fs::remove(base + ".json");
         TEST_ASSERT_TRUE(fs::remove(pasta));
     }
+
+    inline void apaga_dados_e_copias() {
+        namespace fs = std::filesystem;
+        using E = ArquivoSeguro::Exclusao;
+        const auto identificador = std::chrono::steady_clock::now().time_since_epoch().count();
+        const auto pasta = fs::temp_directory_path() / ("chorinho-apagar-" + std::to_string(identificador));
+        TEST_ASSERT_TRUE(fs::create_directory(pasta));
+        const std::string base = (pasta / "estado").string();
+        const auto presente = [] { return true; };
+        TEST_ASSERT_EQUAL_INT(int(E::Ausente), int(ArquivoSeguro::apagar(base)));
+        TEST_ASSERT_TRUE(ArquivoSeguro::gravar(base, "{}", presente));
+        TEST_ASSERT_TRUE(ArquivoSeguro::gravar(base + "2", "{}", presente));
+        fs::copy_file(base + ".json", base + ".bak");
+        fs::copy_file(base + ".json", base + ".tmp");
+        TEST_ASSERT_EQUAL_INT(int(E::Apagado), int(ArquivoSeguro::apagar(base)));
+        std::string texto;
+        TEST_ASSERT_EQUAL_INT(int(ArquivoSeguro::Leitura::Ausente), int(ArquivoSeguro::ler(base, 4096, texto)));
+        TEST_ASSERT_FALSE(fs::exists(base + ".tmp"));
+        TEST_ASSERT_TRUE(fs::exists(base + "2.json"));
+        fs::create_directory(base + ".json");
+        TEST_ASSERT_EQUAL_INT(int(E::Erro), int(ArquivoSeguro::apagar(base)));
+        fs::remove(base + ".json");
+        fs::remove(base + "2.json");
+        TEST_ASSERT_TRUE(fs::remove(pasta));
+    }
 }
