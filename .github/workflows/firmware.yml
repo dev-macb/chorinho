@@ -33,7 +33,17 @@ jobs:
 
       # A compilação instala o esptool usado pelos testes de backup.
       - name: Compilar firmware do Cardputer
-        run: python -m platformio run -e cardputer
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+            if [[ ! "$GITHUB_REF_NAME" =~ $version_pattern ]]; then
+              echo 'Use uma tag vMAJOR.MINOR.PATCH, com sufixo opcional de pré-release.' >&2
+              exit 1
+            fi
+            export PLATFORMIO_BUILD_SRC_FLAGS="-DCHORINHO_VERSAO=${GITHUB_REF_NAME#v}"
+          fi
+          python -m platformio run -e cardputer
 
       - name: Executar testes Python
         run: python -m unittest discover -b -s tests/python -p 'test_*.py'
@@ -77,12 +87,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          version_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
-          if [[ ! "$RELEASE_TAG" =~ $version_pattern ]]; then
-            echo 'Use uma tag vMAJOR.MINOR.PATCH, com sufixo opcional de pré-release.' >&2
-            exit 1
-          fi
-
           test -s artifacts/firmware.bin
           flags=()
           if [[ "$RELEASE_TAG" == *-* ]]; then

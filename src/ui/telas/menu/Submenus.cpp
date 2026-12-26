@@ -190,7 +190,7 @@ namespace Menu {
             tela.setTextColor(Tema::texto);
             tela.drawString(valor, 232 - tela.textWidth(valor), y);
         };
-        char valor[40];
+        char valor[sizeof Firmware::versao + 40];
         snprintf(valor, sizeof(valor), "Chorinho %s", Firmware::versao);
         linha(26, "Firmware", valor);
         snprintf(valor, sizeof(valor), "%s  %u MHz", ESP.getChipModel(), unsigned(ESP.getCpuFreqMHz()));
