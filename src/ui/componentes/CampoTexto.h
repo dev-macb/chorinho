@@ -1,15 +1,9 @@
 #pragma once
 #include "Texto.h"
+#include "services/sistema/Entrada.h"
 #include <core/interface/EntradaTexto.h>
 
 namespace Menu {
-    inline uint64_t teclasFisicasPressionadas() {
-        uint64_t mapa = 0;
-        for (auto p : M5Cardputer.Keyboard.keyList())
-            mapa |= uint64_t(1) << (p.y * 14 + p.x);
-        return mapa;
-    }
-
     template<size_t N>
     class CampoTexto {
         uint64_t anteriores = 0;
@@ -18,29 +12,30 @@ namespace Menu {
         EntradaTexto<N> entrada;
         void abrir(const char* inicial) {
             entrada.iniciar(inicial);
-            anteriores = teclasFisicasPressionadas();
+            anteriores = Entrada::mapa();
         }
         Resultado ler() {
-            auto& teclado = M5Cardputer.Keyboard;
-            const auto mapa = teclasFisicasPressionadas();
+            const auto mapa = Entrada::mapa();
             const auto novas = mapa & ~anteriores;
             anteriores = mapa;
             if (!novas) return Nenhum;
             bool mudou = false;
-            for (auto p : teclado.keyList()) {
-                if (!(novas & (uint64_t(1) << (p.y * 14 + p.x)))) continue;
-                const auto base = uint8_t(teclado.getKeyValue(p).value_first);
-                const auto c = teclado.getKey(p);
-                if (base == KEY_ENTER) return Confirmar;
-                if (base == KEY_BACKSPACE) entrada.apagar();
+            const auto fn = Entrada::estado().fn;
+            for (unsigned i = 0, total = Entrada::quantidade(); i < total; ++i) {
+                const auto tecla = Entrada::tecla(i);
+                if (!(novas & tecla.mascara)) continue;
+                const auto base = tecla.base;
+                const auto c = tecla.caractere;
+                if (base == Entrada::Enter) return Confirmar;
+                if (base == Entrada::Backspace) entrada.apagar();
                 else if (c == '`') return Cancelar;
-                else if (teclado.keysState().fn) {
+                else if (fn) {
                     if (base == ',') entrada.esquerda();
                     else if (base == '/') entrada.direita();
                     else if (base == ';') entrada.inicio();
                     else if (base == '.') entrada.fim();
                     else continue;
-                } else if (base == KEY_TAB || c < 32 || c > 126) continue;
+                } else if (base == Entrada::Tab || c < 32 || c > 126) continue;
                 else if (!entrada.inserir(char(c))) return Limite;
                 mudou = true;
             }

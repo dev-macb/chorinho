@@ -11,7 +11,7 @@ Escopo planejado para o MVP e o que falta para concluí-lo. O estado atual do fi
 
 A fundação está implementada e falta a validação completa na placa. Além do escopo original, o firmware tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth, transferências do microSD por USB e tela de bloqueio animada.
 
-Ainda não existem os aplicativos, a busca e a conexão Wi-Fi, os perfis de aparelhos do infravermelho, o painel de GPIO, o terminal, os comandos pela serial e o pipeline de CI.
+Ainda não existem os aplicativos, a busca e a conexão Wi-Fi, os perfis de aparelhos do infravermelho, o painel de GPIO, o terminal e os comandos pela serial.
 
 ## Visão e objetivo
 

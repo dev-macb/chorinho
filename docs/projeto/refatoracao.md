@@ -2,7 +2,7 @@
 
 Este plano registra as mudanças previstas. O estado atual está na [arquitetura](../arquitetura/README.md).
 
-Situação: etapas 1 e 2 concluídas. Da etapa 6, existem o verificador de camadas e a documentação. Faltam as etapas 3, 4 e 5 e a execução automática no GitHub Actions, adiada por enquanto. O comportamento do aparelho, a chave da NVS e o formato de `chorinho.json` não mudam.
+As etapas 1 a 5 foram implementadas. A etapa 6 tem um [workflow no GitHub Actions](../../.github/workflows/firmware.yml) para verificar camadas, compilar, testar e publicar o binário. A validação de bancada das etapas recentes e parte da medição da linha de base estão pendentes.
 
 ## Problemas encontrados
 
@@ -54,19 +54,7 @@ src/
 
 ### Contrato das telas
 
-Uma tabela constante de funções, sem herança nem memória dinâmica:
-
-```cpp
-struct Tela {
-    void (*abrir)();
-    bool (*tratar)(Acao);   // true pede o redesenho
-    bool (*atualizar)();    // true pede o redesenho
-    void (*desenhar)();
-    void (*interromper)();  // bloqueio ou aviso
-};
-```
-
-O registro em `app` liga cada item do menu a um identificador, e não a uma posição. Uma tela nova passa a exigir a pasta dela e uma linha no registro. A interface exata será fechada na etapa 4, porque Explorador e Teclado leem a entrada de forma própria.
+O [contrato em app](../../src/app/Telas.h) e o [registro](../../src/app/Telas.cpp) usam uma tabela constante de funções. A abertura consulta o identificador `Menu::Destino` associado ao item. O contrato prevê ações de menu, entrada própria, atualizações em segundo plano e interrupções por bloqueio ou aviso.
 
 ### Configuração
 
@@ -88,7 +76,42 @@ Cada etapa é um PR pequeno, compila sozinha e pode ser revertida.
 | 5. Telas grandes | Dividir Explorador e Configurações | Médio |
 | 6. Garantia | Script que recusa dependência entre camadas no sentido errado, rodando no Actions; documentação atualizada | Baixo |
 
+## Linha de base da etapa 0
+
+Firmware do commit `f097218` em `dev`, compilado no Windows com PlatformIO, ambiente `cardputer` em modo release e plataforma `espressif32@6.7.0`.
+
+| Verificação | Resultado |
+| --- | --- |
+| `chorinho.cmd compilar` | Concluída com sucesso |
+| `chorinho.cmd testar` | 6 testes Python e 113 casos nativos passaram |
+| `.pio/build/cardputer/firmware.bin` | 2.067.264 bytes, medidos no arquivo gerado |
+| Flash reportada pelo PlatformIO | 2.066.901 de 3.342.336 bytes (61,8%) |
+| RAM estática reportada pelo PlatformIO | 111.432 de 327.680 bytes (34,0%) |
+
+No Cardputer v1.1, falta medir o menor heap livre amostrado (`min_heap_livre_B`) por tela e registrar o menor valor de toda a sessão. Use a variante `cardputer_metricas` do mesmo commit e o [roteiro de captura serial](../interface/desempenho.md#roteiro-de-comparação), passando por menu, lista do SD, reprodução, gravador, cronômetro e bloqueio. Registre os tempos de permanência por tela para repetir o cenário nas próximas versões. A validação funcional de bancada também está pendente.
+
+Compare o tamanho do arquivo entre builds `cardputer` e o heap livre entre capturas `cardputer_metricas` executadas nas mesmas condições.
+
+A captura parcial de 180 s na COM6 registrou 236.408 B livres na animação de abertura, o menor valor da sessão. No menu principal, o mínimo foi de 240.620 B e no bloqueio, de 240.836 B. O contador de descartes permaneceu em 54 em todas as amostras e o relatório não apontou janelas incompletas. Ainda faltam amostras da lista do SD, da reprodução, do gravador e do cronômetro.
+
 ## Pronto quando
+
+### Ordem de implementação das pendências
+
+| Ordem | Entrega | Depende de | Aceite |
+| --- | --- | --- | --- |
+| 1 | Registrar a linha de base de build, testes, tamanho do binário e heap no Cardputer | Firmware atual em `dev` | Identificar o commit e registrar o cenário de medição para repetir após cada mudança |
+| 2 | Criar o serviço de entrada e migrar os consumidores do teclado físico | Linha de base | Navegação, digitação, diagnóstico, teclado USB/BLE e detecção de inatividade funcionam na placa |
+| 3 | Centralizar canais e operações de saída em `Som` e mover a captura para `Microfone` | Linha de base | Reprodução, alarmes, prévia de volume e diagnóstico funcionam. Encerrar ou cancelar uma gravação libera o microfone e restaura a saída de áudio |
+| 4 | Centralizar o ciclo de montagem do microSD no serviço de armazenamento | Linha de base e integração com o gravador | Explorador, gravação, perfil JSON e disco USB respeitam a posse do cartão. Falhas e cancelamentos liberam o acesso para a próxima operação |
+| 5 | Introduzir identificadores estáveis, contrato e registro das telas em `app` | Serviços compartilhados | Migrar uma tela por commit e verificar abertura, eventos, redesenho e interrupção por bloqueio ou aviso |
+| 6 | Dividir Explorador e Configurações por responsabilidade | Registro de telas | Preservar navegação, seleção, rascunhos, operações assíncronas e tratamento de erro |
+
+As ordens 2 a 4 detalham a etapa 3. Separar saída de áudio e captura em PRs se a migração puder ser validada de forma independente. Em cada PR, executar `chorinho.cmd compilar`, `chorinho.cmd testar` e o verificador de camadas. Registrar os cenários de bancada executados e os que ainda dependem de acesso à placa. Antes de concluir a refatoração, repetir o roteiro completo e comparar heap e binário com a linha de base.
+
+A [lista de requisitos](requisitos.md) mantém os requisitos de funcionalidades e seus critérios de aceite.
+
+### Critérios finais
 
 - Nenhum arquivo inclui uma camada acima da sua.
 - `src/ui` não usa `Speaker`, `Mic` nem `Keyboard` diretamente.

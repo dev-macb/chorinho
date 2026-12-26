@@ -67,19 +67,14 @@ Os avisos do relógio têm prioridade sobre o bloqueio, e o bloqueio tem priorid
 
 `Menu::Estado` guarda a navegação em uma pilha de três níveis: carrossel, submenu e os submenus USB e Bluetooth. Cada nível mantém a própria seleção, o que preserva o foco ao voltar.
 
-A ação segue para a primeira ferramenta aberta, nesta ordem: Relógio, Gravador, Diagnóstico, Enumeração BLE, Transferências, Explorador e Configurações. Sem ferramenta aberta, ela age sobre o menu.
+A ação segue para a primeira tela aberta no registro. O Explorador tem prioridade sobre Configurações durante a formatação iniciada por lá. Sem ferramenta aberta, a ação é aplicada ao menu.
 
-Três fluxos leem o teclado diretamente, porque precisam de caracteres ou de teclas simultâneas: teclado HID, editor de nomes do explorador e infravermelho. Ao sair deles, a ação anterior é sincronizada para que a mesma tecla não acione o menu.
+O teclado HID, o editor de nomes do Explorador e o formulário de infravermelho recebem entrada própria pelo serviço `Entrada`. A ação anterior é sincronizada para que a mesma tecla não acione o menu. Configurações aguarda o resultado da transferência de perfil antes de aceitar novas ações.
 
-## Contrato informal das telas
+## Contrato das telas
 
-Ainda não existe um registro de telas. Cada uma expõe funções em seu namespace, e `Aplicacao.cpp` as chama em sequência:
+O [registro em app](../../src/app/Telas.cpp) adapta abertura, ações, atualização e desenho ao [contrato de tela](../../src/app/Telas.h). Os retornos de ação e atualização sinalizam quando redesenhar o conteúdo. O contrato também registra entrada própria, interrupções por bloqueio ou aviso e retomada.
 
-| Função | Papel |
-|---|---|
-| `abrir()`, `aberto()` ou `aberta()` | Entrada e consulta do estado |
-| `tratar(Acao)` | Processa a ação. `true` pede o redesenho completo |
-| `atualizar()` ou `verificar(visivel)` | Trabalho periódico. Com `visivel` falso, não pode desenhar |
-| `desenhar()` | Desenho completo da área de conteúdo |
+Cada item associa seu rótulo a um `Menu::Destino` em [MenuPrincipal.h](../../include/core/interface/MenuPrincipal.h). A abertura usa esse identificador. A posição determina a ordem visual e o foco.
 
-A navegação identifica destinos pela posição no menu, por exemplo `categoria() == 2 && linha() == 3`. Ao mudar a ordem de um item, revise os métodos `...Selecionado()` de [MenuPrincipal.h](../../include/core/interface/MenuPrincipal.h) e a tabela `submenus` de `Icones.h`.
+No Explorador, a navegação, a apresentação e as operações do cartão ficam em `Explorador.cpp`, `VistaExplorador.cpp` e `OperacoesExplorador.cpp`. A mesma sessão mantém a edição do nome e a transferência até a conclusão da tarefa. Em Configurações, `AjustesTela` cuida dos ajustes de tela e seus rascunhos, enquanto `SistemaConfiguracoes` cuida de data e hora, energia, armazenamento e do resultado das operações de perfil.

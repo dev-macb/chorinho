@@ -1,12 +1,11 @@
 #include "Reprodutor.h"
 #include "services/armazenamento/Cartao.h"
-#include <M5Cardputer.h>
+#include "Som.h"
 #include <core/audio/Wav.h>
 #include <core/audio/Mp3.h>
 #include <algorithm>
 
 namespace Reprodutor {
-    static constexpr int canal = 3;
     static FILE* arquivo;
     static unsigned hz, canais, bits;
     static uint64_t lidos, total; // Quadros PCM, independentemente do formato.
@@ -31,7 +30,7 @@ namespace Reprodutor {
 
     void parar() {
         if (arquivo) {
-            M5Cardputer.Speaker.stop(canal);
+            Som::parar(Som::Canal::Reprodutor);
             Mp3::fechar();
             fclose(arquivo);
             arquivo = nullptr;
@@ -66,7 +65,7 @@ namespace Reprodutor {
             bits = faixa.bits;
             total = faixa.bytes / faixa.quadro();
         }
-        if (!M5Cardputer.Speaker.begin()) falhar("Áudio indisponível");
+        if (!Som::iniciar()) falhar("Áudio indisponível");
     }
 
     void pausar() {
@@ -80,8 +79,7 @@ namespace Reprodutor {
 
     bool atualizar() {
         if (!tocando()) return false;
-        auto& som = M5Cardputer.Speaker;
-        const auto fila = som.isPlaying(canal);
+        const auto fila = Som::filaReproducao();
         if (fila >= 2 || (aguardando && fila)) return false;
         aguardando = false;
         if (fim) {
@@ -115,8 +113,8 @@ namespace Reprodutor {
         }
         const bool stereo = canais == 2;
         const bool ok = bits == 16
-            ? som.playRaw(bloco, n * canais, hz, stereo, 1, canal)
-            : som.playRaw(reinterpret_cast<uint8_t*>(bloco), n * canais, hz, stereo, 1, canal);
+            ? Som::reproduzir(bloco, n * canais, hz, stereo)
+            : Som::reproduzir(reinterpret_cast<const uint8_t*>(bloco), n * canais, hz, stereo);
         if (!ok) {
             falhar("Falha na reprodução");
             return true;

@@ -2,7 +2,7 @@
 #include "services/armazenamento/Cartao.h"
 #include "services/armazenamento/TarefaSD.h"
 #include "services/armazenamento/Interno.h"
-#include <M5Cardputer.h>
+#include "services/audio/Som.h"
 #include <atomic>
 
 namespace Diagnostico {
@@ -11,13 +11,13 @@ namespace Diagnostico {
 
     static void consultar(void*) {
         resultado.interno = Interno::consultar().arquivos;
-        resultado.montado = Cartao::montar();
+        resultado.montado = Cartao::montar(Cartao::Uso::Diagnostico);
         if (resultado.montado) {
             const auto& dados = Cartao::dados();
             resultado.sd = {dados.total, dados.usado};
             resultado.raiz = Cartao::listar();
+            Cartao::desmontar(Cartao::Uso::Diagnostico);
         }
-        Cartao::fechar();
         ocupado.store(false);
     }
 
@@ -33,25 +33,23 @@ namespace Diagnostico {
     bool consultando() { return ocupado.load(); }
     const Discos& discos() { return resultado; }
 
-    constexpr int canal = 1;
+    constexpr auto canal = Som::Canal::Diagnostico;
     static uint8_t volumeAnterior;
     static bool usandoCanal = false;
 
     void pararSom() {
         if (!usandoCanal) return;
-        auto& som = M5Cardputer.Speaker;
-        som.stop(canal);
-        som.setChannelVolume(canal, volumeAnterior);
+        Som::parar(canal);
+        Som::definirVolume(canal, volumeAnterior);
         usandoCanal = false;
     }
 
     bool testarSom() {
-        auto& som = M5Cardputer.Speaker;
-        if (!som.getVolume() || !som.isEnabled() || !som.begin()) return false;
-        if (!usandoCanal) volumeAnterior = som.getChannelVolume(canal);
+        if (!Som::volume() || !Som::disponivel() || !Som::iniciar()) return false;
+        if (!usandoCanal) volumeAnterior = Som::volume(canal);
         usandoCanal = true;
-        som.setChannelVolume(canal, 64);
-        if (som.tone(880, 180, canal, true)) return true;
+        Som::definirVolume(canal, 64);
+        if (Som::tocarTom(canal, 880, 180)) return true;
         pararSom();
         return false;
     }

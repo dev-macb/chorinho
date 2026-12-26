@@ -1,9 +1,12 @@
 #include "ui/Desempenho.h"
 #include "Diagnostico.h"
+#include "services/audio/Microfone.h"
+#include "services/audio/Som.h"
 #include "services/sistema/Diagnostico.h"
 #include "services/sistema/Ajustes.h"
 #include "services/conectividade/Conectividade.h"
 #include "services/sistema/Energia.h"
+#include "services/sistema/Entrada.h"
 #include "ui/componentes/Lista.h"
 #include <cstdio>
 
@@ -49,7 +52,7 @@ namespace Diagnostico {
     static unsigned mascaraItem(Item item) { return 1u << item; }
 
     bool tratar(Acao acao) {
-        if (estado.testando(Teclado) && !M5Cardputer.Keyboard.isKeyPressed('`')) return false;
+        if (estado.testando(Teclado) && !Entrada::pressionada('`')) return false;
         const auto anterior = estado.item;
         const bool detalhe = estado.detalhe;
         const auto pedido = estado.aplicar(acao, lendo);
@@ -90,10 +93,9 @@ namespace Diagnostico {
         }
         if (!visivel) return false;
         if (estado.testando(Teclado)) {
-            uint64_t mapa = 0;
-            for (auto p : M5Cardputer.Keyboard.keyList())
-                if (unsigned(p.y) < Estado::linhas && unsigned(p.x) < Estado::colunas)
-                    mapa |= uint64_t(1) << (p.y * Estado::colunas + p.x);
+            static_assert(Entrada::linhas == Estado::linhas && Entrada::colunas == Estado::colunas,
+                          "Matriz do teclado no diagnóstico");
+            const auto mapa = Entrada::mapa();
             const auto antes = estado.pressionadas;
             if (estado.teclado(mapa)) {
                 UI_PARCIAL();
@@ -220,8 +222,8 @@ namespace Diagnostico {
             bloco(Tela,texto);
         }
         if (alterados & mascaraItem(Audio)) {
-            const bool som = M5Cardputer.Speaker.isEnabled();
-            const bool mic = M5Cardputer.Mic.isEnabled();
+            const bool som = Som::disponivel();
+            const bool mic = Microfone::disponivel();
             snprintf(texto,sizeof texto,"%d%%  Mic %s",Ajustes::volume.percentual(),mic ? "disp." : "N/D");
             bloco(Audio,retornoSom ? retornoSom : som ? texto : "Saída N/D",
                   retornoSom ? (falhaSom ? Tema::perigo : Tema::destaque) : som && mic ? Tema::texto : Tema::perigo);

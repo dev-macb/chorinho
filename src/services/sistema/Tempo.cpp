@@ -1,13 +1,12 @@
 #include "Tempo.h"
 #include "Relogio.h"
-#include <M5Cardputer.h>
+#include "services/audio/Som.h"
 #include <Preferences.h>
 #include <esp_timer.h>
 
 namespace Tempo {
     Motor motor;
     static constexpr char chave[] = "relogio_v1";
-    static constexpr int canal = 2;
     static Aviso tocando = Nenhum;
     static uint64_t proximaHora, inicio, proximoBip;
 
@@ -41,7 +40,7 @@ namespace Tempo {
 
     void dispensar(bool adiar) {
         motor.dispensar(motor.aviso(), adiar, agora());
-        if (tocando != Nenhum) M5Cardputer.Speaker.stop(canal);
+        if (tocando != Nenhum) Som::parar(Som::Canal::Aviso);
         tocando = Nenhum;
     }
 
@@ -65,10 +64,9 @@ namespace Tempo {
         }
         if (t >= proximoBip && t - inicio < (aviso == FimFoco ? 2000u : 20000u)) {
             proximoBip = t + 1000;
-            auto& som = M5Cardputer.Speaker;
-            if (som.getVolume() && som.begin()) {
-                som.setChannelVolume(canal, 90);
-                som.tone(784, 220, canal, true);
+            if (Som::volume() && Som::iniciar()) {
+                Som::definirVolume(Som::Canal::Aviso, 90);
+                Som::tocarTom(Som::Canal::Aviso, 784, 220);
             }
         }
     }

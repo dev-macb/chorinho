@@ -37,7 +37,7 @@ Uma etapa só é marcada depois da validação na placa. O andamento do código 
 
 ## Etapa 4 — Entrega
 
-- [ ] Pipeline GitHub Actions: build, testes e binário.
+- [x] Workflow de compilação, testes, verificação de camadas e publicação do binário.
 - [ ] Registrar caminhos de binários, versões e configurações.
 - [ ] Documentar build, gravação, recuperação, exemplo de app e roadmap.
 - [ ] Testar hardware somente com revisão, porta e autorização de gravação confirmadas.

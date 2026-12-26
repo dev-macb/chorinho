@@ -1,6 +1,6 @@
 #include "Infravermelho.h"
 #include "services/conectividade/Infravermelho.h"
-#include "ui/componentes/CampoTexto.h"
+#include "services/sistema/Entrada.h"
 #include "ui/componentes/Confirmacao.h"
 #include "ui/componentes/Grade.h"
 #include "ui/componentes/Lista.h"
@@ -233,7 +233,7 @@ namespace ControleIR {
         Acao acaoDaTecla(int base) {
             switch (base) {
                 case '`': return Acao::Voltar;
-                case KEY_ENTER: return Acao::Confirmar;
+                case Entrada::Enter: return Acao::Confirmar;
                 case ';': return Acao::Cima;
                 case '.': return Acao::Baixo;
                 case ',': return Acao::Esquerda;
@@ -243,28 +243,29 @@ namespace ControleIR {
         }
 
         bool tratarTeclas() {
-            auto& teclado = M5Cardputer.Keyboard;
-            const auto atuais = teclasFisicasPressionadas();
+            const auto atuais = Entrada::mapa();
             const auto novas = atuais & ~teclasAnteriores;
             teclasAnteriores = atuais;
             if (!novas) return false;
-            for (auto p : teclado.keyList()) {
-                if (!(novas & (uint64_t(1) << (p.y * 14 + p.x)))) continue;
-                const auto base = uint8_t(teclado.getKeyValue(p).value_first);
+            const auto fn = Entrada::estado().fn;
+            for (unsigned i = 0, total = Entrada::quantidade(); i < total; ++i) {
+                const auto tecla = Entrada::tecla(i);
+                if (!(novas & tecla.mascara)) continue;
+                const auto base = tecla.base;
                 auto acao = acaoDaTecla(base);
-                if (base == KEY_BACKSPACE && (tela != Tela::Codigo || formulario.confirmando ||
+                if (base == Entrada::Backspace && (tela != Tela::Codigo || formulario.confirmando ||
                     formulario.foco == Formulario::ProtocoloIR)) acao = Acao::Voltar;
                 if (acao != Acao::Nenhuma) return tratar(acao);
-                if (base == KEY_BACKSPACE) return tratar(Acao::Nenhuma, '\b');
-                const auto c = teclado.getKey(p);
-                if (!teclado.keysState().fn && base != KEY_TAB && c >= 32 && c <= 126)
+                if (base == Entrada::Backspace) return tratar(Acao::Nenhuma, '\b');
+                const auto c = tecla.caractere;
+                if (!fn && base != Entrada::Tab && c >= 32 && c <= 126)
                     return tratar(Acao::Nenhuma, char(c));
             }
             return false;
         }
     }
 
-    void sincronizarTeclas() { teclasAnteriores = teclasFisicasPressionadas(); }
+    void sincronizarTeclas() { teclasAnteriores = Entrada::mapa(); }
 
     void abrir() {
         tela = Tela::Lista;

@@ -1,15 +1,15 @@
 #include "Ajustes.h"
 #include "Energia.h"
+#include "services/audio/Som.h"
 #include "config/Preferencias.h"
 #include <M5Cardputer.h>
 
 namespace Ajustes {
     Ajuste brilho(5, Config::brilhoInicial);
     Ajuste volume(0, Config::volumeInicial);
-    constexpr int canalPrevia = 0;
 
     static void aplicar(const Ajuste& ajuste) {
-        if (&ajuste == &volume) M5Cardputer.Speaker.setVolume(volume.intensidade());
+        if (&ajuste == &volume) Som::definirVolume(volume.intensidade());
         else M5Cardputer.Display.setBrightness(brilho.intensidade());
     }
 
@@ -26,16 +26,15 @@ namespace Ajustes {
         if (anterior == ajuste.percentual()) return true;
         aplicar(ajuste);
         if (&ajuste != &volume) return true;
-        auto& som = M5Cardputer.Speaker;
         if (!volume.percentual()) {
-            som.stop(canalPrevia);
+            Som::parar(Som::Canal::Previa);
             return true;
         }
-        return som.begin() && som.tone(Config::atual().tomHz, 90, canalPrevia, true);
+        return Som::iniciar() && Som::tocarTom(Som::Canal::Previa, Config::atual().tomHz, 90);
     }
 
     bool salvarTela(bool iniciarBloqueado) {
-        M5Cardputer.Speaker.stop(canalPrevia);
+        Som::parar(Som::Canal::Previa);
         if (!Energia::tempo.alterado() && !brilho.alterado() && !volume.alterado() &&
             iniciarBloqueado == Config::atual().iniciarBloqueado) return true;
         const bool salvou = Config::alterar([=](Config::Perfil& p) {
@@ -52,7 +51,7 @@ namespace Ajustes {
     }
 
     void cancelarTela() {
-        M5Cardputer.Speaker.stop(canalPrevia);
+        Som::parar(Som::Canal::Previa);
         Energia::tempo.cancelar();
         brilho.cancelar();
         volume.cancelar();

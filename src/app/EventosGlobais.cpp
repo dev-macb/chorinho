@@ -1,10 +1,10 @@
 #include "ui/Desempenho.h"
+#include "services/sistema/Entrada.h"
 #include "EventosGlobais.h"
+#include "Telas.h"
 #include "ui/telas/configuracoes/Configuracoes.h"
-#include "ui/telas/explorador/Explorador.h"
 #include "ui/telas/gravador/Gravador.h"
 #include "ui/telas/relogio/Relogio.h"
-#include "ui/telas/teclado/TecladoFisico.h"
 #include "config/Preferencias.h"
 #include "services/armazenamento/Cartao.h"
 #include "services/conectividade/Conectividade.h"
@@ -14,8 +14,6 @@
 #include "services/armazenamento/TarefaSD.h"
 #include "services/sistema/Tempo.h"
 #include "ui/telas/bloqueio/Bloqueio.h"
-#include "ui/telas/bluetooth/EnumeracaoBle.h"
-#include "ui/telas/infravermelho/Infravermelho.h"
 #include "services/conectividade/Infravermelho.h"
 #include "ui/componentes/BarraStatus.h"
 #include "ui/componentes/Texto.h"
@@ -155,10 +153,10 @@ namespace EventosGlobais {
             registrar(Atividade::Infravermelho, (Infravermelho::emissor().estado == Infravermelho::Estado::Enviando)) |
             registrar(Atividade::Aviso, aviso != Tempo::Nenhum));
         if (aviso != Tempo::Nenhum) {
-            EnumeracaoBle::ocultar();
+            Telas::interromper(Telas::Interrupcao::Aviso);
             if (!Gravador::monitorando()) Tempo::tocarAviso();
         } else if (disfarce.bloqueado()) {
-            EnumeracaoBle::atualizar(false);
+            Telas::atualizarBloqueio();
         }
         const uint32_t agora = millis();
         const bool pressionouG0 = M5Cardputer.BtnA.wasPressed();
@@ -175,15 +173,10 @@ namespace EventosGlobais {
         }
         using Bloqueio::Evento;
         const auto evento = disfarce.atualizar(agora, pressionouG0,
-                                               M5Cardputer.Keyboard.isPressed() != 0, aviso != Tempo::Nenhum);
+                                               Entrada::quantidade() != 0, aviso != Tempo::Nenhum);
         switch (evento) {
             case Evento::Entrar:
-                TecladoFisico::suspender();
-                EnumeracaoBle::ocultar();
-                Gravador::interromper();
-                ControleIR::suspender();
-                Explorador::pararSimulacao();
-                Reprodutor::pausar();
+                Telas::interromper(Telas::Interrupcao::Bloqueio);
                 avisoVisivel = Tempo::Nenhum;
                 desenharBloqueio();
                 return Resultado::Consumido;

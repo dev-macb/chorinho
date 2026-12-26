@@ -1,5 +1,6 @@
 #include "ui/Desempenho.h"
 #include "TecladoFisico.h"
+#include "services/sistema/Entrada.h"
 #include "services/conectividade/TecladoUsb.h"
 #include "services/conectividade/TecladoBle.h"
 #include "ui/componentes/IndicadorEspera.h"
@@ -66,7 +67,7 @@ namespace TecladoFisico {
         if (!TecladoBle::retomar()) fechar();
     }
 
-    static bool digitarCodigo(int pressionadas, const Keyboard_Class::KeysState& teclas) {
+    static bool digitarCodigo(unsigned pressionadas, const Entrada::Estado& teclas) {
         if (!pressionadas) {
             aguardarSoltar = false;
             return false;
@@ -74,26 +75,26 @@ namespace TecladoFisico {
         if (aguardarSoltar) return false;
         aguardarSoltar = true;
         if (pressionadas != 1) return false;
-        if (teclas.del) return codigo.apagar();
+        if (teclas.apagar) return codigo.apagar();
         if (teclas.enter) {
             if (!codigo.completo()) return false;
             TecladoBle::enviarCodigo(codigo.valor());
             codigo = {};
             return true;
         }
-        if (teclas.hid_keys.size() != 1) return false;
-        const uint8_t tecla = teclas.hid_keys.front();
+        if (teclas.quantidadeHid != 1) return false;
+        const uint8_t tecla = teclas.codigosHid[0];
         if (tecla < 0x1e || tecla > 0x27) return false;
         return codigo.digitar(tecla == 0x27 ? '0' : '1' + tecla - 0x1e);
     }
 
     bool atualizar(bool visivel) {
         if (!aberto() || suspenso) return false;
-        auto& fisico = M5Cardputer.Keyboard;
-        const auto& teclas = fisico.keysState();
-        if (!fisico.isPressed()) bloquearEntrada = false;
-        if (!visivel && fisico.isPressed()) bloquearEntrada = true;
-        if (visivel && !bloquearEntrada && teclas.fn && teclas.del) {
+        const auto pressionadas = Entrada::quantidade();
+        const auto teclas = Entrada::estado();
+        if (!pressionadas) bloquearEntrada = false;
+        if (!visivel && pressionadas) bloquearEntrada = true;
+        if (visivel && !bloquearEntrada && teclas.fn && teclas.apagar) {
             fechar();
             return true;
         }
@@ -120,25 +121,24 @@ namespace TecladoFisico {
             return mudou;
         }
         if (estadoBle == EstadoBle::DigitarCodigo) {
-            const bool editou = digitarCodigo(fisico.isPressed(), teclas);
+            const bool editou = digitarCodigo(pressionadas, teclas);
             return mudou || editou;
         }
         if (estadoBle == EstadoBle::CompararCodigo) {
-            const auto pressionadas = fisico.isPressed();
             if (!pressionadas) aguardarSoltar = false;
             else if (!aguardarSoltar) {
                 aguardarSoltar = true;
-                if (pressionadas == 1 && (teclas.enter || teclas.del)) {
+                if (pressionadas == 1 && (teclas.enter || teclas.apagar)) {
                     TecladoBle::confirmarCodigo(teclas.enter);
                     return true;
                 }
             }
             return mudou;
         }
-        if (sessao.ativar(fisico.isPressed(), enviar)) return true;
+        if (sessao.ativar(pressionadas, enviar)) return true;
         if (sessao.estado != Estado::Ativo) return mudou;
 
-        const auto atual = sessao.ler(teclas.modifiers, teclas.fn, teclas.hid_keys.data(), teclas.hid_keys.size());
+        const auto atual = sessao.ler(teclas.modificadores, teclas.fn, teclas.codigosHid, teclas.quantidadeHid);
         if (atual != sessao.anterior && enviar(atual)) sessao.anterior = atual;
         return mudou;
     }

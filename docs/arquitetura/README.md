@@ -55,11 +55,8 @@ A mesma divisão vale para o painel do relógio, o formulário IR, a sessão HID
 
 ## Limitações conhecidas
 
-- As telas são encadeadas à mão em `Aplicacao.cpp`, sem registro.
-- Gravador e Diagnóstico acessam microfone e alto-falante a partir da `ui`.
 - Gravador e reprodutor usam o cartão dentro do loop. Um cartão lento pode atrasar a interface.
 - `Energia::indicarTransmissaoIR` prevê o LED azul, mas nenhuma tela o aciona.
-- Não há CI. Testes e verificação de camadas são executados localmente.
 - Não há OTA, embora a tabela de partições reserve uma segunda área de aplicação.
 
 O [plano de refatoração](../projeto/refatoracao.md) trata das duas primeiras.
