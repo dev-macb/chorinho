@@ -4,6 +4,7 @@ Como cada funcionalidade está implementada, com seus limites e pontos de extens
 
 | Módulo | Regras | Serviço | Tela |
 |---|---|---|---|
+| [Apps](apps.md) | `apps` | `apps/AppsSD`, `MotorLua`, `ApiLua`, `SalvosLua` | `apps/Instalados`, `Gerenciar` |
 | [Bloqueio](bloqueio.md) | `bloqueio` | Nenhum | `bloqueio` |
 | [Relógio](relogio.md) | `relogio` | `sistema/Tempo`, `sistema/Relogio.h` | `relogio` |
 | [Energia](energia.md) | `energia` | `sistema/Energia` | `configuracoes` |

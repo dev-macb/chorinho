@@ -196,6 +196,8 @@ namespace ApiFalsa {
         lua_setglobal(L, "salvos");
         lua_pushcfunction(L, exigir);
         lua_setglobal(L, "require");
+        lua_pushcfunction(L, [](lua_State* estado) { lua_gc(estado, LUA_GCCOLLECT); return 0; });
+        lua_setglobal(L, "coletarParaTeste");
     }
 
     inline bool abrir(Apps::MotorLua& motor, const std::string& antes = "", uint32_t semente = 7) {

@@ -23,6 +23,7 @@ namespace Apps {
         const char* textos[2];
         const float* dt;
         bool resultado;
+        bool obrigatoria;
     };
 
     static MotorLua& dono(lua_State* L) {
@@ -75,6 +76,33 @@ namespace Apps {
         return 1;
     }
 
+    static int limitarMovimento(lua_State* L) {
+        const int64_t inicio = luaL_checkinteger(L, 2), fim = luaL_checkinteger(L, 3);
+        luaL_argcheck(L, fim - inicio < 4096, 3, "table.move aceita até 4096 elementos");
+        const int n = lua_gettop(L);
+        lua_pushvalue(L, lua_upvalueindex(1));
+        lua_insert(L, 1);
+        lua_call(L, n, 1);
+        return 1;
+    }
+
+    static int limitarRepeticao(lua_State* L) {
+        luaL_argcheck(L, luaL_checkinteger(L, 2) <= 32768, 2, "string.rep aceita até 32768 repetições");
+        const int n = lua_gettop(L);
+        lua_pushvalue(L, lua_upvalueindex(1));
+        lua_insert(L, 1);
+        lua_call(L, n, 1);
+        return 1;
+    }
+
+    static void limitar(lua_State* L, const char* biblioteca, const char* funcao, lua_CFunction limite) {
+        lua_getglobal(L, biblioteca);
+        lua_getfield(L, -1, funcao);
+        lua_pushcclosure(L, limite, 1);
+        lua_setfield(L, -2, funcao);
+        lua_pop(L, 1);
+    }
+
     int MotorLua::preparar(lua_State* L) {
         const auto& dados = *static_cast<const Abertura*>(lua_touserdata(L, 1));
         const luaL_Reg bibliotecas[] = {
@@ -91,6 +119,8 @@ namespace Apps {
         }
         lua_pushcfunction(L, definirMetatabela);
         lua_setglobal(L, "setmetatable");
+        limitar(L, LUA_TABLIBNAME, "move", limitarMovimento);
+        limitar(L, LUA_STRLIBNAME, "rep", limitarRepeticao);
 
         lua_getglobal(L, LUA_STRLIBNAME);
         lua_pushnil(L);
@@ -119,7 +149,7 @@ namespace Apps {
     int MotorLua::executar(lua_State* L) {
         auto& chamada = *static_cast<Chamada*>(lua_touserdata(L, 1));
         const int tipo = lua_getglobal(L, chamada.funcao);
-        if (tipo == LUA_TNIL) return 0;
+        if (tipo == LUA_TNIL && !chamada.obrigatoria) return 0;
         if (tipo != LUA_TFUNCTION) return luaL_error(L, "%s deveria ser uma função", chamada.funcao);
         int argumentos = 0;
         for (const char* texto : chamada.textos) {
@@ -132,7 +162,7 @@ namespace Apps {
             ++argumentos;
         }
         lua_call(L, argumentos, 1);
-        chamada.resultado = lua_toboolean(L, -1);
+        chamada.resultado = lua_isboolean(L, -1) && lua_toboolean(L, -1);
         return 0;
     }
 
@@ -148,23 +178,29 @@ namespace Apps {
         if (!ok) {
             const char* texto = lua_type(estado, -1) == LUA_TSTRING ? lua_tostring(estado, -1) : "erro sem mensagem";
             snprintf(mensagem, sizeof mensagem, "%s", *texto ? texto : "erro sem mensagem");
+        } else if (agora() - inicio > prazo) {
+            // Uma função C pode voltar sem atingir a próxima consulta do hook.
+            estourou = true;
+            snprintf(mensagem, sizeof mensagem, "tempo esgotado");
         }
         lua_settop(estado, 0);
-        return ok;
+        return ok && !estourou;
     }
 
     bool MotorLua::abrir(const char* codigo, size_t tamanho, const char* nome,
-                         Relogio relogio, uint32_t semente, Registrar registrar) {
+                         Relogio relogio, uint32_t semente, Registrar registrar, void* contexto) {
         fechar();
         *mensagem = 0;
         estourou = false;
         usada = maxima = 0;
         agora = relogio;
+        inicioAbertura = agora();
         estado = lua_newstate(alocar, this);
         if (!estado) {
             snprintf(mensagem, sizeof mensagem, "not enough memory");
             return false;
         }
+        *static_cast<void**>(lua_getextraspace(estado)) = contexto;
         Abertura dados{codigo, tamanho, nome, semente, registrar};
         return proteger(preparar, &dados, limites.aberturaMs);
     }
@@ -178,18 +214,30 @@ namespace Apps {
 
     bool MotorLua::chamar(Chamada& chamada) { return proteger(executar, &chamada, limites.chamadaMs); }
 
-    bool MotorLua::chamar(const char* funcao) {
-        Chamada chamada{funcao, {nullptr, nullptr}, nullptr, false};
+    bool MotorLua::iniciar() {
+        if (!estado || *mensagem) return false;
+        const uint32_t gasto = agora() - inicioAbertura;
+        if (gasto >= limites.aberturaMs) {
+            estourou = true;
+            snprintf(mensagem, sizeof mensagem, "tempo esgotado na abertura");
+            return false;
+        }
+        Chamada chamada{"iniciar", {nullptr, nullptr}, nullptr, false, false};
+        return proteger(executar, &chamada, limites.aberturaMs - gasto);
+    }
+
+    bool MotorLua::chamar(const char* funcao, bool obrigatoria) {
+        Chamada chamada{funcao, {nullptr, nullptr}, nullptr, false, obrigatoria};
         return chamar(chamada);
     }
 
     bool MotorLua::tecla(const char* nome, const char* caractere) {
-        Chamada chamada{"tecla", {nome, caractere}, nullptr, false};
+        Chamada chamada{"tecla", {nome, caractere}, nullptr, false, false};
         return chamar(chamada);
     }
 
     bool MotorLua::atualizar(float dt, bool& desenhar) {
-        Chamada chamada{"atualizar", {nullptr, nullptr}, &dt, false};
+        Chamada chamada{"atualizar", {nullptr, nullptr}, &dt, false, false};
         const bool ok = chamar(chamada);
         desenhar = ok && chamada.resultado;
         return ok;

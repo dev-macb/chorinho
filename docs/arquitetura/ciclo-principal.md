@@ -58,8 +58,11 @@ Os avisos do relógio têm prioridade sobre o bloqueio, e o bloqueio tem priorid
 | Busca BLE | Continua sem desenhar | Continua sem desenhar | Continua |
 | Envio IR | Cancela | Continua | Continua |
 | Simulação de script | Para | Continua | Continua |
+| App Lua | Chama `pausar` e para o som | Chama `pausar` e para o som | Chama `pausar` e para o som |
 | Tarefa do SD | Continua. O resultado é consumido ao voltar | Continua | Continua |
 | Transferências USB | Continua | Continua | Continua |
+
+Ao voltar a um app Lua, o firmware sincroniza as teclas, chama `retomar` e redesenha o quadro. O tempo de pausa fica fora do próximo `dt`. As tarefas do cartão podem continuar durante a interrupção.
 
 ## Entrada e navegação
 
@@ -69,11 +72,11 @@ Os avisos do relógio têm prioridade sobre o bloqueio, e o bloqueio tem priorid
 
 A ação segue para a primeira tela aberta no registro. O Explorador tem prioridade sobre Configurações durante a formatação iniciada por lá. Sem ferramenta aberta, a ação é aplicada ao menu.
 
-O teclado HID, o editor de nomes do Explorador e o formulário de infravermelho recebem entrada própria pelo serviço `Entrada`. A ação anterior é sincronizada para que a mesma tecla não acione o menu. Configurações aguarda o resultado da transferência de perfil antes de aceitar novas ações.
+O teclado HID, o editor de nomes do Explorador, o formulário de infravermelho e os apps Lua recebem entrada própria pelo serviço `Entrada`. A ação anterior é sincronizada para que a mesma tecla não acione o menu. Configurações aguarda o resultado da transferência de perfil antes de aceitar novas ações.
 
 ## Contrato das telas
 
-O [registro em app](../../src/app/Telas.cpp) adapta abertura, ações, atualização e desenho ao [contrato de tela](../../src/app/Telas.h). Os retornos de ação e atualização sinalizam quando redesenhar o conteúdo. O contrato também registra entrada própria, interrupções por bloqueio ou aviso e retomada.
+O [registro em app](../../src/app/Telas.cpp) adapta abertura, ações, atualização e desenho ao [contrato de tela](../../src/app/Telas.h). Os retornos de ação e atualização sinalizam quando redesenhar o conteúdo. O contrato também registra entrada própria, interrupções por bloqueio, aviso ou tela apagada e retomada.
 
 Cada item associa seu rótulo a um `Menu::Destino` em [MenuPrincipal.h](../../include/core/interface/MenuPrincipal.h). A abertura usa esse identificador. A posição determina a ordem visual e o foco.
 

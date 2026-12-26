@@ -10,9 +10,11 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 |---|---|
 | `test_abertura` | Abertura, bloqueio, notificações e cenas |
 | `test_ajustes` | Brilho, volume, inatividade, bateria, carga e rádios |
+| `test_apps` | Manifesto, configuração, catálogo, motor Lua, API 1 e recuperação dos dados salvos |
 | `test_infravermelho` | Grade, formulário, emissor e quadros NEC |
 | `test_navegacao` | Menus, explorador, cartão, áudio, gravador, teclado, diagnóstico, perfil, layout e métricas |
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
+| `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
 
 | Ferramenta em `tools/` | Função |
 |---|---|
@@ -35,12 +37,12 @@ Depois de uma gravação, confira ao menos:
 
 ## Validação na placa
 
-O roteiro completo do MVP. As linhas de Wi-Fi e de aplicativos dependem de funções ainda não implementadas.
+Roteiro de integração do MVP. A linha de Wi-Fi depende da implementação de busca e conexão.
 
 | Teste | Resultado esperado |
 |---|---|
 | Boot sem SD | Menu operante, ausência sinalizada |
-| Boot com SD | Montagem e catálogo |
+| Boot com SD | Menu operante e montagem ao abrir o recurso que usa o cartão |
 | Navegação | Foco correto, texto legível, retorno |
 | Configurações | Valor aplicado e persistido após reinício |
 | Arquivos de teste | Criar/navegar/copiar/mover/renomear/excluir |
@@ -54,10 +56,25 @@ O roteiro completo do MVP. As linhas de Wi-Fi e de aplicativos dependem de funç
 | USB | Serial CDC e teclado físico HID |
 | Transferências USB | Copiar nos dois sentidos, ejetar no computador e reabrir o cartão no explorador. Repetir com encerramento por Esc e Enter |
 | Interrupções | Conferir a tabela de efeitos do bloqueio, dos avisos e da tela apagada |
-| App válido | Copiar novo manifesto ao SD, atualizar, abrir e sair sem recompilar |
-| App inválido | Rejeição sem travar |
+| Apps Lua | Executar o roteiro abaixo |
 | Uso repetido | Alternar ferramentas e observar heap mínimo/estabilidade |
 | Reiniciar | Menu e configurações recuperados |
+
+### Apps Lua
+
+Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão com backup. Registre a versão do firmware, o estado do Bluetooth e o que foi observado em cada caso. O ambiente `cardputer_lua` serve ao [ensaio A0](../projeto/viabilidade-lua.md) e tem um roteiro próprio.
+
+- [ ] Entrar em **Instalados** e em **Gerenciar** sem cartão, com cartão vazio, com 1 e 5 apps e com mais de 32 pastas. Conferir o aviso de limite e a nova tentativa após inserir o cartão.
+- [ ] Instalar `ola` e `ventura` pelo USB conforme o [manual](../manual/apps.md#instalar-o-ventura). Ejetar a unidade, voltar a **Instalados**, rodar cada app e sair com Esc. Alterar uma cópia de `principal.lua` no computador e verificar a alteração na próxima abertura.
+- [ ] Entre apps válidos, incluir cópias com `api` incompatível, manifesto inválido ou ausente, ID diferente da pasta e `principal.lua` ausente. Conferir o motivo em **Gerenciar** e a filtragem em **Instalados**.
+- [ ] No Ventura, mudar a quantidade e o tipo de dado, rolar, sair com Esc e reiniciar. Conferir as escolhas e os recordes restaurados. Alternar **Som dos apps**, **Ocultar** e **Mostrar** e verificar a persistência após reinício.
+- [ ] Durante uma rolagem, testar G0, aviso do relógio e inatividade. Conferir a parada do som, a retomada da animação e o consumo da tecla usada para acordar ou fechar o aviso.
+- [ ] Em cópias de teste, provocar erro de sintaxe, laço infinito e alocação acima do limite. Conferir a mensagem, o retorno à lista e a abertura de outro app depois de cada falha.
+- [ ] Remover o cartão durante leitura do catálogo, com a lista aberta e durante a gravação de estado. Verificar o aviso, reinserir o cartão, atualizar a lista e conferir os dados que puderam ser recuperados.
+- [ ] Cancelar e depois confirmar a remoção de cópias válidas e inválidas com nomes de pasta permitidos. Verificar subpastas, arquivo somente leitura, dados salvos e foco no item vizinho. Conferir que os arquivos fora da pasta do app foram preservados.
+- [ ] Alternar entre apps, Explorador, Gravador, Reprodutor e Transferências USB. Repetir com Bluetooth ligado e desligado e observar heap livre, pilha e resposta da interface. Rodar as 50 aberturas e saídas previstas no plano.
+
+Os testes automatizados no computador passaram. O roteiro físico permanece pendente.
 
 ### Infravermelho
 

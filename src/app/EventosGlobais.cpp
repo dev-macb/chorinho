@@ -163,6 +163,7 @@ namespace EventosGlobais {
         using EventoTela = Energia::Inatividade::Evento;
         const auto eventoTela = Energia::atualizarTela(
             pressionouG0 || M5Cardputer.BtnA.isPressed(), aviso != Tempo::Nenhum);
+        if (eventoTela == EventoTela::Apagar) Telas::interromper(Telas::Interrupcao::TelaApagada);
         const bool entradaPermitida = eventoTela == EventoTela::Normal;
         if (aviso == Tempo::Nenhum && !entradaPermitida) {
             const bool acordou = eventoTela == EventoTela::Acordar;

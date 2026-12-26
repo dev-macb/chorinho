@@ -1,8 +1,8 @@
-# Plano do módulo Apps e do jogo Ventura
+# Plano da plataforma de apps do Chorinho
 
-O Chorinho vai executar programas externos, instalados pelo cartão SD, sem recompilar o firmware. Este plano tem duas partes: primeiro o **módulo Apps**, depois o **Ventura**, um jogo de dados animado que será o primeiro app.
+O Chorinho fornece o ambiente de execução para apps que qualquer desenvolvedor pode criar e distribuir em seu próprio projeto. O módulo **Apps** descobre e executa esses programas pelo cartão SD, sem recompilar o firmware. A API pública e versionada permite ampliar os usos do Chorinho com apps desenvolvidos e publicados de forma independente.
 
-Situação: planejado, nada implementado. Os números marcados como *meta* são propostas e serão confirmados ou corrigidos pelas medições do estágio 0.
+O **Ventura**, um jogo de dados animado, é o primeiro projeto externo previsto para integrar com o Chorinho. Seu roteiro neste plano registra as dependências da plataforma e os testes de integração. As metas do módulo Apps serão confirmadas ou ajustadas durante a validação, a partir do A0.
 
 - [Resumo dos estágios](#resumo-dos-estágios)
 - [Decisões](#decisões)
@@ -21,8 +21,8 @@ Situação: planejado, nada implementado. Os números marcados como *meta* são 
 
 | Estágio | Entrega | Depende de |
 |---|---|---|
-| [A0](#a0--viabilidade) | Lua medida na placa e decisão de seguir | — |
-| [A1](#a1--regras-e-formatos) | Manifesto, configuração global e catálogo, com testes | A0 aprovado |
+| [A0](#a0--viabilidade) | Viabilidade preliminar no computador. Medições na placa adiadas | — |
+| [A1](#a1--regras-e-formatos) | Manifesto, configuração global e catálogo, com testes | — |
 | [A2](#a2--cartão-e-instalados) | Apps do cartão listados em **Instalados** | A1 |
 | [A3](#a3--execução-de-apps) | Apps em Lua abrindo, desenhando e lendo o teclado | A2 |
 | [A4](#a4--som-dados-salvos-e-interrupções) | Som, dados salvos, bloqueio e avisos | A3 |
@@ -111,6 +111,7 @@ O arquivo tem até 2 KiB. A leitura é estrita, como a do [perfil](docs/arquitet
 | `ocultos` | IDs que não aparecem em **Instalados**, mas continuam em **Gerenciar** |
 
 - O arquivo tem até 4 KiB e cada lista, até 32 IDs. IDs sem app instalado são ignorados.
+- Os quatro campos são obrigatórios na versão 1. IDs repetidos em uma lista são reduzidos à primeira ocorrência.
 - Um arquivo ausente ou inválido resulta nos padrões e não impede o uso dos apps. O inválido só é substituído depois de confirmação.
 - Apps não leem nem gravam esse arquivo.
 
@@ -134,7 +135,7 @@ src/ui/telas/apps/
 ├── VistaApps.cpp/.h             listas, detalhes, confirmação e erros
 └── QuadroApp.cpp/.h             área de desenho do app
 tests/native/test_apps/          regras, formatos e motor Lua
-exemplos/apps/                   apps para copiar ao cartão
+exemplos/apps/                   exemplos do guia para copiar ao cartão
 ```
 
 Para respeitar as camadas, `ApiLua` não inclui nada de `ui`. Ela recebe uma tabela de funções de desenho, som e teclado, preenchida pela tela. Nos testes nativos, essa tabela aponta para funções falsas.
@@ -189,6 +190,8 @@ Ao encerrar por qualquer motivo, o Chorinho para o som do app, fecha o estado Lu
 
 ## API 1
 
+O [guia de desenvolvimento de apps](docs/apps/README.md) reúne a referência da API implementada, seus limites e o exemplo Ventura.
+
 ### Funções que o app define
 
 Todas são opcionais, exceto `desenhar`.
@@ -231,9 +234,9 @@ A área do app tem **240 × 114 pixels**, com a origem abaixo do cabeçalho. O c
 
 **Teclas:** `cima`, `baixo`, `esquerda`, `direita`, `enter`, `espaco`, `apagar`, `tab` ou o próprio caractere. As setas são `;`, `.`, `,` e `/`, como no restante do Chorinho. Quem precisa do texto digitado usa o segundo parâmetro. **Esc** e **G0** não chegam ao app: o primeiro sempre encerra e o segundo sempre bloqueia.
 
-**Dados salvos:** textos, números, booleanos e tabelas, com até quatro níveis e 4 KiB em JSON. O arquivo é lido antes de `iniciar`. Se houver várias gravações seguidas, vale a última.
+**Dados salvos:** textos UTF-8 sem bytes nulos, números finitos, booleanos e tabelas, com até quatro níveis e 4 KiB em JSON. Uma tabela usa chaves de texto ou índices consecutivos a partir de 1. O arquivo é lido antes de `iniciar`. `salvos.ler()` devolve uma cópia do estado mais recente aceito, mesmo quando a gravação ainda está na fila. Se houver várias gravações seguidas, vale a última. Falhas de gravação são informadas no encerramento.
 
-**Bibliotecas da Lua:** `base`, `table`, `string`, `math` e `utf8`, sem as funções removidas em [limites e proteções](#limites-e-proteções). `require("nome")` carrega `lib/nome.lua`. `math.random` começa com uma semente do gerador do ESP32. `print` escreve na serial.
+**Bibliotecas da Lua:** `base`, `table`, `string`, `math` e `utf8`, sem as funções removidas em [limites e proteções](#limites-e-proteções). `require("nome")` carrega `lib/nome.lua` durante a abertura e guarda o resultado durante a sessão. Os nomes dos módulos aceitam até 32 letras ASCII, dígitos, hífens ou sublinhados. `math.random` começa com uma semente do gerador do ESP32. `print` escreve na serial.
 
 ### Exemplo mínimo
 
@@ -270,9 +273,9 @@ end
 | Memória da Lua | 64 KiB | Erro e encerramento |
 | Abertura do app | 2 s de execução | Erro e encerramento |
 | Cada chamada depois de aberto | 250 ms | Erro e encerramento |
-| Quadro | 27.360 bytes, em 8 bits por ponto | Não abre se faltar memória |
+| Quadro | 13.680 bytes em 4 bits por ponto, mais a paleta | Não abre se faltar memória |
 
-Na prévia do Ventura, as cores de 8 bits transformaram o fundo do tema em preto. A alternativa preferida é um **quadro de 16 cores com paleta**, com os tons exatos e 13.680 bytes. Falta medir a velocidade dela na placa antes do A3.
+O quadro de 16 cores conserva os tons do tema e aproxima as demais cores ao tom mais próximo da paleta. O A3 reserva 16 KiB para a pilha do `loop()` enquanto a medição na placa estiver pendente.
 
 O **limite de memória** fica no alocador entregue a `lua_newstate`. O **limite de tempo** usa `lua_sethook` por contagem de instruções. Depois do primeiro estouro, a interrupção se repete, para que um `pcall` do app não a esconda.
 
@@ -286,7 +289,7 @@ Regras do motor:
 - Nas funções da API, um erro da Lua salta por cima dos destrutores do C++. Não pode haver `std::string` ou outro objeto com destrutor ativo no momento do erro.
 - `LUA_32BITS` usa inteiros e decimais de 32 bits, mais leves no ESP32-S3. A opção é definida em `luaconf.h` e precisa constar no LEIAME da biblioteca.
 
-Isso protege contra erros comuns, **não contra um app malicioso**. Uma função interna da Lua, como uma busca de padrão muito custosa, não é interrompida pelo limite de tempo. O A0 mostrou o mesmo em `table.move` e em `string.rep`, que devem ter os argumentos limitados no A3. Por isso, instale somente apps de confiança. Nenhum app abre sozinho no boot: reiniciar sempre recupera o aparelho.
+Isso protege contra erros comuns, **não contra um app malicioso**. Uma função interna da Lua, como uma busca de padrão muito custosa, não é interrompida pelo limite de tempo. O A3 restringe `table.move` a 4.096 elementos e `string.rep` a 32.768 repetições. Por isso, instale somente apps de confiança. Nenhum app abre sozinho no boot: reiniciar sempre recupera o aparelho.
 
 ### Interrupções
 
@@ -325,6 +328,8 @@ Cada estágio é uma branch a partir de `dev` e um PR pequeno, que compila sozin
 
 ### A0 — Viabilidade
 
+**Decisão:** seguir para a implementação com os builds e testes nativos aprovados. As medições do A0 na placa ficam pendentes.
+
 Responde se a Lua cabe no aparelho com folga. Roteiro e resultados em [viabilidade-lua.md](docs/projeto/viabilidade-lua.md). O código da medição é descartável e fica fora da `dev`.
 
 - [ ] Anotar a referência sem Lua: tamanho do firmware, heap livre, heap mínimo e maior bloco livre no menu, com Bluetooth desligado e ligado.
@@ -345,13 +350,13 @@ Responde se a Lua cabe no aparelho com folga. Roteiro e resultados em [viabilida
 
 Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite menor de recursão na Lua. Se faltar memória, tentar um quadro de 4 bits com paleta (13.680 bytes), depois um limite menor para a Lua, depois exigir Bluetooth desligado. **Se ainda assim não couber, o plano para aqui e o caminho é revisto.**
 
-**Entrega:** tabela de medidas, limites corrigidos neste plano e decisão registrada. Aprovado o caminho, [aplicativos.md](docs/projeto/aplicativos.md), o RF23, o RNF08, o RNF11 e o escopo em `docs/projeto` deixam de falar em app declarativo e sem código.
+**Entrega:** tabela de medidas na placa e revisão dos limites após o ensaio. A documentação do A6 registra o contrato dos apps Lua vigente no firmware.
 
 ### A1 — Regras e formatos
 
-- [ ] `Manifesto.h`, `ConfigApps.h` e `Catalogo.h`, sem hardware.
-- [ ] Situações do catálogo: válido, incompatível, manifesto ausente, grande ou inválido, ID diferente da pasta e código ausente.
-- [ ] Suíte `test_apps`, incluída no `test_ignore` do `cardputer`.
+- [x] `Manifesto.h`, `ConfigApps.h` e `Catalogo.h`, sem hardware.
+- [x] Situações do catálogo: válido, incompatível, manifesto ausente, grande ou inválido, ID diferente da pasta e código ausente.
+- [x] Suíte `test_apps`, incluída no `test_ignore` do `cardputer`.
 
 **Testes:** cada campo ausente, com tipo errado, no limite e acima dele; UTF-8 inválido; campo desconhecido; conteúdo após o JSON; IDs com maiúsculas, `..`, barras e hífen nas pontas; `api` 0 e 2; ordem com IDs repetidos ou inexistentes; configuração ausente e inválida.
 
@@ -359,10 +364,12 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 
 ### A2 — Cartão e Instalados
 
-- [ ] `AppsSD`: montar, criar `/apps`, descobrir apps e ler a configuração em segundo plano.
-- [ ] Tela **Instalados** com carregamento, lista, vazio, erro e retirada do cartão.
-- [ ] Registro da tela em `Telas.cpp`.
-- [ ] Nomes das telas nas métricas de desempenho.
+- [x] `AppsSD`: montar, criar `/apps`, descobrir apps e ler a configuração em segundo plano.
+- [x] Tela **Instalados** com carregamento, lista, vazio, erro e retirada do cartão.
+- [x] Registro da tela em `Telas.cpp`.
+- [x] Nomes das telas nas métricas de desempenho.
+
+**Instalados** mostra o nome e a versão dos apps válidos e visíveis. O ambiente experimental `cardputer_lua` mantém o acesso ao ensaio de viabilidade pelo mesmo menu.
 
 **Validação na placa:** sem cartão, cartão vazio, 1, 5 e 33 apps, app inválido entre válidos, retirada durante a leitura e com a lista aberta, bloqueio durante a leitura. Conferir também pastas criadas no Windows, pois o ID precisa chegar em minúsculas.
 
@@ -370,11 +377,11 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 
 ### A3 — Execução de apps
 
-- [ ] `MotorLua` com alocador limitado, interrupção por tempo, bibliotecas reduzidas e `require`.
-- [ ] `QuadroApp` e as funções `tela`, `cor`, `teclado`, `tempo` e `app`.
-- [ ] Ciclo de vida, tela de erro e liberação completa.
-- [ ] Esc sempre encerrando, com a tecla sincronizada ao voltar para a lista.
-- [ ] App `exemplos/apps/ola`, com o [exemplo mínimo](#exemplo-mínimo) sem som.
+- [x] `MotorLua` com alocador limitado, interrupção por tempo, bibliotecas reduzidas e `require`.
+- [x] `QuadroApp` e as funções `tela`, `cor`, `teclado`, `tempo` e `app`.
+- [x] Ciclo de vida, tela de erro e liberação completa.
+- [x] Esc sempre encerrando, com a tecla sincronizada ao voltar para a lista.
+- [x] App [`exemplos/apps/ola`](exemplos/apps/ola), com o [exemplo mínimo](#exemplo-mínimo) sem som.
 
 **Testes nativos:** erro de sintaxe e de execução, laço infinito, laço infinito dentro de `pcall`, falta de memória, recursão profunda, bytecode, cada função removida, `__gc`, `require` com `../`, argumentos inválidos na API e estado limpo entre dois apps.
 
@@ -384,10 +391,10 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 
 ### A4 — Som, dados salvos e interrupções
 
-- [ ] `som`, em um canal livre do alto-falante, respeitando o volume e a opção global. Registrar o canal em [recursos compartilhados](docs/arquitetura/concorrencia.md#recursos-compartilhados).
-- [ ] Rotina de gravação segura e `salvos`.
-- [ ] Espera da gravação pendente ao encerrar, com aviso de falha.
-- [ ] Pausa e retorno no bloqueio, no aviso e com a tela apagada.
+- [x] `som`, em um canal livre do alto-falante, respeitando o volume e a opção global. Canal registrado em [recursos compartilhados](docs/arquitetura/concorrencia.md#recursos-compartilhados).
+- [x] Rotina de gravação segura e `salvos`.
+- [x] Espera da gravação pendente ao encerrar, com aviso de falha.
+- [x] Pausa e retorno no bloqueio, no aviso e com a tela apagada.
 
 **Testes nativos:** ida e volta dos dados, tabelas com ciclo, níveis demais, acima de 4 KiB, função dentro da tabela e recuperação pelo `.bak`.
 
@@ -397,9 +404,9 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 
 ### A5 — Gerenciar
 
-- [ ] Lista completa, com situação e motivo da recusa.
-- [ ] Detalhes, mostrar ou ocultar, som dos apps e atualizar lista.
-- [ ] Remoção em segundo plano, com confirmação e foco no item vizinho.
+- [x] Lista completa, com situação e motivo da recusa.
+- [x] Detalhes, mostrar ou ocultar, som dos apps e atualizar lista.
+- [x] Remoção em segundo plano, com confirmação e foco no item vizinho.
 
 **Validação na placa:** remover app válido, inválido, com subpastas e com arquivo somente leitura; retirar o cartão no meio e repetir; conferir que nada fora da pasta do app mudou.
 
@@ -407,21 +414,21 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 
 ### A6 — Documentação e fechamento
 
-- [ ] `docs/manual/apps.md`: instalar, usar, gerenciar e resolver erros.
-- [ ] `docs/modulos/apps.md`: funcionamento interno e medidas finais.
-- [ ] `docs/apps/README.md`: guia para criar apps, referência da API 1 e limites.
-- [ ] Atualizar mapa dos menus, arquitetura, concorrência, persistência, plataforma, testes, requisitos RF22 a RF25 e README.
-- [ ] Rodar o [roteiro completo](#validação).
+- [x] [Manual de apps](docs/manual/apps.md) para instalar, usar, gerenciar e resolver erros.
+- [x] [Módulo Apps](docs/modulos/apps.md) com o funcionamento interno, os dados de build e as medições pendentes.
+- [x] [Guia da API 1](docs/apps/README.md) para criar, testar, distribuir e instalar apps em projetos independentes, com referência e limites.
+- [x] Atualizar mapa dos menus, arquitetura, concorrência, persistência, plataforma, testes, requisitos RF22 a RF25 e README.
+- [ ] Rodar o [roteiro de validação física](docs/desenvolvimento/testes.md#apps-lua).
 
 **Pronto quando:** outra pessoa consegue criar e instalar um app seguindo só o guia.
 
 ## Estágios do Ventura
 
-O **Ventura** é um sorteador de dados animado e divertido. Ele usa só a API 1. Se precisar de algo que falta, a função entra na API de forma geral, nunca exclusiva do jogo.
+O **Ventura** é um sorteador de dados animado, com código, arte, testes e versões no repositório do próprio jogo. A integração usa a API pública do Chorinho. Se o Ventura precisar de uma função adicional, ela pode ser proposta como uma capacidade geral da API, disponível a outros apps.
 
-Os arquivos ficam em `exemplos/apps/ventura` e são copiados para `/apps/ventura`.
+O projeto Ventura publica o pacote de instalação. Para jogar, copie a pasta `ventura` do pacote para `/apps/ventura` no cartão SD.
 
-**Situação do código:** as partes de V2 a V4 já estão escritas em `exemplos/apps/ventura` e passam nos testes de `tests/native/test_ventura`, com a API simulada. Os estágios continuam abertos, porque dependem do A3 e do A4 para rodar na placa.
+**Situação do código:** a versão 0.1.0 de `exemplos/apps/ventura` é uma cópia instalável de referência para a integração. Os testes em `tests/native/test_ventura` verificam as regras e exercitam a API Lua do firmware com periféricos simulados. A validação no Cardputer permanece pendente.
 
 O jogo mantém cerca de 46 KiB em uso, de um limite de 64 KiB, medidos no computador em 32 bits. É bem mais que os 17 KiB do script do A0. O critério de memória do A0 deve considerar essa diferença.
 
@@ -469,11 +476,11 @@ stateDiagram-v2
 
 ### V1 — Prévia visual
 
-- [x] Página `artifacts/previa-ventura.html`, na escala de 240 × 135 e com as cores do tema, como nas prévias do menu e do bloqueio.
+- [x] Prévia do jogo na escala de 240 × 135 e com as cores do tema do Chorinho.
 - [x] Todas as quantidades, D6 com pontos e os outros tipos com silhueta própria e número.
 - [x] Rolagem, revelação, brilho e festa, com controle de velocidade.
 
-**Visual aprovado em 26/12/2026.** A página fica fora do Git. Os valores que a implementação deve seguir são estes:
+**Visual aprovado em 26/12/2026.** A referência visual pertence ao projeto Ventura. A integração usa as seguintes especificações:
 
 | Item | Valor aprovado |
 |---|---|
@@ -521,9 +528,9 @@ O jogo usa 14 cores, portanto cabe em um quadro de 16 cores com paleta.
 - [ ] Bloqueio, aviso e tela apagada no meio da rolagem.
 - [ ] 200 rolagens seguidas sem erro nem crescimento contínuo de memória.
 - [ ] `salvos/estado.json` corrompido ou de outra versão: o jogo volta aos padrões e continua.
-- [ ] Página do Ventura no manual e referência no guia de apps.
+- [ ] Instruções de instalação e uso publicadas pelo projeto Ventura.
 
-**Pronto quando:** o jogo passa no roteiro da placa, e a versão 1.0.0 está em `exemplos/apps/ventura`.
+**Pronto quando:** o jogo passa no roteiro da placa e a versão 1.0.0 é publicada pelo projeto Ventura como um pacote instalável no Chorinho.
 
 ## Validação
 

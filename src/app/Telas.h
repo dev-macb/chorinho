@@ -3,7 +3,7 @@
 
 namespace Telas {
     enum class Entrada { Acoes, Direta, DiretaComRolagem, Ocupada };
-    enum class Interrupcao { Bloqueio, Aviso };
+    enum class Interrupcao { Bloqueio, Aviso, TelaApagada };
 
     struct Tela {
         bool (*abrir)(const Menu::Estado&);

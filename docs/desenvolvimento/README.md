@@ -1,6 +1,7 @@
 # Desenvolvimento
 
 - [Testes e validação](testes.md): suítes nativas e roteiro no aparelho.
+- [Desenvolver apps Lua](../apps/README.md): manifesto, API 1 e exemplo Ventura.
 - [Como contribuir com código](contribuir.md): passo a passo e convenções.
 - [Recuperação](recuperacao.md): backup e restauração da flash.
 

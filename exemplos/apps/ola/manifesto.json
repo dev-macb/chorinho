@@ -1,0 +1,7 @@
+{
+  "api": 1,
+  "id": "ola",
+  "nome": "Olá, Chorinho",
+  "versao": "1.0.0",
+  "descricao": "Pressione Enter para sortear um número de 1 a 6."
+}

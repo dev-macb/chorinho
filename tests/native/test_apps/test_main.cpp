@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
+#include "test_formatos.h"
 
 using Apps::MotorLua;
 
@@ -128,6 +129,24 @@ void ambiente_restrito() {
     recusa("error({})", "erro sem mensagem");
 }
 
+void chamada_curta_confere_o_prazo_ao_voltar() {
+    static uint32_t ms;
+    ms = 0;
+    const auto relogioControlado = [] { return ms; };
+    const auto registrar = [](lua_State* L) {
+        lua_pushcfunction(L, [](lua_State*) { ms += 251; return 0; });
+        lua_setglobal(L, "operacaoC");
+    };
+    const char codigo[] = "function tecla() operacaoC() end";
+    MotorLua motor(limites);
+    TEST_ASSERT_TRUE(motor.abrir(codigo, sizeof codigo - 1, "=principal.lua", relogioControlado, 7, registrar));
+    TEST_ASSERT_FALSE(motor.tecla("enter", ""));
+    TEST_ASSERT_TRUE(motor.estourouTempo());
+    TEST_ASSERT_NOT_NULL(strstr(motor.erro(), "tempo esgotado"));
+}
+
+#include "test_api_lua.h"
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(anima_os_seis_dados);
@@ -135,5 +154,18 @@ int main(int, char**) {
     RUN_TEST(tempo_vale_por_chamada);
     RUN_TEST(memoria_volta_a_zero);
     RUN_TEST(ambiente_restrito);
+    RUN_TEST(chamada_curta_confere_o_prazo_ao_voltar);
+    RUN_TEST(TesteFormatos::manifesto_limites);
+    RUN_TEST(TesteFormatos::manifesto_formatos_invalidos);
+    RUN_TEST(TesteFormatos::config_padrao_e_serializacao);
+    RUN_TEST(TesteFormatos::catalogo_situacoes_e_ordem);
+    RUN_TEST(TesteFormatos::catalogo_avisa_excesso);
+    RUN_TEST(TesteFormatos::visibilidade_respeita_ids_e_limite);
+    RUN_TEST(TesteApiLua::callbacks_e_desenho);
+    RUN_TEST(TesteApiLua::require_cache_e_erros);
+    RUN_TEST(TesteApiLua::argumentos_invalidos);
+    RUN_TEST(TesteApiLua::som_e_dados_entre_sessoes);
+    RUN_TEST(TesteApiLua::salvos_recusa_formatos_invalidos);
+    RUN_TEST(TesteApiLua::recupera_backup_da_gravacao);
     return UNITY_END();
 }
