@@ -421,6 +421,10 @@ O **Ventura** é um sorteador de dados animado e divertido. Ele usa só a API 1.
 
 Os arquivos ficam em `exemplos/apps/ventura` e são copiados para `/apps/ventura`.
 
+**Situação do código:** as partes de V2 a V4 já estão escritas em `exemplos/apps/ventura` e passam nos testes de `tests/native/test_ventura`, com a API simulada. Os estágios continuam abertos, porque dependem do A3 e do A4 para rodar na placa.
+
+O jogo mantém cerca de 46 KiB em uso, de um limite de 64 KiB, medidos no computador em 32 bits. É bem mais que os 17 KiB do script do A0. O critério de memória do A0 deve considerar essa diferença.
+
 ### Regras
 
 | Item | Definição |
