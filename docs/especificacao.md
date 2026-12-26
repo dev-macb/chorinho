@@ -131,7 +131,7 @@ A estrutura atual está na [arquitetura](arquitetura.md#camadas). Ainda não exi
 
 ### Identidade visual
 
-Design original, minimalista e escuro. Alto contraste, ícones próprios (mapas de 16 × 16 nas categorias, ampliados para 64 px na seleção e 32 px nas vizinhas, e de 8 × 8 nas listas, ampliados para 16 px), texto curto e destaque inequívoco de seleção.
+Design original, minimalista e escuro. Alto contraste, ícones próprios (contornos animados nas categorias, com 64 px na seleção e 32 px nas vizinhas, e mapas de 8 × 8 nas listas, ampliados para 16 px), texto curto e destaque inequívoco de seleção.
 
 As cores ficam em `src/ui/Tema.h` no formato RGB565. Os valores hexadecimais são aproximados.
 
@@ -163,7 +163,7 @@ As medidas ficam em `src/ui/Layout.h` e são detalhadas no [guia da interface](i
 
 ### Menu principal
 
-Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones pixelados (azul na seleção, cinza nas vizinhas) e nomes abaixo. Manter hora e bateria no topo. Preservar o foco ao voltar.
+Carrossel horizontal circular de cinco categorias: **Apps, Módulos, Ferramentas, Arquivo e Configurações**. Exibir a seleção central ampliada e as categorias vizinhas, com ícones em contorno (azul na seleção, cinza nas vizinhas) e nomes abaixo. Somente o ícone selecionado é animado, em um ciclo curto e contínuo. Ao navegar, os ícones deslizam por 240 ms e mudam de tamanho e de cor, e os nomes trocam imediatamente. Manter hora e bateria no topo. Preservar o foco ao voltar.
 
 Usar laranja no título da categoria ativa e alinhá-lo à esquerda no cabeçalho do submenu, sem hora nem bateria. Manter **Voltar** na primeira linha. Em Configurações → Tela e Notificação, as setas verticais selecionam o ajuste e as horizontais alteram o brilho (5% a 100%), o volume (0% a 100%), o prazo de inatividade ou o início na tela de bloqueio (Não por padrão). O áudio tem prévia sonora, exceto em 0%. Enter salva os quatro valores na NVS e Esc cancela. G0 alterna o bloqueio. Rótulos longos deslizam somente quando selecionados, mantendo ícone e valor fixos. Configurações → Energia reúne Reiniciar e Consultar Bateria. A consulta mostra o percentual estimado, a tensão, o estado de carga e a comunicação USB. A primeira tecla restaura o painel sem executar ações. Os serviços ativos continuam com a tela apagada. Configurações → Conectividade alterna Wi-Fi em modo estação e o controlador BLE, com efeito imediato, preferências independentes na NVS e ambos desligados por padrão. Configurações → Data e Hora permite ajustar o relógio. O submenu Armazenamento reúne restauração das preferências, perfis e formatação do cartão SD. Reiniciar, restaurar e formatar exigem confirmação com Cancelar selecionado inicialmente. O mesmo vale para exportar e importar o [perfil JSON](chorinho.json) no cartão SD. A importação valida os dados antes de substituir o perfil na NVS e reiniciar. Configurações → Sobre exibe firmware, CPU, heap interno e capacidade da flash. As opções ainda sem implementação podem receber foco, mas ficam desabilitadas com o aviso “Em desenvolvimento”.
 

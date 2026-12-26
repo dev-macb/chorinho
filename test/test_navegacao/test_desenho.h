@@ -21,7 +21,6 @@ static void verificarMapa(const Linha (&mapa)[N]) {
 }
 
 static void teste_icones() {
-    for (const auto& mapa : Icones::categorias) verificarMapa(mapa);
     for (const auto& mapa : Icones::simbolos) verificarMapa(mapa);
     const uint8_t cheio[8] = {255,255,255,255,255,255,255,255};
     unsigned escritas = 0;
