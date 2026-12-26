@@ -272,6 +272,8 @@ end
 | Cada chamada depois de aberto | 250 ms | Erro e encerramento |
 | Quadro | 27.360 bytes, em 8 bits por ponto | Não abre se faltar memória |
 
+Na prévia do Ventura, as cores de 8 bits transformaram o fundo do tema em preto. A alternativa preferida é um **quadro de 16 cores com paleta**, com os tons exatos e 13.680 bytes. Falta medir a velocidade dela na placa antes do A3.
+
 O **limite de memória** fica no alocador entregue a `lua_newstate`. O **limite de tempo** usa `lua_sethook` por contagem de instruções. Depois do primeiro estouro, a interrupção se repete, para que um `pcall` do app não a esconda.
 
 Regras do motor:
@@ -463,13 +465,24 @@ stateDiagram-v2
 
 ### V1 — Prévia visual
 
-- [ ] Página `artifacts/previa-ventura.html`, na escala de 240 × 135 e com as cores do tema, como nas prévias do menu e do bloqueio.
-- [ ] Todas as quantidades, D6 com pontos e os outros tipos com silhueta própria e número.
-- [ ] Rolagem, revelação, brilho e festa, com controle de velocidade.
+- [x] Página `artifacts/previa-ventura.html`, na escala de 240 × 135 e com as cores do tema, como nas prévias do menu e do bloqueio.
+- [x] Todas as quantidades, D6 com pontos e os outros tipos com silhueta própria e número.
+- [x] Rolagem, revelação, brilho e festa, com controle de velocidade.
 
-**Proposta de layout:** uma fileira até três dados de 44 pixels e duas fileiras de três, com 32 pixels, a partir de quatro. O total fica à direita quando há duas fileiras e abaixo nos demais casos.
+**Visual aprovado em 26/12/2026.** A página fica fora do Git. Os valores que a implementação deve seguir são estes:
 
-**Pronto quando:** você aprovar o visual e o ritmo.
+| Item | Valor aprovado |
+|---|---|
+| Até três dados | Uma fileira, lado de 44 pixels, total abaixo |
+| De quatro a seis | Duas fileiras, lado de 36 pixels, total à direita |
+| Cores | D4 verde, D6 branco, D8 azul, D10 roxo, D12 laranja e D20 vermelho, com a lateral mais escura |
+| Paradas | A primeira em 0,95 s e as demais a cada 0,25 s. Seis dados levam 2,2 s |
+| Suspense | Mais 0,7 s no último dado, com contorno piscando |
+| Quando há suspense | Os anteriores são todos iguais, com três dados ou mais, ou todos máximos, com dois ou mais |
+| Festa | 24 confetes, dados pulando e contorno piscando por 1,8 s. Sem personagem |
+| Rótulo da combinação | `3D6` |
+
+O jogo usa 14 cores, portanto cabe em um quadro de 16 cores com paleta.
 
 ### V2 — Jogo básico
 
@@ -483,8 +496,8 @@ stateDiagram-v2
 ### V3 — Animação
 
 - [ ] Entrada pela lateral, quique com perda de energia e troca de faces cada vez mais lenta.
-- [ ] Parada um a um, a cada 0,25 s, com um pequeno tranco. A rolagem de seis dados leva cerca de 2,2 s.
-- [ ] Suspense maior no último dado, quando ele pode completar um evento especial.
+- [ ] Parada um a um, com um pequeno tranco, nos tempos aprovados no V1.
+- [ ] Suspense no último dado, nas condições aprovadas no V1.
 - [ ] Movimento calculado por `dt`, sem depender dos quadros por segundo.
 - [ ] Tabelas reaproveitadas entre quadros, para evitar pausas da coleta de memória.
 
@@ -493,7 +506,7 @@ stateDiagram-v2
 ### V4 — Som, festa e recordes
 
 - [ ] Tique nas trocas de face, batida grave em cada parada e um arpejo curto na festa.
-- [ ] Festa com até 24 confetes e o Chorinho pulando, desenhado com `tela.bitmap`.
+- [ ] Festa com até 24 confetes, sem referência ao Chorinho.
 - [ ] Última escolha e recordes em `salvos`, gravados só quando mudam.
 - [ ] Aviso discreto de novo recorde, a partir da segunda rolagem da combinação.
 
