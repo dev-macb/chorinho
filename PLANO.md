@@ -432,7 +432,7 @@ O **Ventura** é um sorteador de dados animado, com código, arte, testes e vers
 
 O projeto Ventura publica o pacote de instalação. Para jogar, copie a pasta `ventura` do pacote para `/apps/ventura` no cartão SD.
 
-**Situação do código:** a versão 0.2.0 de `exemplos/apps/ventura` é uma cópia instalável de referência para a integração. Os testes em `tests/native/test_ventura` verificam as regras e exercitam a API Lua do firmware com periféricos simulados. A validação no Cardputer permanece pendente.
+**Situação do código:** a versão 0.2.0 de `exemplos/apps/ventura` é uma cópia instalável de referência para a integração. Os testes em `tests/native/test_ventura` verificam as regras e exercitam a API Lua do firmware com periféricos simulados. A versão 0.1.0 foi testada no Cardputer. A 0.2.0 ainda não.
 
 O jogo mantém cerca de 51 KiB em uso, de um limite de 64 KiB, medidos no computador em 32 bits. É bem mais que os 17 KiB do script do A0. O critério de memória do A0 deve considerar essa diferença.
 
@@ -505,37 +505,37 @@ O jogo usa 15 cores, portanto cabe em um quadro de 16 cores com paleta.
 
 ### V2 — Jogo básico
 
-- [ ] `principal.lua` com estados e controles.
-- [ ] `lib/regras.lua` com sorteio, soma, iguais e máximo, sem desenho.
-- [ ] `lib/dados.lua` com o desenho de cada tipo.
-- [ ] Teste nativo de `regras.lua` pelo `MotorLua`: valores sempre entre 1 e o número de lados, somas e eventos especiais.
+- [x] `principal.lua` com estados e controles.
+- [x] `lib/regras.lua` com sorteio, soma, iguais e máximo, sem desenho.
+- [x] `lib/dados.lua` com o desenho de cada tipo.
+- [x] Teste nativo de `regras.lua` pelo `MotorLua`: valores sempre entre 1 e o número de lados, somas e eventos especiais.
 
 **Pronto quando:** todas as 42 combinações rolam e cabem na tela, sem animação.
 
 ### V3 — Animação
 
-- [ ] Entrada pela lateral, quique com perda de energia e troca de faces cada vez mais lenta.
-- [ ] Parada um a um, com um pequeno tranco, nos tempos aprovados no V1.
-- [ ] Suspense no último dado, nas condições aprovadas no V1.
-- [ ] Movimento calculado por `dt`, sem depender dos quadros por segundo.
-- [ ] Tabelas reaproveitadas entre quadros, para evitar pausas da coleta de memória.
+- [x] Entrada pela lateral, quique com perda de energia e troca de faces cada vez mais lenta.
+- [x] Parada um a um, com um pequeno tranco, nos tempos aprovados no V1.
+- [x] Suspense no último dado, nas condições aprovadas no V1.
+- [x] Movimento calculado por `dt`, sem depender dos quadros por segundo.
+- [x] Tabelas reaproveitadas entre quadros, para evitar pausas da coleta de memória.
 
-**Pronto quando:** seis dados mantêm pelo menos 25 quadros por segundo na placa.
+**Pronto quando:** seis dados mantêm pelo menos 25 quadros por segundo na placa. O código está pronto e falta essa medição.
 
 ### V4 — Som, festa e recordes
 
-- [ ] Tique nas trocas de face, batida grave em cada parada e um arpejo curto na festa.
-- [ ] Festa com até 24 confetes, sem referência ao Chorinho.
-- [ ] Última escolha e recordes em `salvos`, gravados só quando mudam.
-- [ ] Aviso discreto de novo recorde, a partir da segunda rolagem da combinação.
+- [x] Tique nas trocas de face, batida grave em cada parada e um arpejo curto na festa.
+- [x] Festa com até 24 confetes, sem referência ao Chorinho.
+- [x] Última escolha e recordes em `salvos`, gravados só quando mudam.
+- [x] Aviso discreto de novo recorde, a partir da segunda rolagem da combinação.
 
-**Pronto quando:** o jogo fica completo também sem som, e os recordes sobrevivem ao reinício.
+**Pronto quando:** o jogo fica completo também sem som, e os recordes sobrevivem ao reinício. O código está pronto e falta conferir na placa.
 
 ### V5 — Fechamento
 
 - [ ] Bloqueio, aviso e tela apagada no meio da rolagem.
-- [ ] 200 rolagens seguidas sem erro nem crescimento contínuo de memória.
-- [ ] `salvos/estado.json` corrompido ou de outra versão: o jogo volta aos padrões e continua.
+- [ ] 200 rolagens seguidas sem erro nem crescimento contínuo de memória. Passou no computador, falta na placa.
+- [x] `salvos/estado.json` corrompido ou de outra versão: o jogo volta aos padrões e continua.
 - [ ] Instruções de instalação e uso publicadas pelo projeto Ventura.
 
 **Pronto quando:** o jogo passa no roteiro da placa e a versão 1.0.0 é publicada pelo projeto Ventura como um pacote instalável no Chorinho.

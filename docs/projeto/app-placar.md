@@ -90,7 +90,7 @@ Para desfazer, o app guarda os quatro totais antes de cada mudança. Assim, a me
 - [ ] **P2 — App:** código em Lua e testes no computador, com a API simulada do Ventura em uma pasta comum. Pronto quando soma, limites, desfazer, nomes e dados inválidos passarem nos testes.
 - [ ] **P3 — Placa:** uso real com dois e quatro jogadores, com bloqueio e reabertura no meio. Pronto quando a leitura for boa a um metro e a memória da Lua ficar abaixo de 40 KiB.
 
-O P3 pode ser feito junto com a validação do módulo Apps na placa, ainda pendente.
+O P3 pode ser feito junto com os itens do [roteiro de apps](../desenvolvimento/testes.md#apps-lua) ainda abertos.
 
 ## A avaliar na placa
 

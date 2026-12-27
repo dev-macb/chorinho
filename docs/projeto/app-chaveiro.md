@@ -4,7 +4,7 @@ Mede os cortes de uma chave apoiada na tela e guarda o código dela. Com o códi
 
 É um app em Lua, em `exemplos/apps/chaveiro`, copiado para `/apps/chaveiro` no cartão SD. A ideia vem do [Key Copier](https://github.com/zinongli/KeyCopier), do Flipper Zero.
 
-**Situação:** app 0.1.0 escrito, conferido no computador com a API simulada. Falta rodar a suíte `test_chaveiro` e validar na placa. Usa apenas a [API 1](../apps/README.md), que o firmware já executa.
+**Situação:** app 0.1.0 escrito e aprovado na suíte `test_chaveiro`. Falta validar na placa. Usa apenas a [API 1](../apps/README.md), que o firmware já executa.
 
 ## O que faz
 
@@ -92,7 +92,7 @@ O contorno é calculado por coluna: vale o corte mais fundo naquele ponto, com r
 ## Estágios
 
 - [x] **C1 — Prévia:** página `artifacts/previa-chaveiro.html`, com cinco dos formatos e uma chave simulada sobre a tela. Aprovada em 26/12/2026.
-- [ ] **C2 — App:** código em Lua e testes no computador. Pronto quando contorno, limites, chaves longas, formato livre e dados inválidos passarem nos testes. Código e testes escritos. O app passou nos mesmos cenários em LuaJIT, com a API simulada. Falta rodar `.\chorinho.cmd testar`.
+- [x] **C2 — App:** código em Lua e testes no computador. Pronto quando contorno, limites, chaves longas, formato livre e dados inválidos passarem nos testes. A suíte `test_chaveiro` passou na [execução do CI](https://github.com/dev-macb/chorinho/actions/runs/52033423496).
 - [ ] **C3 — Placa:** ajuste com a moeda e leitura de chaves próprias de código conhecido. Pronto quando três leituras seguidas da mesma chave derem o mesmo código, e ele for o correto.
 
 ## A avaliar na placa

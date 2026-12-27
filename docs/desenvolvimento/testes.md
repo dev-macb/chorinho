@@ -81,7 +81,7 @@ Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão co
 - [ ] Cancelar e depois confirmar a remoção de cópias válidas e inválidas com nomes de pasta permitidos. Verificar subpastas, arquivo somente leitura, dados salvos e foco no item vizinho. Conferir que os arquivos fora da pasta do app foram preservados.
 - [ ] Alternar entre apps, Explorador, Gravador, Reprodutor e Transferências USB. Repetir com Bluetooth ligado e desligado e observar heap livre, pilha e resposta da interface. Rodar as 50 aberturas e saídas previstas no plano.
 
-A suíte `test_chaveiro` e os testes acrescentados na revisão e na refatoração do módulo ainda não rodaram.
+Todas as suítes nativas, inclusive `test_chaveiro`, passaram na [execução do CI](https://github.com/dev-macb/chorinho/actions/runs/52033423496) do merge na `dev` (`7a61ddf`).
 
 #### Registro da bancada
 
@@ -103,4 +103,4 @@ O A6 foi encerrado com a confirmação de uso na placa. A bancada usou o Ventura
 - [ ] Em bancada, conferir que cancelar interrompe um quadro ainda ativo e que um novo envio funciona em seguida. Com falha de inicialização induzida em bancada, conferir boot normal, indicação de indisponibilidade e envio bloqueado.
 - [ ] Conferir no aparelho próprio os comandos de um perfil de TV, de som e de ar-condicionado. Incluir um sinal com mais de 95 durações, que usa a memória dos canais 4 a 7, e um Sony, que muda a portadora para 40 kHz.
 
-Validação física pendente. Os testes novos de perfis ainda não rodaram.
+Os testes automatizados passaram na [execução do CI](https://github.com/dev-macb/chorinho/actions/runs/52033423496). A validação física permanece pendente.
