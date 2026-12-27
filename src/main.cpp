@@ -1,13 +1,17 @@
 #include <config/Firmware.h>
 #include <M5Cardputer.h>
-#include "ui/abertura/Abertura.h"
-#include "ui/menu/Menu.h"
+#include "ui/telas/abertura/Abertura.h"
+#include "app/Aplicacao.h"
 #include "ui/Desempenho.h"
-#include "services/TecladoUsb.h"
+#include "services/conectividade/TecladoUsb.h"
 #include "config/Preferencias.h"
-#include "services/Ajustes.h"
-#include "services/Conectividade.h"
-#include "services/Infravermelho.h"
+#include "services/sistema/Ajustes.h"
+#include "services/conectividade/Conectividade.h"
+#include "services/sistema/Energia.h"
+#include "services/conectividade/Infravermelho.h"
+
+// Margem para chamadas em C da Lua. A validação na placa define a folga final.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024)
 
 namespace {
     constexpr int rotacaoHorizontal = 0;
@@ -36,17 +40,18 @@ void loop() {
     M5Cardputer.update();
 
     if (emAbertura) {
+        Energia::atualizarCarga();
         const uint32_t tempoDecorrido = millis() - inicioAbertura;
         if (Abertura::atualizar(tempoDecorrido)) {
             emAbertura = false;
-            Menu::iniciar();
+            Aplicacao::iniciar();
         }
     } else {
-        Menu::atualizar();
+        Aplicacao::atualizar();
     }
 
 #ifdef CHORINHO_MEDIR_UI
     MetricasUI::atualizar();
 #endif
-    delay(5);
+    delay(!emAbertura && Aplicacao::ociosoComTelaApagada() ? 20 : 5);
 }

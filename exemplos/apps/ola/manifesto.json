@@ -1,0 +1,7 @@
+{
+  "api": 1,
+  "id": "ola",
+  "nome": "Olá, Chorinho",
+  "versao": "1.1.0",
+  "descricao": "Contador simples, que guarda o valor ao sair."
+}

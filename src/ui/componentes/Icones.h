@@ -1,33 +1,10 @@
 #pragma once
 
 #include <stdint.h>
-#include <core/MenuPrincipal.h>
+#include <core/interface/MenuPrincipal.h>
 
-// Cada linha representa 16 pixels, do bit mais significativo ao menor.
+// Cada linha representa 8 pixels, do bit mais significativo ao menor.
 namespace Icones {
-    constexpr uint16_t categorias[][16] = {
-        { // Apps
-            0x0000, 0x3c3c, 0x4242, 0x4242, 0x4242, 0x4242, 0x3c3c, 0x0000,
-            0x0000, 0x3c3c, 0x4242, 0x4242, 0x4242, 0x4242, 0x3c3c, 0x0000
-        },
-        { // Módulos
-            0x0000, 0x0a50, 0x0a50, 0x1ff8, 0x1008, 0x73ce, 0x1248, 0x1248,
-            0x1248, 0x1248, 0x73ce, 0x1008, 0x1ff8, 0x0a50, 0x0a50, 0x0000
-        },
-        { // Ferramentas
-            0x0000, 0x00f0, 0x0120, 0x0222, 0x021e, 0x0202, 0x0202, 0x0404,
-            0x0878, 0x1080, 0x2100, 0x4200, 0x5400, 0x4800, 0x3000, 0x0000
-        },
-        { // Arquivo
-            0x0000, 0x0000, 0x0000, 0x3c00, 0x43fc, 0x4002, 0x4002, 0x7ffe,
-            0x4002, 0x4002, 0x4002, 0x4002, 0x3ffc, 0x0000, 0x0000, 0x0000
-        },
-        { // Configurações
-            0x0000, 0x03c0, 0x1248, 0x2c34, 0x2004, 0x13c8, 0x724e, 0x4422,
-            0x4422, 0x724e, 0x13c8, 0x2004, 0x2c34, 0x1248, 0x03c0, 0x0000
-        }
-    };
-
     // Ícones de 8 x 8 ampliados para 16 x 16 nas listas.
     enum Simbolo {
         Voltar, Instalados, Gerenciar, Wifi, Bluetooth, Infravermelho,
@@ -100,7 +77,7 @@ namespace Icones {
     static_assert(sizeof simbolos / sizeof *simbolos == TotalSimbolos, "Falta ícone");
     constexpr Simbolo submenus[][Menu::maxItens] = {
         {Voltar, Instalados, Gerenciar},
-        {Voltar, Wifi, Bluetooth, Infravermelho, Usb, Chip, Perifericos},
+        {Voltar, Wifi, Bluetooth, Infravermelho, Usb},
         {Voltar, Relogio, Audio, Microfone, Diagnostico},
         {Voltar, Cartao, Interno},
         {Voltar, Relogio, Tela, Energia, Interno, Conectividade, Sobre}

@@ -36,17 +36,20 @@ namespace Menu {
         tela.drawString(nome, centro - tela.textWidth(nome) / 2, y);
     }
 
+    // Mede com a fonte ativa.
+    inline bool cabeNaLinha(const char* texto) { return M5Cardputer.Display.textWidth(texto) <= Layout::util; }
+
     inline void centralizar(const char* texto, int y, uint16_t cor,
                             float tamanho = Layout::Fonte::normal) {
         escrever(texto, Layout::centro, y, Layout::util, cor, tamanho);
     }
 
-    inline void cabecalho(const char* titulo) {
+    inline void cabecalho(const char* titulo, int x = Layout::margem) {
         auto& tela = M5Cardputer.Display;
         limparCabecalho();
         fonte(Layout::Fonte::titulo);
         tela.setTextColor(Tema::titulo);
-        tela.drawString(titulo, Layout::margem, 2);
+        tela.drawString(titulo, x, 2);
     }
 
     inline int inicioRodape() {
