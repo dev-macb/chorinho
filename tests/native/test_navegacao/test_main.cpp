@@ -1,4 +1,5 @@
 #include <core/interface/Navegacao.h>
+#include <core/armazenamento/EditorTexto.h>
 #include <core/teclado/Teclado.h>
 #include <core/sistema/Diagnostico.h>
 #include <core/armazenamento/AcoesSD.h>
@@ -560,27 +561,89 @@ void teste_relogio_calendario() {
     TEST_ASSERT_EQUAL_INT(0, salvo.tm_sec);
 }
 
+void teste_editor_altera_texto_e_respeita_utf8_e_crlf() {
+    using Explorador::EditorTexto;
+    EditorTexto editor;
+    TEST_ASSERT_TRUE(editor.abrir("\xef\xbb\xbf" "á\r\nb") == EditorTexto::Leitura::Pronto);
+    TEST_ASSERT_EQUAL_UINT(3, editor.cursor());
+    editor.esquerda();
+    editor.apagar();
+    TEST_ASSERT_FALSE(editor.modificado());
+    editor.direita();
+    TEST_ASSERT_EQUAL_UINT(5, editor.cursor());
+    TEST_ASSERT_TRUE(editor.digitar('!'));
+    TEST_ASSERT_TRUE(editor.novaLinha());
+    TEST_ASSERT_EQUAL_STRING("\xef\xbb\xbf" "á!\r\n\r\nb", editor.texto().c_str());
+    editor.apagar();
+    editor.esquerda();
+    editor.apagar();
+    TEST_ASSERT_EQUAL_STRING("\xef\xbb\xbf" "!\r\nb", editor.texto().c_str());
+    editor.direita();
+    editor.direita();
+    TEST_ASSERT_EQUAL_UINT(1, editor.linha());
+    editor.apagar();
+    TEST_ASSERT_EQUAL_STRING("\xef\xbb\xbf" "!b", editor.texto().c_str());
+}
+
+void teste_editor_cursor_vertical_e_limite() {
+    using Explorador::EditorTexto;
+    EditorTexto editor;
+    TEST_ASSERT_TRUE(editor.abrir("abcde\nx\náéíóú") == EditorTexto::Leitura::Pronto);
+    for (unsigned i = 0; i < 4; ++i) editor.direita();
+    editor.vertical(true);
+    TEST_ASSERT_EQUAL_UINT(1, editor.coluna());
+    editor.vertical(true);
+    TEST_ASSERT_EQUAL_UINT(4, editor.coluna());
+    editor.vertical(false);
+    editor.vertical(false);
+    TEST_ASSERT_EQUAL_UINT(4, editor.coluna());
+    TEST_ASSERT_EQUAL_UINT(0, editor.linha());
+    TEST_ASSERT_TRUE(editor.abrir(std::string(EditorTexto::limite, 'x')) == EditorTexto::Leitura::Pronto);
+    TEST_ASSERT_FALSE(editor.digitar('a'));
+    TEST_ASSERT_FALSE(editor.novaLinha());
+    TEST_ASSERT_FALSE(editor.modificado());
+    TEST_ASSERT_TRUE(editor.abrir(std::string(EditorTexto::limite + 1, 'x')) == EditorTexto::Leitura::Grande);
+    TEST_ASSERT_TRUE(editor.abrir("\xed\xa0\x80") == EditorTexto::Leitura::Invalido);
+    TEST_ASSERT_TRUE(editor.abrir("linha\r") == EditorTexto::Leitura::Invalido);
+    TEST_ASSERT_TRUE(editor.abrir("") == EditorTexto::Leitura::Pronto);
+    TEST_ASSERT_TRUE(editor.novaLinha());
+    TEST_ASSERT_TRUE(editor.digitar('\t'));
+    TEST_ASSERT_EQUAL_STRING("\n\t", editor.texto().c_str());
+    editor.apagar();
+    TEST_ASSERT_EQUAL_STRING("\n", editor.texto().c_str());
+}
+
 void teste_acoes_dependem_da_selecao() {
     using A = Cartao::Acoes;
     A a;
-    a.abrir(false);
-    TEST_ASSERT_EQUAL_INT(A::Voltar, a.atual());
-    a.mover(true);
-    TEST_ASSERT_EQUAL_INT(A::NovaPasta, a.atual());
-    a.mover(true);
-    TEST_ASSERT_EQUAL_INT(A::Colar, a.atual());
+    const A::Item semSelecao[] = {A::Voltar, A::NovaPasta, A::NovoTexto, A::Colar};
+    const A::Item comSelecao[] = {
+        A::Voltar, A::NovaPasta, A::NovoTexto, A::Renomear, A::Copiar, A::Mover, A::Colar, A::Excluir
+    };
+    const auto conferirOrdem = [&a](bool selecionado, const A::Item* itens, unsigned total) {
+        a.abrir(selecionado);
+        TEST_ASSERT_EQUAL_UINT(total, a.quantidade());
+        for (unsigned i = 0; i < total; ++i) {
+            TEST_ASSERT_EQUAL_INT(itens[i], a.atual());
+            a.mover(true);
+        }
+        TEST_ASSERT_EQUAL_INT(A::Voltar, a.atual());
+        a.mover(false);
+        TEST_ASSERT_EQUAL_INT(itens[total - 1], a.atual());
+    };
+    conferirOrdem(false, semSelecao, sizeof semSelecao / sizeof *semSelecao);
     TEST_ASSERT_FALSE(a.disponivel());
-    a.mover(true);
-    TEST_ASSERT_EQUAL_INT(A::Voltar, a.atual());
-    a.abrir(true);
-    a.mover(false);
-    TEST_ASSERT_EQUAL_INT(A::Excluir, a.atual());
+    conferirOrdem(true, comSelecao, sizeof comSelecao / sizeof *comSelecao);
     TEST_ASSERT_TRUE(a.disponivel());
-    a.mover(true);
-    a.mover(true);
-    a.mover(true);
-    TEST_ASSERT_EQUAL_INT(A::Renomear, a.atual());
-    TEST_ASSERT_TRUE(a.disponivel());
+    TEST_ASSERT_TRUE(Cartao::textoEditavel("nota.TXT"));
+    TEST_ASSERT_TRUE(Cartao::textoEditavel("rascunho.Md"));
+    for (const auto* nome : {"dados.CSV", "dados.tsv", "dados.Json", "app.ini", "app.cfg",
+                             "app.conf", "app.YAML", "app.Toml", "main.lua"}) {
+        TEST_ASSERT_TRUE_MESSAGE(Cartao::textoEditavel(nome), nome);
+    }
+    TEST_ASSERT_FALSE(Cartao::textoEditavel("script.py"));
+    TEST_ASSERT_FALSE(Cartao::textoEditavel("foto.png"));
+    TEST_ASSERT_FALSE(Cartao::textoEditavel("nota.txt.bak"));
 }
 
 void teste_transferencia_selecao_e_cancelamento() {
@@ -1034,6 +1097,8 @@ int main() {
     RUN_TEST(teste_diagnostico_navegacao_e_consulta);
     RUN_TEST(teste_diagnostico_teclado);
     RUN_TEST(teste_diagnostico_cores_som_e_led);
+    RUN_TEST(teste_editor_altera_texto_e_respeita_utf8_e_crlf);
+    RUN_TEST(teste_editor_cursor_vertical_e_limite);
     RUN_TEST(teste_acoes_dependem_da_selecao);
     RUN_TEST(teste_transferencia_selecao_e_cancelamento);
     RUN_TEST(teste_entrada_edita_sem_quebrar_utf8);

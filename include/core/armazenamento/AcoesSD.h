@@ -2,13 +2,30 @@
 #include "Pasta.h"
 
 namespace Cartao {
+    inline bool textoEditavel(const char* nome) {
+        const char* ponto = strrchr(nome, '.');
+        if (!ponto || ponto == nome) return false;
+        char ext[5]{};
+        if (strlen(++ponto) >= sizeof ext) return false;
+        for (unsigned i = 0; ponto[i]; ++i) {
+            const char c = ponto[i];
+            ext[i] = c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
+        }
+        constexpr const char* extensoes[] = {
+            "txt", "md", "csv", "tsv", "json", "ini", "cfg", "conf", "yaml", "toml", "lua"
+        };
+        for (const auto* aceita : extensoes)
+            if (!strcmp(ext, aceita)) return true;
+        return false;
+    }
+
     struct Acoes {
-        enum Item { Voltar, NovaPasta, Renomear, Copiar, Mover, Colar, Excluir, Total };
+        enum Item { Voltar, NovaPasta, NovoTexto, Renomear, Copiar, Mover, Colar, Excluir, Total };
         unsigned linha = 0;
         bool comItem = false;
         void abrir(bool selecionado) { linha = 0; comItem = selecionado; }
-        unsigned quantidade() const { return comItem ? unsigned(Total) : 3u; }
-        Item item(unsigned i) const { return !comItem && i == 2 ? Colar : Item(i); }
+        unsigned quantidade() const { return comItem ? unsigned(Total) : 4u; }
+        Item item(unsigned i) const { return !comItem && i == 3 ? Colar : Item(i); }
         Item atual() const { return item(linha); }
         static bool disponivel(Item i, bool diretorio = false, bool pendente = false) {
             if (i == Colar) return pendente;

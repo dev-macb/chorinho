@@ -16,13 +16,23 @@ A navegação não altera os arquivos. O caminho da pasta admite até 32 níveis
 
 ## Ações do explorador
 
-Na lista do cartão, pressione **A** para abrir **Ações**. **Nova pasta** cria uma pasta no diretório aberto, inclusive quando a seleção está em Voltar. **Renomear** aparece com um arquivo ou pasta selecionado. Em arquivos, o cursor começa antes da extensão. Para **Copiar** ou **Mover**, selecione um arquivo e escolha a ação. Abra a pasta de destino e use **A → Colar**, inclusive sobre Voltar. O destino é sempre a pasta aberta. X limpa a seleção pendente. A transferência é de um arquivo por vez, dentro do cartão SD.
+Na lista do cartão, pressione **A** para abrir **Ações**. Com um item selecionado, a ordem é **Voltar**, **Nova pasta**, **Novo arquivo de texto**, **Renomear**, **Copiar**, **Mover**, **Colar** e **Excluir**. **Nova pasta** cria uma pasta no diretório aberto, inclusive quando a seleção está em Voltar. **Renomear** aparece com um arquivo ou pasta selecionado. Em arquivos, o cursor começa antes da extensão. Para **Copiar** ou **Mover**, selecione um arquivo e escolha a ação. Abra a pasta de destino e use **A → Colar**, inclusive sobre Voltar. O destino é sempre a pasta aberta. X limpa a seleção pendente. A transferência é de um arquivo por vez, dentro do cartão SD.
 
 Se o nome já existir, informe outro nome ou pressione Esc para voltar. O destino existente é preservado. Na cópia, a barra acompanha os bytes transferidos. Esc interrompe a cópia e o firmware tenta remover o arquivo parcial. Para mover, a barra indica o prazo de um segundo para cancelar antes da troca de caminho no cartão. Após a conclusão, o foco passa para o arquivo no destino. Não remova o cartão durante a transferência.
 
 Digite o nome e use Backspace para apagar. Fn com esquerda ou direita move o cursor. Fn com cima ou baixo vai ao início ou fim. Enter salva e volta à lista. Esc cancela a edição e retorna às ações. O explorador recusa nomes inválidos ou já existentes. Não remova o cartão durante a gravação.
 
 **Excluir** remove um arquivo ou uma pasta vazia. Confira o nome na confirmação. Nomes longos deslizam na tela. A seleção começa em **Cancelar**. Use a seta direita e Enter para confirmar no botão vermelho **Excluir**. Esc volta às ações. A exclusão é permanente. Pastas com conteúdo são preservadas.
+
+**Novo arquivo de texto** cria um arquivo vazio na pasta aberta. O nome inicial é `nota.txt`. Você pode usar qualquer uma das extensões aceitas pelo editor. Se já existir um arquivo com o mesmo nome, escolha outro. Abra os detalhes de um arquivo compatível com **Enter** e pressione **E** para editar. A prévia continua disponível com **Enter** na tela de detalhes.
+
+### Editor de texto
+
+O editor aceita arquivos UTF-8 de até 8 KiB com as extensões `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.ini`, `.cfg`, `.conf`, `.yaml`, `.toml` e `.lua`. Todos abrem como texto simples. Digite normalmente, use **Backspace** para apagar, **Tab** para inserir uma tabulação, **Enter** para inserir uma quebra de linha e **Fn + setas** para mover o cursor. O cabeçalho exibe linha e coluna e marca alterações com `*`. Novas linhas seguem o formato da primeira quebra do arquivo (LF ou CRLF).
+
+Use **Fn + Esc** para sair. Se houver alterações, escolha **Salvar**, **Descartar** ou **Continuar editando**. Se o salvamento falhar, o editor mantém o texto para uma nova tentativa. Se o cartão sair durante a gravação, reinsira o mesmo cartão antes de tentar salvar novamente.
+
+O Chorinho confere a cópia temporária antes de substituir o arquivo. Se a gravação for interrompida e o arquivo original desaparecer da lista, a cópia `nome.ext.chorinho.bak` contém a versão anterior. Para nomes longos, ela usa o padrão `chorinho-edicao-*.bak`. Se a sessão já tiver sido encerrada, confira a cópia e renomeie-a para o nome original pelo explorador.
 
 ## Prévia de arquivos
 

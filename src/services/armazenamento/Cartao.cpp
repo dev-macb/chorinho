@@ -236,14 +236,20 @@ namespace Cartao {
         return carregar(&alvo, sd.pasta.indice() - (sd.pasta.inicio() == 0), true);
     }
 
-    bool gravarNome(const char* nome, bool novaPasta, const char*& aviso) {
+    bool gravarNome(const char* nome, AcaoNome acao, const char*& aviso) {
+        const bool renomear = acao == AcaoNome::Renomear;
+        const bool novaPasta = acao == AcaoNome::NovaPasta;
         if (!presente() || memcmp(setorInicial, setor, sizeof setor)) return false;
-        if (!novaPasta && !sd.pasta.linha) return false;
+        if (renomear && !sd.pasta.linha) return false;
         Entrada alvo{};
-        alvo.diretorio = novaPasta || sd.atual().diretorio;
+        alvo.diretorio = novaPasta || (renomear && sd.atual().diretorio);
         aviso = erroNome(nome, sd.pasta, alvo.diretorio);
         if (aviso) return true;
-        if (!novaPasta && !strcmp(nome, sd.atual().nome)) return true;
+        if (acao == AcaoNome::NovoTexto && !textoEditavel(nome)) {
+            aviso = "Extensão de texto não suportada";
+            return true;
+        }
+        if (renomear && !strcmp(nome, sd.atual().nome)) return true;
         strcpy(alvo.nome, nome);
         char destino[520], origem[520];
         snprintf(destino, sizeof destino, "%s/%s", sd.pasta.caminho, nome);
@@ -253,11 +259,18 @@ namespace Cartao {
             return true;
         }
         if (errno != ENOENT) return false;
-        if (!novaPasta) {
+        if (renomear) {
             snprintf(origem, sizeof origem, "%s/%s", sd.pasta.caminho, sd.atual().nome);
             if (stat(origem, &info) || bool(S_ISDIR(info.st_mode)) != alvo.diretorio) return false;
         }
-        if (novaPasta ? mkdir(destino, 0777) : rename(origem, destino)) {
+        int resultado;
+        if (acao == AcaoNome::NovoTexto) {
+            const int fd = open(destino, O_CREAT | O_EXCL | O_WRONLY, 0666);
+            resultado = fd < 0 ? -1 : close(fd);
+        } else {
+            resultado = novaPasta ? mkdir(destino, 0777) : rename(origem, destino);
+        }
+        if (resultado) {
             const int erro = errno;
             if (!presente()) return false;
             aviso = erro == ENOSPC ? "Sem espaço no cartão" : "Não foi possível salvar";
@@ -369,6 +382,13 @@ namespace Cartao {
         if (!sd.pasta.linha || item.diretorio || strchr(item.nome, '/') || strchr(item.nome, 92)) return false;
         const int n = snprintf(caminho, sizeof caminho, "%s/%s", sd.pasta.caminho, item.nome);
         return n > 0 && size_t(n) < sizeof caminho;
+    }
+
+    bool caminhoSelecionado(std::string& caminho) {
+        char completo[520];
+        if (!caminhoArquivo(completo)) return false;
+        caminho = completo;
+        return true;
     }
 
     FILE* abrirLeitura() {

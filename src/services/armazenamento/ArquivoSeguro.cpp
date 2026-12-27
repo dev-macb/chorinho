@@ -4,6 +4,9 @@
 #include <cstring>
 #include <initializer_list>
 #include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <cstdint>
 
 namespace ArquivoSeguro {
     enum class Tipo { Ausente, Regular, Erro };
@@ -72,6 +75,78 @@ namespace ArquivoSeguro {
         if (tAtual == Tipo::Regular || tAnterior == Tipo::Regular)
             if (remove(anterior.c_str()) != 0) return false;
         return presente();
+    }
+
+    static std::string baseEdicao(const std::string& caminho) {
+        const size_t inicio = caminho.find_last_of('/') + 1;
+        constexpr char sufixo[] = ".chorinho";
+        // Reserve espaço para a extensão auxiliar e o número da tentativa.
+        if (caminho.size() - inicio + sizeof sufixo + 6 <= 255) return caminho + sufixo;
+        uint64_t hash = 14695981039346656037ULL;
+        for (size_t i = inicio; i < caminho.size(); ++i) {
+            const auto c = static_cast<unsigned char>(caminho[i]);
+            hash = (hash ^ (c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c)) * 1099511628211ULL;
+        }
+        char nome[40];
+        snprintf(nome, sizeof nome, "chorinho-edicao-%016llx", static_cast<unsigned long long>(hash));
+        return caminho.substr(0, inicio) + nome;
+    }
+
+    Substituicao substituir(const std::string& caminho, const std::string& original,
+                           const std::string& texto, bool (*presente)()) {
+        using R = Substituicao;
+        if (!presente()) return R::Cartao;
+        const auto base = baseEdicao(caminho), copia = base + ".bak";
+        const auto atual = tipo(caminho.c_str()), anterior = tipo(copia.c_str());
+        if (atual == Tipo::Erro || anterior == Tipo::Erro) return R::Conflito;
+        if (anterior == Tipo::Regular) {
+            // Uma tentativa interrompida pode ter deixado apenas o original na cópia.
+            if (atual != Tipo::Ausente || !conferir(copia.c_str(), original)) return R::Conflito;
+            if (!presente() || rename(copia.c_str(), caminho.c_str()) != 0) return R::Recuperar;
+        } else if (atual != Tipo::Regular || !conferir(caminho.c_str(), original)) {
+            return R::Conflito;
+        }
+
+#ifdef O_BINARY
+        constexpr int binario = O_BINARY;
+#else
+        constexpr int binario = 0;
+#endif
+        std::string temporario;
+        int fd = -1;
+        for (unsigned tentativa = 0; tentativa < 32; ++tentativa) {
+            temporario = base + "." + std::to_string(tentativa) + ".tmp";
+            fd = open(temporario.c_str(), O_CREAT | O_EXCL | O_WRONLY | binario, 0666);
+            if (fd >= 0) break;
+            if (errno != EEXIST) return R::Falha;
+        }
+        if (fd < 0) return R::Conflito;
+
+        const auto gravados = write(fd, texto.data(), texto.size());
+        const bool fechou = close(fd) == 0;
+        const auto limparTemporario = [&] { if (presente()) remove(temporario.c_str()); };
+        if (gravados < 0 || size_t(gravados) != texto.size() || !fechou ||
+            !conferir(temporario.c_str(), texto)) {
+            limparTemporario();
+            return R::Falha;
+        }
+
+        if (!presente()) return R::Cartao;
+        if (rename(caminho.c_str(), copia.c_str()) != 0) {
+            limparTemporario();
+            return R::Falha;
+        }
+        if (!presente()) return R::Recuperar;
+        if (rename(temporario.c_str(), caminho.c_str()) != 0) {
+            if (!presente() || tipo(caminho.c_str()) != Tipo::Ausente ||
+                rename(copia.c_str(), caminho.c_str()) != 0) return R::Recuperar;
+            limparTemporario();
+            return R::Falha;
+        }
+
+        // A gravação já foi publicada. Se a limpeza falhar, a cópia anterior fica no cartão.
+        if (presente()) remove(copia.c_str());
+        return R::Salvo;
     }
 
     Exclusao apagar(const std::string& base) {

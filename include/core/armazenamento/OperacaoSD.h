@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 namespace Cartao {
-    enum class Operacao { Ler, Montar, Transferir, SalvarNome, Excluir, Formatar, SalvarEstado, SalvarConfig };
+    enum class Operacao { Ler, Montar, Transferir, SalvarNome, Excluir, Formatar, SalvarEstado, SalvarConfig, SalvarTexto };
     enum class Situacao { Aguardar, Exibir, Sucesso, Falha, Cancelada };
 
     class CicloSD {

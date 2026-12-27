@@ -32,15 +32,16 @@ namespace Explorador {
         static const char* const telas[] = {
             "fechada", "leitura_sd", "erro_sd", "confirmar_formato", "formatado", "erro_formato",
             "resumo_sd", "arquivos", "acoes_sd", "editar_nome", "aviso_copia", "confirmar_exclusao",
-            "erro_exclusao", "detalhes", "previa", "reprodutor", "interno"
+            "erro_exclusao", "detalhes", "previa", "reprodutor", "interno", "editor_texto"
         };
-        static_assert(sizeof telas / sizeof *telas == unsigned(Tela::Interno) + 1, "Telas do explorador");
+        static_assert(sizeof telas / sizeof *telas == unsigned(Tela::EditarTexto) + 1, "Telas do explorador");
         if (tela == Tela::Lista && modo != Modo::Arquivos)
             UI_TELA(modo == Modo::Audio ? "lista_audio" : "lista_scripts");
         else if (tela == Tela::Lendo && tarefa.estado().operacao() == Operacao::Transferir)
             UI_TELA("transferencia_sd");
         else UI_TELA(telas[unsigned(tela)]);
 #endif
+        if (tela == Tela::EditarTexto) return desenharEditor();
         if (tela != Tela::Lendo) return vista().desenhar();
         const auto& ciclo = tarefa.estado();
         IndicadorSD::desenhar(modo, ciclo.operacao(), transferencia.mover,
@@ -86,7 +87,7 @@ namespace Explorador {
             if (visivel) vista().atualizarAudio();
         }
         if (tela == Tela::Previa && Visualizador::atualizarSimulacao(visivel)) return true;
-        if (tela == Tela::Interno || tela == Tela::ErroFormato) return false;
+        if (tela == Tela::Interno || tela == Tela::ErroFormato || tela == Tela::EditarTexto) return false;
         if (visivel && (tela == Tela::Acoes || tela == Tela::ConfirmarExclusao)) vista().atualizarDica();
         if (!aberto() || tela == Tela::Erro || millis() - consulta < 2000) return false;
         consulta = millis();
@@ -157,7 +158,7 @@ namespace Explorador {
             case Previa::Anterior:
             case Previa::Proxima:
                 if (!Visualizador::mover(comando == Previa::Proxima)) return false;
-                return iniciarLeitura(Visualizador::carregar, Tela::Previa);
+                return iniciarLeitura(Visualizador::carregar, tela);
         }
         return true;
     }
@@ -174,7 +175,9 @@ namespace Explorador {
             return tratarConfirmacao(acao);
 
         const bool previa = tela == Tela::Arquivo && acao == Acao::Confirmar && Visualizador::suportado();
-        switch (navegarTela(tela, acao, previa)) {
+        const bool editavel = tela == Tela::Arquivo && acao == Acao::Editar &&
+                              Cartao::textoEditavel(Cartao::dados().atual().nome);
+        switch (navegarTela(tela, acao, previa, editavel)) {
             case Destino::Ignorar: return false;
             case Destino::ConsultarInterno: abrirInterno(); break;
             case Destino::FecharInterno: tela = Tela::Fechada; break;
@@ -198,6 +201,11 @@ namespace Explorador {
                 tela = Tela::Lista;
                 break;
             case Destino::AlternarAudio: Reprodutor::alternar(); break;
+            case Destino::AbrirEditor:
+                confirmarSaidaEditor = false;
+                avisoSalvarTexto = nullptr;
+                limiteEditor = false;
+                return iniciarLeitura(carregarTexto, Tela::EditarTexto);
             case Destino::AbrirPrevia:
                 Visualizador::iniciar(arquivo.bytes);
                 return iniciarLeitura(Visualizador::carregar, Tela::Previa);
