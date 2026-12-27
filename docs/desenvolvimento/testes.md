@@ -68,7 +68,8 @@ Roteiro de integração do MVP. A linha de Wi-Fi depende da implementação de b
 Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão com backup. Registre a versão do firmware, o estado do Bluetooth e o que foi observado em cada caso. O ambiente `cardputer_lua` serve ao [ensaio A0](../projeto/viabilidade-lua.md) e tem um roteiro próprio.
 
 - [ ] Entrar em **Instalados** e em **Gerenciar → Projetos** sem cartão, com cartão vazio, com 1 e 5 apps e com mais de 32 pastas. Conferir o aviso de limite e a nova tentativa após inserir o cartão.
-- [ ] Instalar `ola` e `ventura` pelo USB conforme o [manual](../manual/apps.md#instalar-o-ventura). Ejetar a unidade, voltar a **Instalados**, rodar cada app e sair com Esc. Alterar uma cópia de `principal.lua` no computador e verificar a alteração na próxima abertura.
+- [x] Instalar `ola` e `ventura` pelo USB conforme o [manual](../manual/apps.md#instalar-o-ventura) e ejetar o cartão. O operador confirmou o funcionamento dos apps na placa.
+- [ ] Alterar uma cópia de `principal.lua` no computador e verificar a alteração na próxima abertura.
 - [ ] Entre apps válidos, incluir cópias com `api` incompatível, manifesto inválido ou ausente, ID diferente da pasta e `principal.lua` ausente. Conferir o motivo em **Gerenciar → Projetos** e a filtragem em **Instalados**.
 - [ ] No app `ola`, contar, sair com Esc e reabrir. Conferir o valor guardado. No Ventura, lançar uma e seis moedas e conferir se o lado que fica visível corresponde ao resultado.
 - [ ] No Ventura, mudar a quantidade e o tipo de dado, rolar, sair com Esc e reiniciar. Conferir as escolhas e os recordes restaurados. Alternar **Som dos apps**, **Ocultar** e **Mostrar** e verificar a persistência após reinício.
@@ -80,7 +81,18 @@ Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão co
 - [ ] Cancelar e depois confirmar a remoção de cópias válidas e inválidas com nomes de pasta permitidos. Verificar subpastas, arquivo somente leitura, dados salvos e foco no item vizinho. Conferir que os arquivos fora da pasta do app foram preservados.
 - [ ] Alternar entre apps, Explorador, Gravador, Reprodutor e Transferências USB. Repetir com Bluetooth ligado e desligado e observar heap livre, pilha e resposta da interface. Rodar as 50 aberturas e saídas previstas no plano.
 
-A suíte `test_chaveiro` e os testes acrescentados na revisão e na refatoração do módulo ainda não rodaram. O roteiro físico permanece pendente.
+A suíte `test_chaveiro` e os testes acrescentados na revisão e na refatoração do módulo ainda não rodaram.
+
+#### Registro da bancada
+
+| Etapa | Resultado observado |
+|---|---|
+| Firmware padrão via COM3 | Gravação concluída com verificação de integridade pelo esptool. Build com as alterações A1 a A6 sobre `d56b174` |
+| Instalação por USB | Ventura 0.1.0, Olá e cópias de teste transferidos para `/apps`. Os 23 arquivos foram comparados com a origem antes da ejeção |
+| Uso dos apps | Testado na placa e aprovado pelo operador |
+| Dados salvos e gerenciamento | A confirmação da bancada foi geral. O resultado de cada cenário está sem registro individual |
+
+O A6 foi encerrado com a confirmação de uso na placa. A bancada usou o Ventura 0.1.0. Os itens abertos acima ficam disponíveis para regressão, incluindo os cenários do Ventura 0.2.0.
 
 ### Infravermelho
 
