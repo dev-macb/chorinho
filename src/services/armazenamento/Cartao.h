@@ -3,6 +3,7 @@
 #include <core/armazenamento/TransferenciaSD.h>
 #include <cstdio>
 #include <ctime>
+#include <string>
 
 namespace Cartao {
     struct Dados {
@@ -28,10 +29,12 @@ namespace Cartao {
     bool montarScripts();
     bool montarAudio();
     // Falhas recuperáveis mantêm o editor aberto com um aviso.
-    bool gravarNome(const char* nome, bool novaPasta, const char*& aviso);
+    enum class AcaoNome { Renomear, NovaPasta, NovoTexto };
+    bool gravarNome(const char* nome, AcaoNome acao, const char*& aviso);
     bool colar(Transferencia& t);
     bool excluir(const char*& aviso);
     bool mover(bool abaixo);
+    bool caminhoSelecionado(std::string& caminho);
     FILE* abrirLeitura();
     struct Metadados {
         uint64_t bytes;

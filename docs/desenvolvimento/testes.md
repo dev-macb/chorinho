@@ -125,3 +125,40 @@ Em 2026-12-26, o firmware padrão da `dev` (`8e78c2d` com as alterações locais
 | Controles após TV-B-Gone | O operador enviou um comando pelo menu **Controles** após usar o TV-B-Gone e confirmou que funcionou. |
 
 A região, o modelo da TV, o comando testado e os cenários de cancelamento e conclusão ficaram sem registro individual.
+
+### Editor de arquivos no Cardputer
+
+Use um microSD com backup e arquivos descartáveis. Registre o firmware e o resultado de cada cenário.
+
+1. Em **Arquivo → Cartão SD**, entre numa pasta de teste e abra **A → Novo arquivo de texto**. Crie `bancada-editor.txt` e `bancada-editor.md`. Tente criar novamente um dos nomes e confira o aviso de colisão.
+2. Abra os detalhes com **Enter** e pressione **E** para editar. Digite duas linhas usando **Enter**, mova o cursor com **Fn + setas** e altere um trecho com **Backspace**. Use **Fn + Esc → Continuar editando** e confira o texto. Saia com **Salvar**, reinicie e reabra os arquivos. Confira se o conteúdo persistiu. Repita com **Descartar** e confira que a alteração descartada não reapareceu.
+3. Abra um `.tsv` de teste com acentos e CRLF. Insira um separador com **Tab** e salve. Compare os bytes no computador para confirmar a tabulação, o UTF-8 e as quebras CRLF. Verifique que um arquivo de texto acima de 8 KiB continua disponível na prévia.
+4. Faça uma alteração em um dos arquivos já salvos. Com o editor parado e antes de confirmar **Salvar**, retire o microSD. Confirme **Salvar** e verifique o aviso e a permanência do texto editado. Reinsira o mesmo cartão, tente salvar novamente e reabra o arquivo.
+5. Para testar a recuperação do original sem retirar o cartão durante uma escrita, prepare no computador uma cópia anterior com a convenção `bancada-editor.txt.chorinho.bak` e deixe o nome `bancada-editor.txt` livre. No explorador, renomeie a cópia para o nome original e confira o conteúdo. A interrupção entre as duas renomeações e a retomada na mesma sessão também são exercitadas por injeção de falhas no teste nativo.
+
+#### Registro da bancada do editor
+
+Em 2026-12-27, o firmware padrão de `feature/editor-arquivos` (`6e28e03` com as alterações locais do editor) foi gravado pela COM3. O esptool verificou a integridade e enviou o comando de reinício. SHA-256 de `firmware.bin` — `3a9cc001173d90697290f85460cfefaa69cb347d607f308add36285830493f54`.
+
+| Cenário | Resultado observado |
+|---|---|
+| Criação, edição e salvamento | O operador criou, editou e salvou arquivos. O conteúdo reapareceu após reiniciar o Cardputer. |
+| Retirada antes do salvamento | O editor manteve a alteração em memória sem o microSD e salvou após a reinserção do mesmo cartão. |
+
+A bancada usou o firmware gravado acima, com acesso ao editor pelo menu **Ações**. O acesso por **Detalhes → E** ainda precisa de validação na placa. A recuperação manual do `.bak` e a conferência byte a byte do TSV ficaram sem registro físico. A suíte nativa simulou uma interrupção entre as renomeações, confirmou a preservação do original e testou uma nova tentativa.
+
+#### Regressão da navegação do editor
+
+1. Na lista do microSD, selecione um arquivo e abra **Ações** com **A**. Confira a ordem **Voltar**, **Nova pasta**, **Novo arquivo de texto**, **Renomear**, **Copiar**, **Mover**, **Colar** e **Excluir**. Sobre **Voltar** na lista de arquivos, confira que **Ações** oferece somente **Voltar**, **Nova pasta**, **Novo arquivo de texto** e **Colar**.
+2. Selecione uma nota de teste e pressione **Enter** para ver os detalhes. Confira as dicas **E: editar** e **Enter: prévia**. Abra a prévia, volte com **Esc** e pressione **E** para editar.
+3. Salve uma alteração que mude o tamanho do arquivo. Confira que o editor retorna aos detalhes, que o tamanho foi atualizado e que a prévia mostra o conteúdo salvo. Abra os detalhes de um arquivo incompatível, como um `.png`, e confira que pressionar **E** mantém a tela de detalhes.
+
+Em 2026-12-27, o firmware atualizado de `feature/editor-arquivos` foi gravado pela COM3. O esptool verificou a integridade da gravação e enviou o comando de reinício. SHA-256 do binário — 59a61989b5e48bfce3318f411885ca27ffb13cad7c707f22355ba11136019c86.
+
+| Cenário | Resultado observado |
+|---|---|
+| Ordem de Ações | O operador conferiu a ordem da lista com um arquivo selecionado e confirmou que ela está correta. |
+| Acesso pelos detalhes | **E** abriu o editor e **Enter** abriu a prévia. |
+| Retorno após salvar | O editor voltou aos detalhes do arquivo, com o tamanho atualizado. |
+
+Os atalhos nos detalhes de um arquivo incompatível e a ordem sobre **Voltar** ficaram sem registro físico individual.

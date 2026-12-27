@@ -172,6 +172,8 @@ int main(int, char**) {
     RUN_TEST(TesteApiLua::som_e_dados_entre_sessoes);
     RUN_TEST(TesteApiLua::salvos_recusa_formatos_invalidos);
     RUN_TEST(TesteApiLua::recupera_backup_da_gravacao);
+    RUN_TEST(TesteApiLua::texto_preserva_original_em_falhas_e_permite_repetir);
+    RUN_TEST(TesteApiLua::formatos_do_editor_salvam_com_utf8_e_quebras_intactas);
     RUN_TEST(TesteApiLua::apaga_dados_e_copias);
     RUN_TEST(TesteApiLua::leitura_distingue_as_falhas);
     return UNITY_END();

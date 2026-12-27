@@ -9,7 +9,7 @@ namespace Explorador {
     enum class Tela {
         Fechada, Lendo, Erro, ConfirmarFormato, Formatado, ErroFormato,
         Resumo, Lista, Acoes, Nome, AvisoTransferencia, ConfirmarExclusao,
-        ErroExclusao, Arquivo, Previa, Audio, Interno
+        ErroExclusao, Arquivo, Previa, Audio, Interno, EditarTexto
     };
 
     // A troca de página requer leitura do SD. Dentro da página basta mover o cursor.
@@ -58,10 +58,11 @@ namespace Explorador {
 
     enum class Destino {
         Ignorar, FecharInterno, ConsultarInterno, FecharCartao, Reabrir, Listar,
-        Lista, PararAudio, AlternarAudio, AbrirPrevia, TrechoAnterior, TrechoSeguinte
+        Lista, PararAudio, AlternarAudio, AbrirPrevia, AbrirEditor, TrechoAnterior, TrechoSeguinte
     };
 
-    inline Destino navegarTela(Tela tela, Acao acao, bool suportaPrevia = false) {
+    inline Destino navegarTela(Tela tela, Acao acao, bool suportaPrevia = false, bool editavel = false) {
+        if (tela == Tela::Arquivo && acao == Acao::Editar && editavel) return Destino::AbrirEditor;
         const bool enter = acao == Acao::Confirmar;
         if (!enter && acao != Acao::Voltar) {
             if (tela == Tela::Arquivo && acao == Acao::Direita) return Destino::TrechoSeguinte;

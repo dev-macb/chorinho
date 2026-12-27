@@ -36,6 +36,7 @@ namespace {
             }
             if (Entrada::pressionada('x')) return Acao::LimparTransferencia;
             if (Entrada::pressionada('a')) return Acao::Acoes;
+            if (Entrada::pressionada('e')) return Acao::Editar;
             if (!estado.noSubmenu()) {
                 for (int i = 0; i < 5; ++i)
                     if (Entrada::pressionada('1' + i)) return Acao(int(Acao::Numero1) + i);

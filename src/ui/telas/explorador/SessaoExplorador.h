@@ -2,6 +2,7 @@
 #include "VistaExplorador.h"
 #include "services/armazenamento/TarefaSD.h"
 #include <core/armazenamento/ControleSD.h>
+#include <core/armazenamento/EditorTexto.h>
 
 namespace Explorador {
     class SessaoExplorador {
@@ -20,6 +21,15 @@ namespace Explorador {
         bool afetaOrigem = false;
         uint32_t consulta;
         Cartao::Metadados arquivo;
+        EditorTexto editor;
+        std::string caminhoEditor, originalEditor;
+        const char* avisoEditor = nullptr;
+        const char* avisoSalvarTexto = nullptr;
+        enum class SaidaEditor { Continuar, Salvar, Descartar, Total };
+        SaidaEditor saidaEditor = SaidaEditor::Continuar;
+        uint64_t teclasEditor = 0;
+        bool confirmarSaidaEditor = false;
+        bool limiteEditor = false;
         unsigned paginaNome;
         Cartao::Confirmacao confirmacao;
         uint32_t inicioDica;
@@ -38,6 +48,11 @@ namespace Explorador {
         static bool colar();
         static bool excluir();
         static bool gravarNome();
+        static bool carregarTexto();
+        static bool salvarTexto();
+        void fecharEditor();
+        void desenharEditor() const;
+        bool editarTexto();
         bool iniciarColagem();
         void editarNome(const char* nome, bool arquivo);
         bool tratarAcoes(Acao acao);
