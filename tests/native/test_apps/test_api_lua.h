@@ -3,6 +3,8 @@
 #include <services/apps/SalvosLua.h>
 #include <services/armazenamento/ArquivoSeguro.h>
 #include <filesystem>
+#include <core/armazenamento/AcoesSD.h>
+#include <core/armazenamento/EditorTexto.h>
 
 namespace TesteApiLua {
     using Apps::ApiLua;
@@ -196,6 +198,104 @@ namespace TesteApiLua {
         TEST_ASSERT_EQUAL_STRING("{\"n\":3}", texto.c_str());
         TEST_ASSERT_EQUAL_INT(int(L::Grande), int(ArquivoSeguro::ler(base, 3, texto)));
         fs::remove(base + ".json");
+        TEST_ASSERT_TRUE(fs::remove(pasta));
+    }
+
+    inline void texto_preserva_original_em_falhas_e_permite_repetir() {
+        namespace fs = std::filesystem;
+        using R = ArquivoSeguro::Substituicao;
+        const auto id = std::chrono::steady_clock::now().time_since_epoch().count();
+        const auto pasta = fs::temp_directory_path() / ("chorinho-edicao-" + std::to_string(id));
+        TEST_ASSERT_TRUE(fs::create_directory(pasta));
+        const auto caminho = (pasta / "nota.md").generic_string();
+        const auto base = caminho + ".chorinho";
+        const std::string original = "anterior\r\n", novo = "novo\r\n";
+        static std::string temporario;
+        temporario = base + ".0.tmp";
+        auto* arquivo = fopen(caminho.c_str(), "wb");
+        TEST_ASSERT_NOT_NULL(arquivo);
+        TEST_ASSERT_EQUAL_UINT(original.size(), fwrite(original.data(), 1, original.size(), arquivo));
+        TEST_ASSERT_EQUAL_INT(0, fclose(arquivo));
+
+        static unsigned consultas;
+        consultas = 0;
+        const auto ausenteDepoisDaCopia = [] { return ++consultas != 3; };
+        TEST_ASSERT_TRUE(ArquivoSeguro::substituir(caminho, original, novo, ausenteDepoisDaCopia) == R::Recuperar);
+        TEST_ASSERT_FALSE(fs::exists(caminho));
+        TEST_ASSERT_TRUE(fs::exists(temporario));
+        std::string lido;
+        using L = ArquivoSeguro::Leitura;
+        TEST_ASSERT_TRUE(ArquivoSeguro::lerArquivo(base + ".bak", 40, lido) == L::Lido);
+        TEST_ASSERT_EQUAL_STRING(original.c_str(), lido.c_str());
+
+        const auto presente = [] { return true; };
+        TEST_ASSERT_TRUE(ArquivoSeguro::substituir(caminho, original, novo, presente) == R::Salvo);
+        TEST_ASSERT_FALSE(fs::exists(base + ".bak"));
+        TEST_ASSERT_TRUE(fs::exists(temporario));
+        TEST_ASSERT_TRUE(ArquivoSeguro::substituir(caminho, original, "conflito", presente) == R::Conflito);
+        TEST_ASSERT_TRUE(ArquivoSeguro::lerArquivo(caminho, 40, lido) == L::Lido);
+        TEST_ASSERT_EQUAL_STRING(novo.c_str(), lido.c_str());
+
+        fs::remove(temporario);
+        consultas = 0;
+        const auto falhaNaPublicacao = [] {
+            if (++consultas == 3) fs::remove(temporario);
+            return true;
+        };
+        TEST_ASSERT_TRUE(ArquivoSeguro::substituir(caminho, novo, "", falhaNaPublicacao) == R::Falha);
+        TEST_ASSERT_FALSE(fs::exists(base + ".bak"));
+        TEST_ASSERT_TRUE(ArquivoSeguro::lerArquivo(caminho, 40, lido) == L::Lido);
+        TEST_ASSERT_EQUAL_STRING(novo.c_str(), lido.c_str());
+
+        fs::copy_file(caminho, base + ".bak");
+        TEST_ASSERT_TRUE(ArquivoSeguro::substituir(caminho, novo, "", presente) == R::Conflito);
+        TEST_ASSERT_TRUE(fs::exists(base + ".bak"));
+        fs::remove(base + ".bak");
+        TEST_ASSERT_TRUE(ArquivoSeguro::substituir(caminho, novo, "", presente) == R::Salvo);
+        TEST_ASSERT_TRUE(ArquivoSeguro::lerArquivo(caminho, 40, lido) == L::Lido);
+        TEST_ASSERT_TRUE(lido.empty());
+        fs::remove(caminho);
+        TEST_ASSERT_TRUE(fs::remove(pasta));
+    }
+
+    inline void formatos_do_editor_salvam_com_utf8_e_quebras_intactas() {
+        namespace fs = std::filesystem;
+        using R = ArquivoSeguro::Substituicao;
+        using L = ArquivoSeguro::Leitura;
+        using Explorador::EditorTexto;
+        const auto id = std::chrono::steady_clock::now().time_since_epoch().count();
+        const auto pasta = fs::temp_directory_path() / ("chorinho-formatos-" + std::to_string(id));
+        TEST_ASSERT_TRUE(fs::create_directory(pasta));
+        struct Caso { const char* nome; const char* original; };
+        const Caso casos[] = {
+            {"tabela.csv", "nome,ação\r\n"},
+            {"tabela.tsv", "nome\tação\r\n"},
+            {"dados.json", "{\"texto\":\"ação\"}\n"},
+            {"opcoes.ini", "[ação]\n"},
+            {"opcoes.cfg", "nome=ação\n"},
+            {"opcoes.conf", "nome ação\n"},
+            {"opcoes.yaml", "nome: ação\n"},
+            {"opcoes.toml", "nome = \"ação\"\n"},
+            {"app.lua", "return \"ação\"\n"},
+        };
+        for (const auto& caso : casos) {
+            TEST_ASSERT_TRUE(Cartao::textoEditavel(caso.nome));
+            const std::string caminho = (pasta / caso.nome).generic_string(), original = caso.original;
+            auto* arquivo = fopen(caminho.c_str(), "wb");
+            TEST_ASSERT_NOT_NULL(arquivo);
+            TEST_ASSERT_EQUAL_UINT(original.size(), fwrite(original.data(), 1, original.size(), arquivo));
+            TEST_ASSERT_EQUAL_INT(0, fclose(arquivo));
+
+            EditorTexto editor;
+            TEST_ASSERT_TRUE(editor.abrir(original) == EditorTexto::Leitura::Pronto);
+            TEST_ASSERT_TRUE(editor.novaLinha());
+            TEST_ASSERT_TRUE(ArquivoSeguro::substituir(caminho, original, editor.texto(), [] { return true; }) == R::Salvo);
+            std::string lido;
+            TEST_ASSERT_TRUE(ArquivoSeguro::lerArquivo(caminho, EditorTexto::limite, lido) == L::Lido);
+            const auto esperado = (original.find("\r\n") == std::string::npos ? "\n" : "\r\n") + original;
+            TEST_ASSERT_EQUAL_STRING(esperado.c_str(), lido.c_str());
+            TEST_ASSERT_TRUE(fs::remove(caminho));
+        }
         TEST_ASSERT_TRUE(fs::remove(pasta));
     }
 

@@ -103,7 +103,7 @@ namespace Explorador {
             if (animando) animar(tempo);
             else Menu::centralizar("Animação indisponível", 62, Tema::perigo, Layout::Fonte::titulo);
             dica(op == Operacao::Excluir ? "Excluindo... Não remova o cartão" :
-                 op == Operacao::SalvarNome ? "Salvando... Não remova o cartão" :
+                 (op == Operacao::SalvarNome || op == Operacao::SalvarTexto) ? "Salvando... Não remova o cartão" :
                  op == Operacao::Formatar ? "Formatando... Não remova o cartão" :
                  "Lendo cartão...   Esc: cancelar");
             return;
@@ -220,9 +220,9 @@ namespace Explorador {
         using A = Cartao::Acoes;
         struct Opcao { const char* nome; Icones::Simbolo icone; };
         constexpr Opcao opcoes[] = {
-            {"Voltar", Icones::Voltar}, {"Nova pasta", Icones::Pasta}, {"Renomear", Icones::Editar},
-            {"Copiar", Icones::Copiar}, {"Mover", Icones::Mover}, {"Colar", Icones::Colar},
-            {"Excluir", Icones::Excluir}
+            {"Voltar", Icones::Voltar}, {"Nova pasta", Icones::Pasta}, {"Novo arquivo de texto", Icones::Editar},
+            {"Renomear", Icones::Editar}, {"Copiar", Icones::Copiar}, {"Mover", Icones::Mover},
+            {"Colar", Icones::Colar}, {"Excluir", Icones::Excluir}
         };
         static_assert(sizeof opcoes / sizeof *opcoes == A::Total, "Ações do cartão");
         if (linhas.completa()) cabecalho("Ações");
@@ -275,7 +275,10 @@ namespace Explorador {
                             data.tm_year <= 207 && strftime(texto, sizeof texto, "%d/%m/%Y %H:%M", &data);
         linha(82, "Alterado", valida ? texto : "Indisponível");
         linha(101, "Pasta", sd.pasta.nivel ? sd.pasta.caminho + 3 : "/");
-        if (Visualizador::suportado())
+        if (Cartao::textoEditavel(sd.atual().nome))
+            dica(*trechoNome(1) ? "< > nome   E: editar   Enter: prévia" :
+                                 "E: editar   Enter: prévia   Esc: voltar");
+        else if (Visualizador::suportado())
             dica(*trechoNome(1) ? "< > nome  Enter: abrir  Esc: voltar" : "Enter: abrir   Esc: voltar");
         else dica(*trechoNome(1) ? "< > nome   Esc: voltar" : "Enter / Esc: voltar");
     }
@@ -377,7 +380,8 @@ namespace Explorador {
         }
         if (tela == Tela::Nome) {
             const bool nova = acoes.atual() == Cartao::Acoes::NovaPasta;
-            cabecalho(nova ? "Nova pasta" : acoes.atual() == Cartao::Acoes::Colar ? "Colar" : "Renomear");
+            cabecalho(nova ? "Nova pasta" : acoes.atual() == Cartao::Acoes::NovoTexto ? "Novo arquivo de texto" :
+                      acoes.atual() == Cartao::Acoes::Colar ? "Colar" : "Renomear");
             Menu::centralizar(nova ? "Nome da pasta" : "Novo nome", 31, Tema::secundario);
             nome();
             dica("Enter: salvar   Esc: cancelar");

@@ -8,7 +8,8 @@ namespace Explorador {
     bool SessaoExplorador::iniciarLeitura(bool (*executar)(), Tela destino, Operacao op) {
         if (tarefa.ocupada()) return false;
         if (!tarefa.iniciar(op, executar, millis())) {
-            falha();
+            if (op == Operacao::SalvarTexto) avisoSalvarTexto = "Não foi possível iniciar a gravação";
+            else falha();
             return true;
         }
         destinoLeitura = destino;
@@ -43,12 +44,18 @@ namespace Explorador {
         instancia.afetaOrigem = instancia.acoes.atual() == Cartao::Acoes::Renomear &&
                       strcmp(instancia.campo.entrada.texto(), sd.atual().nome) &&
                       instancia.transferencia.afetada(sd.pasta.caminho, sd.atual().nome);
-        return Cartao::gravarNome(instancia.campo.entrada.texto(), instancia.acoes.atual() == Cartao::Acoes::NovaPasta, instancia.avisoNome);
+        using Nome = Cartao::AcaoNome;
+        const auto item = instancia.acoes.atual();
+        const auto acao = item == Cartao::Acoes::NovoTexto ? Nome::NovoTexto :
+                          item == Cartao::Acoes::NovaPasta ? Nome::NovaPasta : Nome::Renomear;
+        return Cartao::gravarNome(instancia.campo.entrada.texto(), acao, instancia.avisoNome);
     }
 
-    bool SessaoExplorador::editando() const { return tela == Tela::Nome; }
+    bool SessaoExplorador::editando() const { return tela == Tela::Nome || tela == Tela::EditarTexto; }
 
     bool SessaoExplorador::editar() {
+        if (tela == Tela::EditarTexto) return editarTexto();
+        if (tela != Tela::Nome) return false;
         using Campo = CampoTexto<255>;
         switch (campo.ler()) {
             case Campo::Nenhum: return false;
@@ -72,6 +79,8 @@ namespace Explorador {
 
     void SessaoExplorador::concluirLeitura(Operacao op) {
         tela = destinoLeitura;
+        if (tela == Tela::EditarTexto) teclasEditor = Entrada::mapa();
+        if (op == Operacao::SalvarTexto) fecharEditor();
         if (op == Operacao::Transferir) {
             using T = Cartao::Transferencia;
             if (transferencia.resultado == T::Conflito) {
@@ -109,7 +118,10 @@ namespace Explorador {
             Cartao::desmontar(Cartao::Uso::Explorador);
             tela = Tela::Fechada;
         } else if (resultado == Situacao::Sucesso) concluirLeitura(op);
-        else {
+        else if (op == Operacao::SalvarTexto) {
+            tela = Tela::EditarTexto;
+            teclasEditor = Entrada::mapa();
+        } else {
             falha();
             if (op == Operacao::Formatar) tela = Tela::ErroFormato;
         }
@@ -141,6 +153,8 @@ namespace Explorador {
             confirmacao = {};
             inicioDica = millis();
             tela = Tela::ConfirmarExclusao;
+        } else if (acoes.atual() == A::NovoTexto) {
+            editarNome("nota.txt", true);
         } else {
             const bool renomear = acoes.atual() == A::Renomear;
             editarNome(renomear ? sd.atual().nome : "", renomear && !sd.atual().diretorio);

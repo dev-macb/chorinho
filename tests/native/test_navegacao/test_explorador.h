@@ -76,6 +76,9 @@ static void teste_explorador_telas() {
     TEST_ASSERT_TRUE(navegarTela(Tela::Arquivo, Acao::Confirmar, true) == Destino::AbrirPrevia);
     TEST_ASSERT_TRUE(navegarTela(Tela::Arquivo, Acao::Confirmar, false) == Destino::Lista);
     TEST_ASSERT_TRUE(navegarTela(Tela::Arquivo, Acao::Direita) == Destino::TrechoSeguinte);
+    TEST_ASSERT_TRUE(navegarTela(Tela::Arquivo, Acao::Editar, true, true) == Destino::AbrirEditor);
+    TEST_ASSERT_TRUE(navegarTela(Tela::Arquivo, Acao::Editar, true, false) == Destino::Ignorar);
+    TEST_ASSERT_TRUE(navegarTela(Tela::Lista, Acao::Editar) == Destino::Ignorar);
     for (auto tela : {Tela::ConfirmarExclusao, Tela::ConfirmarFormato, Tela::Lendo, Tela::Nome})
         TEST_ASSERT_TRUE(navegarTela(tela, Acao::Confirmar) == Destino::Ignorar);
 }
