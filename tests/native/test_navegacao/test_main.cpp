@@ -633,6 +633,10 @@ void teste_entrada_edita_sem_quebrar_utf8() {
     TEST_ASSERT_FALSE(campo.inserir('X'));
     TEST_ASSERT_FALSE(campo.iniciar("123456789"));
     TEST_ASSERT_EQUAL_STRING("Aa2.txt!", campo.texto());
+    // Nenhum byte da senha pode sobrar no campo.
+    campo.limpar();
+    TEST_ASSERT_EQUAL_UINT(0, campo.cursor());
+    for (int i = 0; i <= 8; ++i) TEST_ASSERT_EQUAL_INT(0, campo.texto()[i]);
 }
 
 void teste_nomes_sd() {

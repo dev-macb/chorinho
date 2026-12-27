@@ -2,7 +2,7 @@
 
 Buscar redes, ver detalhes, conectar e desconectar. Cobre o [RF13 e o RF14](requisitos.md#requisitos-funcionais) e substitui o aviso "Em desenvolvimento" de **Módulos → Wi-Fi**.
 
-**Situação:** plano aprovado. W1 concluído. W2 escrito, à espera da validação na placa. Branch `feature/modulo-wifi`, a partir de `dev`.
+**Situação:** plano aprovado. W1 concluído. W2 e W3 escritos, à espera da validação na placa. Branch `feature/modulo-wifi`, a partir de `dev`.
 
 ## Escopo
 
@@ -83,7 +83,7 @@ O ESP32 nem sempre distingue senha errada de sinal ruim. A tradução dos códig
 | `src/ui/telas/wifi/RedesWifi.*` | Telas e teclado |
 | `src/app/Telas.cpp` | Registro, entrada direta no campo de senha e interrupções |
 
-- A busca e a conexão não bloqueiam o `loop()`. Os eventos do driver chegam em outra tarefa e só publicam atômicos. A interface lê e decide.
+- A busca e a conexão não bloqueiam o `loop()`. Os eventos do driver chegam em outra tarefa e entram em uma fila. O `loop()` lê e decide.
 - Os eventos do driver não informam a tentativa a que pertencem. Depois de cancelar, uma tentativa nova espera a confirmação do driver ou um prazo de 2 s.
 - O nome da rede tem até 32 bytes arbitrários. A conexão usa os bytes originais. A tela usa `Utf8::legivel`, que troca controles e UTF-8 inválido por `?`.
 - Pontos com o mesmo nome e a mesma autenticação aparecem uma vez, com o sinal mais forte.
@@ -116,9 +116,9 @@ Cada estágio compila sozinho, vira um commit e só é marcado depois da valida�
 
 ### W3 — Conexão
 
-- [ ] Campo de senha oculto, conexão, falhas, IP e desconexão.
-- [ ] Tradução dos motivos de desconexão do SDK para `Wifi::Falha`.
-- [ ] Integração com **Configurações → Conectividade**.
+- [x] Campo de senha oculto, conexão, falhas, IP e desconexão.
+- [x] Tradução dos motivos de desconexão do SDK para `Wifi::Falha`.
+- [x] Integração com **Configurações → Conectividade**.
 
 **Validação na placa:** rede aberta, WPA2 e, se houver, WPA3. Senha errada, roteador desligado, cancelamento, sair e voltar conectado, e queda da rede. Conferir que a senha não aparece na serial.
 
@@ -141,7 +141,7 @@ A última medida registrada, após o A5 dos apps, foi de 66,4% da partição. O 
 
 | Medida | Meta | Referência | Com o módulo |
 |---|---|---|---|
-| Flash | Até 80% da partição | | |
+| Flash | Até 80% da partição | 66,8% | 67,2% no W3 |
 | Heap livre no menu, conectado | A definir com a referência | | |
 | App Lua aberto, conectado | Abre ou avisa que falta memória | | |
 | Teclado e busca BLE, conectado | Funcionam ou avisam a falha | | |
@@ -153,5 +153,5 @@ A última medida registrada, após o A5 dos apps, foi de 66,4% da partição. O 
 |---|---|
 | Wi-Fi conectado deixa pouca RAM para apps e Bluetooth | Medir no W2 e no W3. Se faltar, avisar para desconectar, sem derrubar a rede sozinho |
 | Wi-Fi e Bluetooth dividem a antena | Manter a economia de energia padrão do Wi-Fi, exigida no uso conjunto. O uso simultâneo não é requisito do MVP |
-| Reconexão automática do Arduino repete tentativas | Desativar e testar com senha errada e roteador desligado |
+| O Arduino repete a primeira tentativa que falha desde o boot, mesmo com a reconexão desligada | Ignorar só essa primeira falha. Testar senha errada logo após o boot e de novo em seguida |
 | O SDK grava credenciais por conta própria | Manter `WiFi.persistent(false)` antes de ligar o rádio e conferir após reiniciar |

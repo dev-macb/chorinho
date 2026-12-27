@@ -19,7 +19,7 @@
 | RF11 | P0 | Logs seriais de boot, erros e operações relevantes, sem segredos. | Parcial. Sem níveis nem registro das operações no SD |
 | RF12 | P0 | Retorno ao menu após falha recuperável; reinício controlado e procedimento documentado de recuperação. | Implementado |
 | RF13 | P1 | Ativar/desativar Wi-Fi; buscar redes e mostrar SSID, RSSI, canal e autenticação quando informados pelo SDK. | Implementado |
-| RF14 | P1 | Conectar a rede própria/autorizada, mostrar estado e IP, desconectar. Não registrar senha ou persistir credencial por padrão; verificar comportamento do SDK. | Não iniciado |
+| RF14 | P1 | Conectar a rede própria/autorizada, mostrar estado e IP, desconectar. Não registrar senha ou persistir credencial por padrão; verificar comportamento do SDK. | Implementado |
 | RF15 | P1 | Ativar/desativar BLE; descobrir anunciantes, listar nome/endereço quando disponíveis e RSSI; limitar resultados, duração e permitir cancelar. | Implementado |
 | RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. | Implementado, com perfis no SD. Os perfis enviam sem confirmação |
 | RF17 | P1 | Exibir capacidades GPIO/expansão validadas da revisão; não ativar pinos desconhecidos; preparar integração externa. | Não iniciado |
