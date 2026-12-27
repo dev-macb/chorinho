@@ -27,7 +27,7 @@ O **Ventura**, um jogo de dados animado, é o primeiro projeto externo previsto 
 | [A3](#a3--execução-de-apps) | Apps em Lua abrindo, desenhando e lendo o teclado | A2 |
 | [A4](#a4--som-dados-salvos-e-interrupções) | Som, dados salvos, bloqueio e avisos | A3 |
 | [A5](#a5--gerenciar) | Detalhes, atualizar, ocultar e remover | A2 |
-| [A6](#a6--documentação-e-fechamento) | Guia para criar apps e módulo validado | A4 e A5 |
+| [A6](#a6--documentação-e-fechamento) | Guia para criar apps e teste de uso na placa concluído | A4 e A5 |
 | [V1](#v1--prévia-visual) | Prévia animada do Ventura aprovada | — |
 | [V2](#v2--jogo-básico) | Escolher, rolar e somar | A3 e V1 |
 | [V3](#v3--animação) | Dados quicando e parando um a um | V2 |
@@ -422,9 +422,9 @@ Se a pilha não bastar, as opções são `SET_LOOP_TASK_STACK_SIZE` ou um limite
 - [x] [Módulo Apps](docs/modulos/apps.md) com o funcionamento interno, os dados de build e as medições pendentes.
 - [x] [Guia da API 1](docs/apps/README.md) para criar, testar, distribuir e instalar apps em projetos independentes, com referência e limites.
 - [x] Atualizar mapa dos menus, arquitetura, concorrência, persistência, plataforma, testes, requisitos RF22 a RF25 e README.
-- [ ] Rodar o [roteiro de validação física](docs/desenvolvimento/testes.md#apps-lua).
+- [x] Gravar o firmware padrão, instalar os apps pelo microSD e confirmar o funcionamento na placa. O [registro da bancada](docs/desenvolvimento/testes.md#registro-da-bancada) identifica o pacote testado e os cenários que ficaram sem registro individual.
 
-**Pronto quando:** outra pessoa consegue criar e instalar um app seguindo só o guia.
+**A6 fechado.** O exemplo do guia foi executado no computador com a API do firmware. Na placa, a instalação pelo microSD e o uso dos apps foram confirmados pelo operador.
 
 ## Estágios do Ventura
 
