@@ -16,6 +16,7 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 | `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
 | `test_chaveiro` | Escala, contorno, formatos, chaves longas, limite dos dados salvos e uso da API do firmware |
+| `test_wifi` | Lista de redes, nomes, senha, etapas e prazos da conexão |
 
 `tests/native/comum` reúne o apoio às suítes que abrem um app de `exemplos/apps`.
 
