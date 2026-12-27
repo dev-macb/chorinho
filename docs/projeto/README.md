@@ -5,13 +5,14 @@ Escopo planejado para o MVP e o que falta para concluí-lo. O estado atual do fi
 - [Requisitos](requisitos.md): critérios de aceite, situação e metas.
 - [Aplicativos](aplicativos.md): extensões Lua pelo microSD e API pública.
 - [Plano de execução](plano.md): etapas, definição de pronto e backlog.
+- [Módulo Wi-Fi](modulo-wifi.md): plano da busca e da conexão a redes.
 - [Refatoração](refatoracao.md): entregas da arquitetura, resultado do GitHub Actions e validações pendentes.
 
 ## Situação na versão 0.2.0-dev
 
 A fundação está implementada e falta a validação completa na placa. Além do escopo original, o firmware tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth, transferências do microSD por USB e tela de bloqueio animada.
 
-O módulo Apps carrega programas Lua do microSD e inclui exemplos para a API 1. A busca e a conexão Wi-Fi, o painel de GPIO, o terminal e os comandos pela serial seguem no escopo futuro.
+O módulo Apps carrega programas Lua do microSD e inclui exemplos para a API 1. A [busca e a conexão Wi-Fi](modulo-wifi.md) estão implementadas e aguardam validação na placa. O painel de GPIO, o terminal e os comandos pela serial seguem no escopo futuro.
 
 ## Visão e objetivo
 

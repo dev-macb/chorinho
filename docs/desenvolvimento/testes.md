@@ -16,6 +16,8 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 | `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
 | `test_chaveiro` | Escala, contorno, formatos, chaves longas, limite dos dados salvos e uso da API do firmware |
+| `test_fluxo_wifi` | Telas do Wi-Fi do começo ao fim, com rádio, NVS e campo de senha simulados |
+| `test_wifi` | Lista de redes, nomes, senha, rede lembrada, etapas, prazos e quedas da conexão |
 
 `tests/native/comum` reúne o apoio às suítes que abrem um app de `exemplos/apps`.
 
@@ -40,7 +42,7 @@ Depois de uma gravação, confira ao menos:
 
 ## Validação na placa
 
-Roteiro de integração do MVP. A linha de Wi-Fi depende da implementação de busca e conexão.
+Roteiro de integração do MVP.
 
 | Teste | Resultado esperado |
 |---|---|
@@ -50,7 +52,7 @@ Roteiro de integração do MVP. A linha de Wi-Fi depende da implementação de b
 | Configurações | Valor aplicado e persistido após reinício |
 | Arquivos de teste | Criar/navegar/copiar/mover/renomear/excluir |
 | SD indisponível/removido | Falha tratada e nova tentativa |
-| Wi-Fi próprio | Descobrir, conectar, desconectar e cancelar |
+| Wi-Fi próprio | Executar o roteiro abaixo |
 | BLE autorizado | Descobrir, exibir detalhes e cancelar |
 | Repouso | Medir a corrente com a tela ligada e apagada sob a mesma carga de trabalho. Confirmar áudio, captura, SD, HID, BLE, IR e alarmes após ciclos de apagar e acordar. |
 | Bateria | Comparar a tensão e o percentual no diagnóstico e em Energia. Conferir estabilidade com brilho e áudio em uso. Conectar USB de dados e conferir que o aviso de bateria baixa permanece até o nível de recuperação, mesmo com USB ativo ou indício de carga. |
@@ -93,6 +95,41 @@ Todas as suítes nativas, inclusive `test_chaveiro`, passaram na [execução do 
 | Dados salvos e gerenciamento | A confirmação da bancada foi geral. O resultado de cada cenário está sem registro individual |
 
 O A6 foi encerrado com a confirmação de uso na placa. A bancada usou o Ventura 0.1.0. Os itens abertos acima ficam disponíveis para regressão, incluindo os cenários do Ventura 0.2.0.
+
+### Wi-Fi
+
+Use somente redes próprias ou autorizadas. Um celular em modo roteador ajuda a testar rede aberta, troca de senha e queda. A suíte `test_fluxo_wifi` cobre a navegação, mas simula as respostas do rádio. Este roteiro confere o que só a placa mostra: driver, eventos reais, tela, teclado, NVS e memória. Digite a senha só no aparelho e não a anote aqui. Registre a versão do firmware e as mensagens observadas.
+
+Busca:
+
+- [ ] Buscar com o Wi-Fi desligado e ligado em **Conectividade**. Conferir a ordem por sinal, os detalhes e que o estado do rádio volta ao anterior.
+- [ ] Cancelar com Esc logo no início e no meio da busca e buscar de novo em seguida.
+- [ ] Durante a busca, testar G0, aviso do relógio e tela apagada. Conferir o resultado ao voltar.
+
+Conexão:
+
+- [ ] Logo após ligar o aparelho, errar a senha duas vezes seguidas. A biblioteca repete sozinha a primeira tentativa que falha, então a primeira resposta pode demorar mais. Conferir **Senha recusada** nas duas.
+- [ ] Conectar a uma rede WPA2, a uma aberta e, se houver, a uma WPA3. Conferir nome, IP e sinal.
+- [ ] Digitar uma senha de 7 caracteres, alternar **Tab** e mover o cursor com Fn e as setas. Bloquear durante a digitação e conferir que o campo volta vazio.
+- [ ] Cancelar uma tentativa e iniciar outra logo depois.
+- [ ] Desligar o roteador antes de conectar e durante a conexão. Conferir a mensagem e que o aparelho não tenta de novo sozinho.
+- [ ] Sair da tela, bloquear, apagar a tela e voltar com a rede ainda conectada. Desconectar.
+- [ ] Desligar o Wi-Fi em **Conectividade** com a rede conectada. Conferir que ele continua desligado.
+- [ ] Acompanhar a serial em uma falha e em uma conexão e conferir que a senha não aparece.
+
+Rede lembrada:
+
+- [ ] Recusar a pergunta e conferir que nada foi lembrado. Aceitar, reiniciar e conectar sem digitar.
+- [ ] Trocar a senha no roteador e conectar pela rede lembrada. Conferir o pedido da nova senha e que a antiga só muda ao aceitar.
+- [ ] Lembrar outra rede e conferir a substituição.
+- [ ] Esquecer pela última linha da lista, com a rede ao alcance e fora dele.
+- [ ] Exportar o perfil e conferir que `chorinho.json` não contém a rede. Usar **Restaurar padrões** e conferir que ela sumiu.
+
+Memória, com os valores de **Configurações → Sobre** anotados na [tabela do plano](../projeto/modulo-wifi.md#limites-e-medidas):
+
+- [ ] Anotar o heap livre no menu com o Wi-Fi desligado e com a rede conectada.
+- [ ] Com a rede conectada, abrir um app Lua, a busca BLE e o teclado Bluetooth.
+- [ ] Fazer 20 buscas e 20 conexões e comparar o heap.
 
 ### Infravermelho
 

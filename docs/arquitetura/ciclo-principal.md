@@ -56,6 +56,9 @@ Os avisos do relógio têm prioridade sobre o bloqueio, e o bloqueio tem priorid
 | Teclado USB | Fecha | Pausa o envio | Continua conectado |
 | Teclado Bluetooth | Suspende se conectado, senão fecha | Pausa o envio | Continua conectado |
 | Busca BLE | Continua sem desenhar | Continua sem desenhar | Continua |
+| Busca Wi-Fi | Continua sem desenhar | Continua sem desenhar | Continua |
+| Senha do Wi-Fi em digitação | Apaga e volta aos detalhes | Mantém | Mantém |
+| Conexão Wi-Fi | Continua | Continua | Continua |
 | Envio IR | Cancela | Continua | Continua |
 | Simulação de script | Para | Continua | Continua |
 | App Lua | Chama `pausar` e para o som | Chama `pausar` e para o som | Chama `pausar` e para o som |
@@ -72,7 +75,7 @@ Ao voltar a um app Lua, o firmware sincroniza as teclas, chama `retomar` e redes
 
 A ação segue para a primeira tela aberta no registro. O Explorador tem prioridade sobre Configurações durante a formatação iniciada por lá. Sem ferramenta aberta, a ação é aplicada ao menu.
 
-O teclado HID, o editor de nomes do Explorador, o formulário de infravermelho e os apps Lua recebem entrada própria pelo serviço `Entrada`. A ação anterior é sincronizada para que a mesma tecla não acione o menu. Configurações aguarda o resultado da transferência de perfil antes de aceitar novas ações.
+O teclado HID, o editor de nomes do Explorador, o formulário de infravermelho, a senha do Wi-Fi e os apps Lua recebem entrada própria pelo serviço `Entrada`. A ação anterior é sincronizada para que a mesma tecla não acione o menu. Configurações aguarda o resultado da transferência de perfil antes de aceitar novas ações.
 
 ## Contrato das telas
 

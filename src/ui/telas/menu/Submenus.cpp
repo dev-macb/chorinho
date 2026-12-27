@@ -99,6 +99,7 @@ namespace Menu {
         else if (armazenamento && sistema.pedido() == Sistema::Pedido::PrepararFormato) dica("Enter: revisar formatação");
         else if (armazenamento) dica("Enter: selecionar   Esc: voltar");
         else if (emSistema) dica("Enter: selecionar   Esc: voltar");
+        else if (estado.wifiSelecionado()) dica("Enter: buscar redes");
         else if (estado.bluetoothSelecionado()) dica("Enter: abrir Bluetooth");
         else if (estado.usbSelecionado()) dica("Enter: abrir USB");
         else if (estado.relogioSelecionado()) dica("Enter: abrir relógio");

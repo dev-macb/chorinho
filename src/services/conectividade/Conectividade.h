@@ -3,6 +3,7 @@
 
 namespace Conectividade {
     void iniciar();
+    bool configurarWifi(bool ligar);
     bool configurarBle(bool ligar);
     bool ativo(Radio radio);
     void alternar(Radio radio);

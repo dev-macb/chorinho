@@ -4,6 +4,7 @@
 |---|---|---|
 | Perfil | NVS, espaço `chorinho`, chave `perfil` | JSON de até 2.048 bytes, o mesmo formato do cartão |
 | Alarmes e foco do Pomodoro | NVS, espaço `chorinho`, chave `relogio_v1` | Bloco binário de 16 bytes. Migra o formato antigo de 20 bytes |
+| Rede Wi-Fi lembrada | NVS, espaço `chorinho`, chave `rede_wifi` | Bloco de 98 bytes, sem cifra e fora do perfil. Só existe se o usuário pedir |
 | Ajustes antigos | NVS, chaves `brilho`, `volume`, `inatividade`, `wifi` e `ble` | Lidos somente enquanto `perfil` não existir |
 | Cópia do perfil | `/chorinho.json` no SD | Exportação e importação manuais |
 | Áudio, scripts e arquivos | SD | `/audio` e `/scripts` |
@@ -11,7 +12,7 @@
 | Estado de um app | `/apps/<id>/salvos/estado.json` no SD | JSON de até 4 KiB por app |
 | Vínculos Bluetooth | NVS, mantida pelo NimBLE | Fora do espaço `chorinho` |
 
-**Restaurar padrões** limpa todo o espaço `chorinho`, inclusive os alarmes. Hora do sistema, contagens, sonecas e sessões ficam na RAM. O SPIFFS é apenas consultado.
+**Restaurar padrões** limpa todo o espaço `chorinho`, inclusive os alarmes e a rede Wi-Fi lembrada. Hora do sistema, contagens, sonecas e sessões ficam na RAM. O SPIFFS é apenas consultado.
 
 ## Mudança do perfil
 
