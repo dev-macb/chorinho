@@ -45,14 +45,14 @@ jobs:
           fi
           python -m platformio run -e cardputer
 
+      - name: Preparar binário da aplicação
+        run: install -D .pio/build/cardputer/firmware.bin artifacts/firmware.bin
+
       - name: Executar testes Python
         run: python -m unittest discover -b -s tests/python -p 'test_*.py'
 
       - name: Executar testes nativos
         run: python -m platformio test -e native
-
-      - name: Preparar binário da aplicação
-        run: install -D .pio/build/cardputer/firmware.bin artifacts/firmware.bin
 
       - name: Publicar binário
         uses: actions/upload-artifact@v7.0.2
