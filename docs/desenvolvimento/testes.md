@@ -11,7 +11,7 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 | `test_abertura` | Abertura, bloqueio, notificações e cenas |
 | `test_ajustes` | Brilho, volume, inatividade, bateria, carga e rádios |
 | `test_apps` | Manifesto, configuração, catálogo, teclas e pausas do app, motor Lua, API 1 e recuperação dos dados salvos |
-| `test_infravermelho` | Grade, formulário, emissor, protocolos e perfis `.ir` |
+| `test_infravermelho` | Grade, formulário, emissor, protocolos, perfis `.ir` e TV-B-Gone |
 | `test_navegacao` | Menus, explorador, cartão, áudio, gravador, teclado, diagnóstico, perfil, layout e métricas |
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 | `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
@@ -96,7 +96,8 @@ O A6 foi encerrado com a confirmação de uso na placa. A bancada usou o Ventura
 
 ### Infravermelho
 
-- [ ] No Cardputer v1.1, abrir TV, Som e Ar-condicionado sem cartão, com a pasta vazia e com os perfis de `exemplos/infravermelho`. Conferir foco azul, rótulos legíveis, botões ausentes em cinza e que Enter sobre eles não transmite.
+- [ ] No Cardputer v1.1, conferir a ordem das quatro entradas do Infravermelho e a volta de cada uma com Esc. Em **Controles**, abrir TV, Som e Ar-condicionado sem cartão, com a pasta vazia e com os perfis de `exemplos/infravermelho`. Conferir foco azul, rótulos legíveis e botões ausentes em cinza. Pressionar Enter nesses botões e verificar que o emissor fica inativo.
+- [ ] Usar **Atualizar lista** após trocar os arquivos no cartão. Conferir o foco do último perfil, o nome do perfil no cabeçalho e o cancelamento de um envio em andamento com Esc.
 - [ ] Em **Enviar código**, alternar entre NEC e NEC estendido, digitar com o teclado físico e conferir que valores inválidos bloqueiam o envio. Conferir Cancelar como seleção inicial e Esc preservando os campos.
 - [ ] Confirmar um comando NEC conhecido em aparelho próprio. Observar **Enviando…** e **Enviado**, verificar a reação do aparelho e registrar firmware, modelo, variante NEC, endereço, comando e efeito observado.
 - [ ] Sem USB, conferir que o LED acende em azul durante o envio e apaga no fim ou ao cancelar.
@@ -105,3 +106,22 @@ O A6 foi encerrado com a confirmação de uso na placa. A bancada usou o Ventura
 - [ ] Conferir no aparelho próprio os comandos de um perfil de TV, de som e de ar-condicionado. Incluir um sinal com mais de 95 durações, que usa a memória dos canais 4 a 7, e um Sony, que muda a portadora para 40 kHz.
 
 Os testes automatizados passaram na [execução do CI](https://github.com/dev-macb/chorinho/actions/runs/52033423496). A validação física permanece pendente.
+
+### TV-B-Gone no Cardputer
+
+1. Abra **Módulos → Infravermelho → TV-B-Gone** e confira as duas regiões. Abra a confirmação e pressione **Enter** com **Cancelar** selecionado. Confira que a sequência não inicia.
+2. Escolha a região da sua TV, aponte o Cardputer para ela e confirme **Iniciar**. Confira a contagem de códigos e pressione **Esc** quando a TV responder. Verifique que a contagem para e que a tela indica o cancelamento.
+3. Repita o início e interrompa por bloqueio, aviso e apagamento da tela. Ao voltar, confira o cancelamento. Deixe uma sequência terminar com o emissor apontado para longe da TV e confira o total.
+4. Volte a **Controles** e envie um comando conhecido para verificar que o emissor continua operando após o TV-B-Gone.
+
+#### Registro da bancada
+
+Em 2026-12-26, o firmware padrão da `dev` (`8e78c2d` com as alterações locais de infravermelho) foi gravado pela COM3. O esptool verificou a integridade da gravação e enviou o comando de reinício. SHA-256 de `firmware.bin` — `f18d803a85a2c6b7d77115f1195adc0c58d772c79a00422eae0481bde77954c9`.
+
+| Etapa | Resultado observado |
+|---|---|
+| Instalação dos perfis | Foram copiados 21 arquivos para `/infravermelho` no microSD (5 de TV, 8 de som e 8 de ar-condicionado). Os 21 hashes SHA-256 corresponderam aos originais. O operador confirmou que os perfis apareceram no Cardputer. |
+| TV-B-Gone | Testado no Cardputer e aprovado pelo operador. |
+| Controles após TV-B-Gone | O operador enviou um comando pelo menu **Controles** após usar o TV-B-Gone e confirmou que funcionou. |
+
+A região, o modelo da TV, o comando testado e os cenários de cancelamento e conclusão ficaram sem registro individual.

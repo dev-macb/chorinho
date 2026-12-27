@@ -7,18 +7,26 @@
 #include "ui/componentes/Grade.h"
 #include "ui/componentes/Lista.h"
 #include <core/interface/Grade.h>
+#include <core/conectividade/TvBGone.h>
 
 namespace Menu {
 namespace ControleIR {
     using namespace Infravermelho;
+    namespace CatalogoTv = Infravermelho::TvBGone;
     using EstadoIR = Infravermelho::Estado;
     namespace {
-        enum class Tela { Fechada, Lista, Codigo, Lendo, Cancelando, Perfis, Grade, Comandos, Erro };
+        enum class Tela { Fechada, Lista, Tipos, Futuro, SequenciaTv, Codigo, Lendo, Cancelando, Perfis, Grade, Comandos, Erro };
+        enum Destino { EnviarCodigo, Controles, TvBGone, ModulosExternos };
         constexpr BotaoGrade destinos[] = {
-            {"Enviar código", Icones::CodigoIR}, {"TV", Icones::Televisor},
-            {"Som", Icones::AltoFalante}, {"Ar-condicionado", Icones::ArCondicionado}
+            {"Enviar código", Icones::CodigoIR}, {"Controles", Icones::Controle},
+            {"TV-B-Gone", Icones::Televisor}, {"Módulos externos", Icones::Perifericos}
         };
         constexpr unsigned quantidade = sizeof destinos / sizeof *destinos;
+        // Na ordem de Infravermelho::Aparelho.
+        constexpr BotaoGrade aparelhos[] = {
+            {"TV", Icones::Televisor}, {"Som", Icones::AltoFalante}, {"Ar-condicionado", Icones::ArCondicionado}
+        };
+        constexpr unsigned totalAparelhos = sizeof aparelhos / sizeof *aparelhos;
         // Na ordem de Infravermelho::Funcao. O som usa só os quatro primeiros.
         constexpr BotaoGrade controles[] = {
             {"Ligar", Icones::LigarIR}, {"Mudo", Icones::MudoIR}, {"Vol+", Icones::VolumeMais},
@@ -26,19 +34,88 @@ namespace ControleIR {
         };
 
         Tela tela = Tela::Fechada;
-        unsigned destino = 0, linhaPerfil = 0, focoComando = 0;
+        unsigned destino = EnviarCodigo, tipo = 0, linhaPerfil = 0, focoComando = 0;
         Cartao::TarefaSD tarefa;
         PerfisIR::Resultado resultado;
         CatalogoPerfis catalogo;
         Perfil perfil;
         // A última escolha de cada aparelho recebe o foco até reiniciar.
-        std::string ultimos[3];
+        std::string ultimos[totalAparelhos];
         bool abrindoPerfil = false;
         uint64_t teclasAnteriores = 0;
         Formulario formulario;
 
-        // A primeira linha do menu é Enviar código.
-        Aparelho aparelho() { return Aparelho(destino - 1); }
+        CatalogoTv::Sequencia sequenciaTv;
+        using FaseTv = CatalogoTv::Sequencia::Fase;
+        CatalogoTv::Regiao regiaoTv = CatalogoTv::Regiao::Americas;
+        EscolhaConfirmacao escolhaTv;
+        bool confirmandoTv = false;
+
+        bool enviarTv(unsigned posicao) { return transmitir(CatalogoTv::onda(regiaoTv, posicao)); }
+
+        void desenharTv() {
+            cabecalho("TV-B-Gone");
+            if (confirmandoTv) {
+                confirmar("Iniciar sequência?", "Aponte para sua TV", "Iniciar", escolhaTv.selecionado);
+                return;
+            }
+            if (sequenciaTv.fase == FaseTv::Inativa) {
+                linhaLista(0, regiaoTv == CatalogoTv::Regiao::Americas, Icones::Televisor, "Américas");
+                linhaLista(1, regiaoTv == CatalogoTv::Regiao::Europa, Icones::Televisor, "Europa");
+                if (!emissor().disponivel) centralizar("Emissor indisponível", 91, Tema::texto);
+                dica("Setas: região   Enter: selecionar");
+                return;
+            }
+            const char* mensagem = "Enviando códigos";
+            if (sequenciaTv.fase == FaseTv::Concluida) mensagem = "Sequência concluída";
+            else if (sequenciaTv.fase == FaseTv::Cancelada) mensagem = "Sequência cancelada";
+            else if (sequenciaTv.fase == FaseTv::Falha) mensagem = "Falha no envio";
+            centralizar(mensagem, 44, Tema::texto, Layout::Fonte::destaque);
+            char progresso[36];
+            snprintf(progresso, sizeof progresso, "%u de %u códigos", sequenciaTv.enviados,
+                     CatalogoTv::total(regiaoTv));
+            centralizar(progresso, 72, Tema::texto);
+            dica(sequenciaTv.ativa() ? "Esc: cancelar" : "Enter: regiões   Esc: voltar");
+        }
+
+        bool tratarTv(Acao acao) {
+            if (confirmandoTv) {
+                using Resultado = EscolhaConfirmacao::Resultado;
+                if (acao == Acao::Nenhuma || acao == Acao::Cima || acao == Acao::Baixo) return false;
+                const auto resultado = escolhaTv.aplicar(acao);
+                confirmandoTv = resultado == Resultado::Aguardar;
+                if (resultado == Resultado::Confirmar)
+                    sequenciaTv.iniciar(CatalogoTv::total(regiaoTv), enviarTv);
+                return true;
+            }
+            if (sequenciaTv.ativa()) {
+                if (acao != Acao::Voltar) return false;
+                sequenciaTv.cancelar();
+                cancelar();
+                return true;
+            }
+            if (acao == Acao::Voltar) {
+                tela = Tela::Lista;
+                return true;
+            }
+            if (sequenciaTv.fase != FaseTv::Inativa) {
+                if (acao != Acao::Confirmar) return false;
+                sequenciaTv = {};
+                return true;
+            }
+            if (acao == Acao::Confirmar && emissor().pronto()) {
+                escolhaTv = {};
+                confirmandoTv = true;
+                return true;
+            }
+            if (acao != Acao::Cima && acao != Acao::Baixo &&
+                acao != Acao::Esquerda && acao != Acao::Direita) return false;
+            regiaoTv = regiaoTv == CatalogoTv::Regiao::Americas ? CatalogoTv::Regiao::Europa :
+                                                               CatalogoTv::Regiao::Americas;
+            return true;
+        }
+
+        Aparelho aparelho() { return Aparelho(tipo); }
 
         bool listarPerfis() {
             resultado = PerfisIR::listar(aparelho(), catalogo);
@@ -46,7 +123,7 @@ namespace ControleIR {
         }
 
         bool abrirPerfil() {
-            resultado = PerfisIR::abrir(aparelho(), catalogo.nomes[linhaPerfil], perfil);
+            resultado = PerfisIR::abrir(aparelho(), catalogo.nomes[linhaPerfil - 1], perfil);
             return resultado == PerfisIR::Resultado::Pronto;
         }
 
@@ -58,7 +135,7 @@ namespace ControleIR {
             tela = Tela::Erro;
         }
 
-        void voltarDaLeitura() { tela = abrindoPerfil ? Tela::Perfis : Tela::Lista; }
+        void voltarDaLeitura() { tela = abrindoPerfil ? Tela::Perfis : Tela::Tipos; }
 
         // Enquanto a tarefa roda, catálogo e perfil pertencem a ela.
         bool verificarLeitura() {
@@ -72,11 +149,11 @@ namespace ControleIR {
             }
             auto& ultimo = ultimos[unsigned(aparelho())];
             if (abrindoPerfil) {
-                ultimo = catalogo.nomes[linhaPerfil];
+                ultimo = catalogo.nomes[linhaPerfil - 1];
                 focoComando = 0;
                 tela = aparelho() == Aparelho::Ar ? Tela::Comandos : Tela::Grade;
             } else {
-                linhaPerfil = catalogo.posicao(ultimo);
+                linhaPerfil = catalogo.nomes.empty() ? 0 : catalogo.posicao(ultimo) + 1;
                 tela = Tela::Perfis;
             }
             return true;
@@ -101,21 +178,20 @@ namespace ControleIR {
             }
         }
 
-        void cabecalhoIR(bool completo) {
+        void cabecalhoIR() {
             constexpr int esquerdaStatus = 128;
-            if (completo) {
-                const char* titulo = tela == Tela::Lista ? "Infravermelho" : destinos[destino].rotulo;
-                cabecalho(formulario.confirmando ? "Confirmar envio" : titulo);
-            } else {
-                M5Cardputer.Display.fillRect(esquerdaStatus, 0, Layout::largura - esquerdaStatus,
-                                             alturaCabecalho, Tema::fundo);
-            }
             const auto& ir = emissor();
-            const char* disponibilidade = ir.disponivel ? "Disponível" : "Indisponível";
-            const char* envio = status(ir.estado);
-            char mensagem[40];
-            snprintf(mensagem, sizeof mensagem, "%s%s%s", disponibilidade, *envio ? " · " : "", envio);
-            escrever(mensagem, 181, 4, 106, ir.falha == Falha::Nenhuma ? Tema::texto : Tema::perigo);
+            const char* mensagem = ir.disponivel ? status(ir.estado) : "Indisponível";
+            const char* titulo = tela == Tela::Lista ? "Infravermelho" :
+                tela == Tela::Tipos || tela == Tela::Codigo ? destinos[destino].rotulo : aparelhos[tipo].rotulo;
+            if (formulario.confirmando) titulo = "Confirmar envio";
+            if (tela == Tela::Grade || tela == Tela::Comandos) titulo = ultimos[tipo].c_str();
+            limparCabecalho();
+            fonte(Layout::Fonte::titulo);
+            M5Cardputer.Display.setTextColor(Tema::titulo);
+            nomeLimitado(titulo, Layout::margem, 2, *mensagem ? esquerdaStatus - 2 * Layout::margem : Layout::util);
+            if (*mensagem)
+                escrever(mensagem, 181, 4, 106, ir.falha == Falha::Nenhuma ? Tema::texto : Tema::perigo);
         }
 
         void lista(Linhas linhas = {}) {
@@ -126,9 +202,14 @@ namespace ControleIR {
             dica("↑↓ escolher   Enter: abrir   Esc: voltar");
         }
 
+        void tipos(Linhas linhas = {}) {
+            for (unsigned i = 0; i < totalAparelhos; ++i)
+                if (linhas.inclui(i)) linhaLista(i, i == tipo, aparelhos[i].icone, aparelhos[i].rotulo);
+            dica("↑↓ escolher   Enter: abrir   Esc: voltar");
+        }
+
         void perfis(Linhas linhas = {}) {
-            const unsigned total = catalogo.nomes.size();
-            if (!total) {
+            if (catalogo.nomes.empty()) {
                 char origem[64];
                 snprintf(origem, sizeof origem, "Copie arquivos .ir para %s", PerfisIR::pasta(aparelho()));
                 centralizar("Nenhum perfil no cartão", 45, Tema::texto, Layout::Fonte::destaque);
@@ -136,13 +217,16 @@ namespace ControleIR {
                 dica("Enter: ler de novo   Esc: voltar");
                 return;
             }
+            const unsigned total = catalogo.nomes.size() + 1;
             const unsigned inicio = inicioLista(linhaPerfil);
-            for (unsigned i = inicio; i < total && i < inicio + linhasVisiveis; ++i)
-                if (linhas.inclui(i - inicio))
-                    linhaLista(i - inicio, i == linhaPerfil, destinos[destino].icone, catalogo.nomes[i].c_str());
+            for (unsigned i = inicio; i < total && i < inicio + linhasVisiveis; ++i) {
+                if (!linhas.inclui(i - inicio)) continue;
+                if (!i) linhaLista(0, i == linhaPerfil, Icones::Carregar, "Atualizar lista");
+                else linhaLista(i - inicio, i == linhaPerfil, aparelhos[tipo].icone, catalogo.nomes[i - 1].c_str());
+            }
             if (linhas.completa()) rolagemLista(inicio, total);
-            dica(catalogo.cortado ? "Limite: 64 perfis   Enter: abrir   Esc: voltar"
-                                  : "↑↓ escolher perfil   Enter: abrir   Esc: voltar");
+            dica(!linhaPerfil ? "Enter: atualizar   Esc: voltar" : catalogo.cortado ? "Limite: 64 perfis   Enter: abrir"
+                                  : "Enter: abrir perfil   Esc: voltar");
         }
 
         Icones::Simbolo iconeComando(const std::string& nome) {
@@ -159,7 +243,8 @@ namespace ControleIR {
 
         void dicaComando() {
             const auto& comando = perfil.comandos[focoComando];
-            if (!emissor().disponivel) dica("Emissor indisponível   Esc: voltar");
+            if (emissor().estado == EstadoIR::Enviando) dica("Esc: cancelar transmissão");
+            else if (!emissor().disponivel) dica("Emissor indisponível   Esc: voltar");
             else if (comando.nome.empty()) dica("Este perfil não tem o comando   Esc: voltar");
             else if (!comando.onda.pronto()) dica("Sinal sem suporte   Esc: voltar");
             else if (perfil.cortado) dica("Perfil grande, lido em parte   Enter: enviar");
@@ -299,6 +384,8 @@ namespace ControleIR {
 
         bool tratarComandos(Acao acao) {
             if (acao == Acao::Voltar) {
+                if (emissor().estado == EstadoIR::Enviando) { cancelar(); return false; }
+                perfil = {};
                 tela = Tela::Perfis;
                 return true;
             }
@@ -335,9 +422,9 @@ namespace ControleIR {
                     else if (confirmou) iniciarLeitura(abrindoPerfil);
                     return voltar || confirmou;
                 case Tela::Perfis:
-                    if (voltar) tela = Tela::Lista;
-                    else if (confirmou) iniciarLeitura(!catalogo.nomes.empty());
-                    else return percorrer(linhaPerfil, catalogo.nomes.size(), acao, perfis);
+                    if (voltar) tela = Tela::Tipos;
+                    else if (confirmou) iniciarLeitura(linhaPerfil != 0);
+                    else return percorrer(linhaPerfil, catalogo.nomes.size() + 1, acao, perfis);
                     return true;
                 case Tela::Grade:
                 case Tela::Comandos: return tratarComandos(acao);
@@ -347,6 +434,7 @@ namespace ControleIR {
 
         bool tratar(Acao acao, char c = 0) {
             if (tela == Tela::Codigo) return tratarFormulario(acao, c);
+            if (tela == Tela::SequenciaTv) return tratarTv(acao);
             if (tela == Tela::Lista) {
                 if (acao == Acao::Voltar) {
                     // Fora da tela, ninguém acompanharia o fim de um envio.
@@ -357,14 +445,27 @@ namespace ControleIR {
                     return true;
                 }
                 if (acao == Acao::Confirmar) {
-                    if (destino) iniciarLeitura(false);
-                    else tela = Tela::Codigo;
+                    if (destino == EnviarCodigo) tela = Tela::Codigo;
+                    else if (destino == Controles) tela = Tela::Tipos;
+                    else if (destino == TvBGone) {
+                        sequenciaTv = {};
+                        confirmandoTv = false;
+                        tela = Tela::SequenciaTv;
+                    } else tela = Tela::Futuro;
                     return true;
                 }
-                if (acao == Acao::Cima || acao == Acao::Baixo) {
-                    const unsigned anterior = destino;
-                    destino = (destino + (acao == Acao::Cima ? quantidade - 1 : 1)) % quantidade;
-                    atualizarLinhas(Linhas::mudanca(anterior, destino), lista);
+                return percorrer(destino, quantidade, acao, lista);
+            }
+            if (tela == Tela::Tipos) {
+                if (acao == Acao::Voltar) tela = Tela::Lista;
+                else if (acao == Acao::Confirmar) iniciarLeitura(false);
+                else return percorrer(tipo, totalAparelhos, acao, tipos);
+                return true;
+            }
+            if (tela == Tela::Futuro) {
+                if (acao == Acao::Voltar || acao == Acao::Confirmar) {
+                    tela = Tela::Lista;
+                    return true;
                 }
                 return false;
             }
@@ -410,18 +511,35 @@ namespace ControleIR {
 
     void abrir() {
         tela = Tela::Lista;
-        destino = 0;
+        destino = EnviarCodigo;
+        tipo = 0;
         formulario = {};
         sincronizarTeclas();
     }
 
     bool aberto() { return tela != Tela::Fechada; }
-    void suspender() { cancelar(); }
+    void suspender(bool bloqueio) {
+        if (tela == Tela::SequenciaTv) {
+            confirmandoTv = false;
+            if (sequenciaTv.cancelar()) cancelar();
+        } else if (bloqueio) cancelar();
+    }
 
     void desenhar() {
         UI_TELA("infravermelho");
-        cabecalhoIR(true);
+        if (tela == Tela::SequenciaTv) {
+            desenharTv();
+            return;
+        }
+        if (tela == Tela::Futuro) {
+            cabecalho(destinos[destino].rotulo);
+            centralizar("Em desenvolvimento", 55, Tema::texto);
+            dica("Enter / Esc: voltar");
+            return;
+        }
+        cabecalhoIR();
         if (tela == Tela::Lista) lista();
+        else if (tela == Tela::Tipos) tipos();
         else if (tela == Tela::Codigo) {
             if (formulario.confirmando) desenharConfirmacao();
             else {
@@ -450,10 +568,16 @@ namespace ControleIR {
         Infravermelho::atualizar();
         if (verificarLeitura()) return true;
         if (tratarTeclas()) return true;
+        if (tela == Tela::SequenciaTv)
+            return sequenciaTv.atualizar(millis(), emissor().estado, enviarTv);
         if (antes.estado != emissor().estado || antes.disponivel != emissor().disponivel) {
             if (antes.disponivel != emissor().disponivel && (tela == Tela::Grade || tela == Tela::Comandos)) return true;
             UI_PARCIAL();
-            cabecalhoIR(false);
+            if (tela != Tela::Futuro) cabecalhoIR();
+            if (tela == Tela::Grade || tela == Tela::Comandos) {
+                limparRodape();
+                dicaComando();
+            }
             if (tela == Tela::Codigo && !formulario.confirmando) {
                 if (formulario.aviso == Formulario::Aviso::Enviando) formulario.aviso = Formulario::Aviso::Nenhum;
                 if (antes.disponivel != emissor().disponivel) {
