@@ -125,16 +125,18 @@ include/core/apps/
 ├── Manifesto.h                  campos, limites e leitura do JSON
 ├── ConfigApps.h                 configuração global: padrões, leitura e escrita
 ├── Catalogo.h                   situação de cada app, ordem e ocultos
-└── CicloApp.h                   estados do app e contagem do tempo
+└── CicloApp.h                   teclas, pausas e contagem do tempo do app
 src/services/apps/
 ├── AppsSD.cpp/.h                descoberta, leitura, gravação e remoção no cartão
 ├── MotorLua.cpp/.h              estado Lua, limites e chamadas, sem hardware
 └── ApiLua.cpp/.h                funções oferecidas aos apps
 src/ui/telas/apps/
-├── Apps.cpp/.h                  controlador das telas
-├── VistaApps.cpp/.h             listas, detalhes, confirmação e erros
+├── Instalados.cpp/.h            lista, abertura, gravação e erros dos apps
+├── Gerenciar.cpp/.h             detalhes, ajustes e remoção
+├── ExecucaoApp.cpp/.h           app aberto, ligado ao teclado, ao som e ao quadro
 └── QuadroApp.cpp/.h             área de desenho do app
 tests/native/test_apps/          regras, formatos e motor Lua
+tests/native/comum/              apoio às suítes que abrem apps de exemplo
 exemplos/apps/                   exemplos do guia para copiar ao cartão
 ```
 

@@ -10,12 +10,14 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 |---|---|
 | `test_abertura` | Abertura, bloqueio, notificações e cenas |
 | `test_ajustes` | Brilho, volume, inatividade, bateria, carga e rádios |
-| `test_apps` | Manifesto, configuração, catálogo, motor Lua, API 1 e recuperação dos dados salvos |
+| `test_apps` | Manifesto, configuração, catálogo, teclas e pausas do app, motor Lua, API 1 e recuperação dos dados salvos |
 | `test_infravermelho` | Grade, formulário, emissor e quadros NEC |
 | `test_navegacao` | Menus, explorador, cartão, áudio, gravador, teclado, diagnóstico, perfil, layout e métricas |
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 | `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
 | `test_chaveiro` | Escala, contorno, formatos, chaves longas, limite dos dados salvos e uso da API do firmware |
+
+`tests/native/comum` reúne o apoio às suítes que abrem um app de `exemplos/apps`.
 
 | Ferramenta em `tools/` | Função |
 |---|---|
@@ -78,7 +80,7 @@ Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão co
 - [ ] Cancelar e depois confirmar a remoção de cópias válidas e inválidas com nomes de pasta permitidos. Verificar subpastas, arquivo somente leitura, dados salvos e foco no item vizinho. Conferir que os arquivos fora da pasta do app foram preservados.
 - [ ] Alternar entre apps, Explorador, Gravador, Reprodutor e Transferências USB. Repetir com Bluetooth ligado e desligado e observar heap livre, pilha e resposta da interface. Rodar as 50 aberturas e saídas previstas no plano.
 
-Os testes automatizados no computador passaram. O roteiro físico permanece pendente.
+A suíte `test_chaveiro` e os testes acrescentados na revisão e na refatoração do módulo ainda não rodaram. O roteiro físico permanece pendente.
 
 ### Infravermelho
 

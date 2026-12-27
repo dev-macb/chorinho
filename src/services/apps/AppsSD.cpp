@@ -13,41 +13,25 @@
 
 namespace AppsSD {
     static constexpr char raiz[] = "/sd/apps";
-    enum class Arquivo { Ausente, Lido, Erro };
-
-    static Arquivo lerArquivo(const char* caminho, size_t limite, std::string& texto) {
-        struct stat st;
-        if (stat(caminho, &st) != 0) return errno == ENOENT ? Arquivo::Ausente : Arquivo::Erro;
-        texto.clear();
-        // Um diretório com o nome de um manifesto ou configuração conta como arquivo inválido.
-        if (!S_ISREG(st.st_mode)) return Arquivo::Lido;
-        FILE* arquivo = fopen(caminho, "rb");
-        if (!arquivo) return Arquivo::Erro;
-        texto.resize(limite + 1);
-        const size_t lidos = fread(&texto[0], 1, texto.size(), arquivo);
-        const bool leu = !ferror(arquivo);
-        const bool fechou = fclose(arquivo) == 0;
-        texto.resize(lidos);
-        return leu && fechou ? Arquivo::Lido : Arquivo::Erro;
-    }
+    using LeituraArquivo = ArquivoSeguro::Leitura;
 
     static bool lerConfig(Leitura& leitura, std::string& texto) {
-        auto resultado = lerArquivo("/sd/apps/config.json", Apps::limiteConfig, texto);
-        if (resultado == Arquivo::Ausente) resultado = lerArquivo("/sd/apps/config.bak", Apps::limiteConfig, texto);
-        if (resultado == Arquivo::Erro) return false;
-        leitura.estadoConfig = Apps::lerConfig(resultado == Arquivo::Lido ? &texto : nullptr, leitura.config);
+        const auto resultado = ArquivoSeguro::ler(std::string(raiz) + "/config", Apps::limiteConfig, texto);
+        if (resultado == LeituraArquivo::Erro) return false;
+        // Um arquivo grande demais ou uma pasta chega vazio e conta como configuração inválida.
+        leitura.estadoConfig = Apps::lerConfig(resultado == LeituraArquivo::Ausente ? nullptr : &texto, leitura.config);
         return true;
     }
 
     static bool incluirApp(Apps::Catalogo& catalogo, const std::string& pasta, std::string& texto) {
         const std::string diretorio = std::string(raiz) + '/' + pasta;
-        const auto manifesto = lerArquivo((diretorio + "/manifesto.json").c_str(), Apps::limiteManifesto, texto);
-        if (manifesto == Arquivo::Erro) return false;
+        const auto manifesto = ArquivoSeguro::lerArquivo(diretorio + "/manifesto.json", Apps::limiteManifesto, texto);
+        if (manifesto == LeituraArquivo::Erro) return false;
 
         struct stat st;
         const bool encontrado = stat((diretorio + "/principal.lua").c_str(), &st) == 0;
         if (!encontrado && errno != ENOENT) return false;
-        catalogo.incluir(pasta, true, manifesto == Arquivo::Lido ? &texto : nullptr,
+        catalogo.incluir(pasta, true, manifesto == LeituraArquivo::Ausente ? nullptr : &texto,
                          encontrado && S_ISREG(st.st_mode));
         return true;
     }
@@ -206,8 +190,8 @@ namespace AppsSD {
 
     bool gravarEstado(const std::string& id, const std::string& estado) {
         const auto pasta = pastaSalvos(id);
-        return estado.size() <= Apps::limiteSalvos && presente() && Cartao::garantirPasta(pasta.c_str()) &&
-               ArquivoSeguro::gravar(pasta + "/estado", estado, presente);
+        return estado.size() <= Apps::limiteSalvos && mesmoVolume() && Cartao::garantirPasta(pasta.c_str()) &&
+               ArquivoSeguro::gravar(pasta + "/estado", estado, mesmoVolume);
     }
 
     Limpeza apagarEstado(const std::string& id) {

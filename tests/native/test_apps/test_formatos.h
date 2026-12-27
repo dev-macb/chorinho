@@ -193,4 +193,14 @@ namespace TesteFormatos {
         TEST_ASSERT_EQUAL_INT(int(EstadoConfig::Valida), int(lerConfig(&json, lida)));
         TEST_ASSERT_TRUE(lida.ocultos == config.ocultos);
     }
+
+    inline void remocao_esquece_o_app() {
+        ConfigApps config;
+        config.ordem = {"ventura", "ola"};
+        config.ocultos = {"ola", "ventura"};
+        TEST_ASSERT_TRUE(esquecerApp(config, "ventura"));
+        TEST_ASSERT_TRUE(config.ordem == std::vector<std::string>{"ola"});
+        TEST_ASSERT_TRUE(config.ocultos == std::vector<std::string>{"ola"});
+        TEST_ASSERT_FALSE(esquecerApp(config, "ventura"));
+    }
 }

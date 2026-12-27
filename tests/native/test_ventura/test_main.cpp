@@ -1,20 +1,17 @@
 #include <unity.h>
 #include "ApiFalsa.h"
-#include <services/apps/ApiLua.h>
 #include <services/apps/SalvosLua.h>
 #include <cstdlib>
 #include <initializer_list>
 
 using Apps::MotorLua;
 using ApiFalsa::registro;
+using PacoteApp::limites;
 
 void setUp() {}
 void tearDown() {}
 
 namespace {
-    // As estruturas da VM ocupam mais memória por ponteiro no host de 64 bits.
-    constexpr Apps::Limites limites{(sizeof(void*) > 4 ? 96u : 64u) * 1024, 2000, 250};
-
     void conferir(bool ok, const MotorLua& motor) {
         TEST_ASSERT_TRUE_MESSAGE(ok, motor.erro() ? motor.erro() : "falha sem mensagem");
     }
@@ -54,14 +51,7 @@ namespace {
         return atoi(linha.c_str() + prefixo.size());
     }
 
-    const char* lerModulo(const char* nome, Apps::CodigoLua& codigo) {
-        const auto texto = ApiFalsa::lerArquivo(std::string("lib/") + nome + ".lua");
-        if (texto.empty() || texto.size() > Apps::limiteModulo) return "módulo indisponível";
-        codigo.tamanho = texto.size();
-        codigo.texto.reset(new char[codigo.tamanho]);
-        memcpy(codigo.texto.get(), texto.data(), codigo.tamanho);
-        return nullptr;
-    }
+    const char* lerModulo(const char* nome, Apps::CodigoLua& codigo) { return PacoteApp::lerModulo("ventura", nome, codigo); }
 }
 
 void regras_do_jogo() {
@@ -246,7 +236,7 @@ void joga_com_a_api_do_firmware() {
     const auto codigo = ApiFalsa::lerArquivo("principal.lua");
     TEST_ASSERT_FALSE(codigo.empty());
     Apps::DadosSalvos salvos;
-    Apps::ApiLua api{{0x0882, 0xe77e, 0x8cb3, 0x3dff, 0xfd20, 0x47ec, 0xf986},
+    Apps::ApiLua api{PacoteApp::tema,
         [](const Apps::ApiLua::Desenho&) {}, [](const char* texto, int tamanho) { return int(strlen(texto)) * 6 * tamanho; },
         [](const char*) { return false; }, ApiFalsa::relogio, lerModulo, [](const char*, size_t) {},
         false, true, 0, nullptr, nullptr, &salvos};

@@ -1,6 +1,7 @@
 #pragma once
 #include "JsonApps.h"
 #include <algorithm>
+#include <initializer_list>
 #include <utility>
 #include <vector>
 
@@ -24,6 +25,17 @@ namespace Apps {
             config.ocultos.push_back(id);
         }
         return true;
+    }
+
+    // Um app removido não deixa ajustes para uma instalação futura. Informa se algo mudou.
+    inline bool esquecerApp(ConfigApps& config, const std::string& id) {
+        bool mudou = false;
+        for (auto* lista : {&config.ordem, &config.ocultos}) {
+            const auto fim = std::remove(lista->begin(), lista->end(), id);
+            mudou |= fim != lista->end();
+            lista->erase(fim, lista->end());
+        }
+        return mudou;
     }
 
     namespace Detalhe {

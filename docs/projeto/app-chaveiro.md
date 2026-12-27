@@ -76,12 +76,13 @@ O contorno é calculado por coluna: vale o corte mais fundo naquele ponto, com r
 {
   "versao": 1,
   "ajuste": 0,
-  "formato": "SC4",
-  "cortes": [3, 5, 2, 6, 4, 1],
+  "medidas": [5, 600, 400, 800, 50],
+  "atual": {"nome": "Casa", "formato": "SC4", "cortes": [3, 5, 2, 6, 4, 1]},
   "chaves": [{"nome": "Casa", "formato": "SC4", "cortes": [3, 5, 2, 6, 4, 1]}]
 }
 ```
 
+- `atual` é a leitura em andamento. `medidas` guarda o último ajuste do formato livre, mesmo com outro formato em uso.
 - Uma chave no formato livre guarda também as próprias medidas.
 - Vinte chaves no pior caso ocuparam cerca de 2,4 KB na simulação, para um limite de 4 KiB.
 - A leitura em andamento é gravada 2 segundos depois da última mudança, ao pausar e ao encerrar.

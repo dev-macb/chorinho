@@ -43,7 +43,7 @@ end
 
 local function salvar()
   pendente = nil
-  local ok = salvos.gravar({versao = 1, ajuste = ajuste, atual = leitura(nome), chaves = guardadas})
+  local ok = salvos.gravar({versao = 1, ajuste = ajuste, medidas = medidas, atual = leitura(nome), chaves = guardadas})
   if not ok then avisar("Falha ao salvar") end
   return ok
 end
@@ -87,6 +87,7 @@ local function carregar()
   local s = salvos.ler()
   if type(s) ~= "table" or s.versao ~= 1 then return end
   if chave.inteiro(s.ajuste, -MAX_AJUSTE, MAX_AJUSTE) then ajuste = s.ajuste end
+  if medidasValidas(s.medidas) then medidas = copiar(s.medidas) end
   if type(s.chaves) == "table" then
     for _, c in ipairs(s.chaves) do
       if #guardadas < MAX_CHAVES and conferir(c) and c.nome ~= "" then guardadas[#guardadas + 1] = c end

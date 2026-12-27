@@ -1,8 +1,7 @@
 #pragma once
-#include <services/apps/MotorLua.h>
+#include "../comum/PacoteApp.h"
 #include <lua.hpp>
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -26,27 +25,8 @@ namespace ApiFalsa {
         return r;
     }
 
-    inline const char* pasta() { return "exemplos/apps/ventura/"; }
-
-    inline std::string lerArquivo(const std::string& nome) {
-        std::string raiz = __FILE__;
-        raiz.erase(raiz.find_last_of("/\\") + 1);
-        std::string texto;
-        for (const auto& base : {std::string(), raiz + "../../../"}) {
-            FILE* f = fopen((base + pasta() + nome).c_str(), "rb");
-            if (!f) continue;
-            char bloco[1024];
-            for (size_t n; (n = fread(bloco, 1, sizeof bloco, f)) > 0;) texto.append(bloco, n);
-            fclose(f);
-            break;
-        }
-        return texto;
-    }
-
-    inline uint32_t relogio() {
-        using namespace std::chrono;
-        return uint32_t(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
-    }
+    using PacoteApp::relogio;
+    inline std::string lerArquivo(const std::string& nome) { return PacoteApp::lerArquivo("ventura", nome); }
 
     inline void coordenada(lua_State* L, int i) {
         const lua_Number v = luaL_checknumber(L, i);

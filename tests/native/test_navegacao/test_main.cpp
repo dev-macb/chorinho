@@ -11,6 +11,7 @@
 #include "test_explorador.h"
 #include "test_operacao_sd.h"
 #include "test_metricas_ui.h"
+#include "test_quebra_texto.h"
 #include <core/relogio/Relogio.h>
 #include <core/armazenamento/OrdemSD.h>
 #include <core/armazenamento/Leitor.h>
@@ -1006,6 +1007,8 @@ int main() {
     RUN_TEST(teste_metricas_custo);
     RUN_TEST(teste_metricas_aninhadas);
     RUN_TEST(teste_metricas_janela_e_estouro);
+    RUN_TEST(TesteQuebraTexto::quebra_por_palavra_ou_caractere);
+    RUN_TEST(TesteQuebraTexto::quebra_respeita_utf8_e_linhas);
     RUN_TEST(teste_layout_regioes);
     RUN_TEST(teste_layout_mudanca_de_foco);
     RUN_TEST(teste_sd_indicador);

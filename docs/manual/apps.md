@@ -71,7 +71,7 @@ Em **Projetos**, selecione um app e pressione **Enter** para ver os detalhes. Pr
 | **Ocultar** | Retira o app de **Instalados** e mantém a pasta, os dados e a entrada em **Projetos** |
 | **Mostrar** | Torna o app visível em **Instalados**, se ele estiver válido |
 | **Apagar dados** | Solicita confirmação e apaga só os dados salvos, como recordes e preferências. O app continua instalado |
-| **Remover** | Solicita confirmação e apaga a pasta do app, incluindo os dados salvos. **Cancelar** é a seleção inicial |
+| **Remover** | Solicita confirmação e apaga a pasta do app, incluindo os dados salvos. Se for reinstalado, o app volta visível. **Cancelar** é a seleção inicial |
 
 Se aparecer um pedido para substituir `config.json`, a configuração global do cartão está inválida. Confirme a substituição para gravar os ajustes ou cancele para preservar o arquivo. A remoção pelo menu exige um nome de pasta válido e aceita até quatro níveis de subpastas. Aguarde a tela de conclusão antes de retirar o cartão.
 

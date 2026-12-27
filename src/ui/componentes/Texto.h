@@ -36,6 +36,9 @@ namespace Menu {
         tela.drawString(nome, centro - tela.textWidth(nome) / 2, y);
     }
 
+    // Mede com a fonte ativa.
+    inline bool cabeNaLinha(const char* texto) { return M5Cardputer.Display.textWidth(texto) <= Layout::util; }
+
     inline void centralizar(const char* texto, int y, uint16_t cor,
                             float tamanho = Layout::Fonte::normal) {
         escrever(texto, Layout::centro, y, Layout::util, cor, tamanho);
