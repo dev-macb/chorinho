@@ -25,7 +25,7 @@ Na raiz do projeto, abra um novo PowerShell:
 .\chorinho.cmd testar
 ```
 
-Em uma instalação nova, compile antes de testar. A primeira compilação baixa as dependências e o esptool, usado pelos testes de backup.
+Em uma instalação nova, compile antes de testar. A primeira compilação baixa as dependências, incluindo o [Lua 5.4.8](../hardware/lua.md), e o esptool, usado pelos testes de backup.
 
 ## Comandos
 

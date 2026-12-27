@@ -1,4 +1,5 @@
 .vscode/
+/lib/lua/
 .pio/
 .venv/
 artifacts/

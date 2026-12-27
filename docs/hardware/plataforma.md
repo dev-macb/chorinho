@@ -48,7 +48,7 @@ As versões são fixas. Ao atualizar uma delas, repita a [validação na placa](
 | M5GFX | 0.3.1 | Tela, fontes e imagens |
 | NimBLE-Arduino | 2.6.0 | Teclado e busca BLE |
 | ArduinoJson | 7.4.2 | Perfil |
-| [Lua](../../lib/lua/LEIAME.md) | 5.4.8, incluída em `lib/lua` | Apps do cartão SD, com `LUA_32BITS` e limites locais de pilha e recursão |
+| [Lua](lua.md) | 5.4.8, preparada em `lib/lua` pelo build | Apps do cartão SD, com `LUA_32BITS` e limites locais de pilha e recursão |
 | IRremote | 5.0.0 | Declarada no projeto. O envio NEC usa o driver RMT, não essa biblioteca |
 | dr_mp3 | Incluída em `include/third_party` | Decodificação de MP3 |
 | Unity | 2.6.1 | Testes nativos |
