@@ -2,7 +2,7 @@
 
 Buscar redes, ver detalhes, conectar e desconectar. Cobre o [RF13 e o RF14](requisitos.md#requisitos-funcionais) e substitui o aviso "Em desenvolvimento" de **Módulos → Wi-Fi**.
 
-**Situação:** plano aprovado. W1 concluído. W2, W3 e W4 escritos, à espera da validação na placa. Branch `feature/modulo-wifi`, a partir de `dev`.
+**Situação:** código e documentação prontos. O firmware compila e os testes nativos passam. Falta executar o [roteiro de Wi-Fi](../desenvolvimento/testes.md#wi-fi) na placa e preencher as medidas de memória. Branch `feature/modulo-wifi`, a partir de `dev`.
 
 ## Escopo
 
@@ -131,13 +131,15 @@ Cada estágio compila sozinho, vira um commit e só é marcado depois da valida�
 
 ### W5 — Documentação e fechamento
 
-- [ ] Páginas `docs/manual/wifi.md` e `docs/modulos/radios.md`, mapa do menu, persistência, concorrência e tabela de interrupções.
-- [ ] Situação do RF13 e do RF14 e roteiro de testes.
-- [ ] Medidas de flash e heap preenchidas abaixo.
+- [x] Páginas `docs/manual/wifi.md` e `docs/modulos/radios.md`, mapa do menu, persistência, concorrência e tabela de interrupções.
+- [x] Situação do RF13 e do RF14 e roteiro de testes.
+- [x] Medida da flash.
+- [ ] Validação do W2, do W3 e do W4 na placa.
+- [ ] Medidas de heap preenchidas abaixo.
 
 ## Limites e medidas
 
-A última medida registrada, após o A5 dos apps, foi de 66,4% da partição. O código de Wi-Fi já está em parte no firmware, mas o acréscimo só será conhecido ao compilar. Meça a referência em `dev` antes do W2.
+A referência da flash é o build do W1 (`1be6d6d`), sem telas nem serviços novos: 2.233.901 bytes. O W4 (`6727539`) ocupa 2.250.177 bytes, um acréscimo de 16.276. A RAM estática passou de 115.016 para 115.296 bytes. O heap usado pelo driver só pode ser medido na placa.
 
 | Medida | Meta | Referência | Com o módulo |
 |---|---|---|---|
@@ -151,7 +153,7 @@ A última medida registrada, após o A5 dos apps, foi de 66,4% da partição. O 
 
 | Risco | Como tratar |
 |---|---|
-| Wi-Fi conectado deixa pouca RAM para apps e Bluetooth | Medir no W2 e no W3. Se faltar, avisar para desconectar, sem derrubar a rede sozinho |
+| Wi-Fi conectado deixa pouca RAM para apps e Bluetooth | Medir com o roteiro na placa. Se faltar, avisar para desconectar, sem derrubar a rede sozinho |
 | Wi-Fi e Bluetooth dividem a antena | Manter a economia de energia padrão do Wi-Fi, exigida no uso conjunto. O uso simultâneo não é requisito do MVP |
 | O Arduino repete a primeira tentativa que falha desde o boot, mesmo com a reconexão desligada | Ignorar só essa primeira falha. Testar senha errada logo após o boot e de novo em seguida |
 | O SDK grava credenciais por conta própria | Manter `WiFi.persistent(false)` antes de ligar o rádio e conferir após reiniciar |
