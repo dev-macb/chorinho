@@ -7,6 +7,7 @@ O que o Chorinho `0.2.0-dev` faz hoje, tela por tela. Esta página cobre a naveg
 | [Apps](apps.md) | Instalação pelo microSD, Ventura, Chaveiro e gerenciamento |
 | [Tela de bloqueio](bloqueio.md) | Cenas, notificações e efeito do bloqueio |
 | [Infravermelho](infravermelho.md) | Envio de código e perfis de TV, som e ar-condicionado |
+| [Wi-Fi](wifi.md) | Busca de redes |
 | [Bluetooth](bluetooth.md) | Busca de dispositivos e teclado sem fio |
 | [USB](usb.md) | Transferência de arquivos e teclado pelo cabo |
 | [Scripts](scripts.md) | Prévia e simulação do BadUSB e do BadBLE |
@@ -40,11 +41,11 @@ Os itens marcados com ◌ aparecem no menu e mostram “Em desenvolvimento”.
 | Categoria | Itens |
 |---|---|
 | **1. [Apps](apps.md)** | Instalados, Gerenciar |
-| **2. Módulos** | Wi-Fi ◌, Bluetooth, Infravermelho, USB, GPIO / Expansão ◌, Periféricos externos ◌ |
+| **2. Módulos** | Wi-Fi, Bluetooth, Infravermelho, USB, GPIO / Expansão ◌, Periféricos externos ◌ |
 | Módulos → Bluetooth | Enumerar, Teclado, BadBLE, SpamBLE ◌ |
 | Módulos → USB | Transferências, Teclado, BadUSB |
 | **3. Ferramentas** | Relógio, Reprodutor de áudio, Gravador, Diagnóstico |
 | **4. Arquivo** | Cartão SD, Interno |
 | **5. Configurações** | Data e Hora, Tela e Notificação, Energia, Armazenamento, Conectividade, Sobre |
 
-O Wi-Fi pode ser ligado em **Configurações → Conectividade**, mas ainda não há busca nem conexão a redes.
+A conexão a redes Wi-Fi ainda não está disponível.

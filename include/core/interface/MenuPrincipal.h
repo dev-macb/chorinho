@@ -79,6 +79,7 @@ namespace Menu {
         }
 
         Destino destino() const { return noSubmenu() ? item(linha()).destino : Destino::Nenhum; }
+        bool wifiSelecionado() const { return destino() == Destino::Wifi; }
         bool bluetoothSelecionado() const { return destino() == Destino::Bluetooth; }
         bool enumeracaoBleSelecionada() const { return destino() == Destino::EnumeracaoBle; }
         bool tecladoBluetoothSelecionado() const { return destino() == Destino::TecladoBluetooth; }

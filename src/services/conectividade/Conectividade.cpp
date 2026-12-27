@@ -11,6 +11,8 @@ namespace Conectividade {
         return radio == Radio::Wifi ? "wifi" : "ble";
     }
 
+    bool configurarWifi(bool ligar) { return WiFi.mode(ligar ? WIFI_STA : WIFI_OFF); }
+
     bool configurarBle(bool ligar) {
         const auto estado = esp_bt_controller_get_status();
         if (ligar) {
@@ -37,8 +39,7 @@ namespace Conectividade {
     struct Driver {
         bool ativo(Radio radio) { return Conectividade::ativo(radio); }
         bool aplicar(Radio radio, bool ligar) {
-            const bool ok = radio == Radio::Wifi ? WiFi.mode(ligar ? WIFI_STA : WIFI_OFF)
-                                                 : configurarBle(ligar);
+            const bool ok = radio == Radio::Wifi ? configurarWifi(ligar) : configurarBle(ligar);
             return ok && ativo(radio) == ligar;
         }
         bool salvar(Radio radio, bool ligar) {

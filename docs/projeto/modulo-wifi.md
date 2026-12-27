@@ -2,7 +2,7 @@
 
 Buscar redes, ver detalhes, conectar e desconectar. Cobre o [RF13 e o RF14](requisitos.md#requisitos-funcionais) e substitui o aviso "Em desenvolvimento" de **Módulos → Wi-Fi**.
 
-**Situação:** plano aprovado. W1 concluído. Branch `feature/modulo-wifi`, a partir de `dev`.
+**Situação:** plano aprovado. W1 concluído. W2 escrito, à espera da validação na placa. Branch `feature/modulo-wifi`, a partir de `dev`.
 
 ## Escopo
 
@@ -20,7 +20,7 @@ Também ficam fora redes ocultas, WEP, WPA original, redes corporativas (com usu
 | Tema | Decisão | Motivo |
 |---|---|---|
 | Entrada | **Módulos → Wi-Fi** abre a tela direto, sem submenu | Há uma só função. `Destino::Wifi` já existe e o menu não muda |
-| Rádio desligado | A tela liga o Wi-Fi e devolve o estado anterior ao sair | Igual à busca BLE. A preferência salva não muda |
+| Rádio desligado | A busca liga o Wi-Fi e devolve o estado anterior ao terminar | Igual à busca BLE. A preferência salva não muda |
 | Sair conectado | A conexão continua e o rádio fica ligado até desconectar ou reiniciar | Sair da tela não deve derrubar a rede |
 | Desligar em Conectividade | Encerra a conexão | A opção do usuário prevalece |
 | Conexão automática | Não existe, nem com rede lembrada | Mantém a regra de que ligar o rádio não inicia conexão |
@@ -77,7 +77,8 @@ O ESP32 nem sempre distingue senha errada de sinal ruim. A tradução dos códig
 |---|---|
 | `include/core/conectividade/RedeWifi.h` | Regras puras: ordem e limite da lista, nomes, autenticação, validação da senha, etapas e prazos da conexão |
 | `include/core/interface/Utf8.h` | Validação de UTF-8, antes restrita aos apps, e texto legível |
-| `src/services/conectividade/Wifi.*` | Busca assíncrona, conexão, desconexão e posse temporária do rádio |
+| `src/services/conectividade/BuscaWifi.*` | Busca assíncrona e posse temporária do rádio |
+| `src/services/conectividade/ConexaoWifi.*` | Conexão, desconexão e eventos do driver |
 | `src/services/conectividade/RedeSalva.*` | Lê, grava e apaga a rede lembrada na NVS |
 | `src/ui/telas/wifi/RedesWifi.*` | Telas e teclado |
 | `src/app/Telas.cpp` | Registro, entrada direta no campo de senha e interrupções |
@@ -107,9 +108,9 @@ Cada estágio compila sozinho, vira um commit e só é marcado depois da valida�
 
 ### W2 — Busca e detalhes
 
-- [ ] Busca assíncrona, com cancelamento e restauração do rádio.
-- [ ] Tradução dos códigos de autenticação do SDK para `Wifi::Autenticacao`.
-- [ ] Telas Redes e Detalhes, registro em `Telas.cpp` e continuidade durante o bloqueio.
+- [x] Busca assíncrona, com cancelamento e restauração do rádio.
+- [x] Tradução dos códigos de autenticação do SDK para `Wifi::Autenticacao`.
+- [x] Telas Redes e Detalhes, registro em `Telas.cpp` e continuidade durante o bloqueio.
 
 **Validação na placa:** buscar com o rádio ligado e desligado, cancelar, bloquear durante a busca e repetir 20 vezes sem queda contínua do heap.
 

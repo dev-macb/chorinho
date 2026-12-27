@@ -10,6 +10,7 @@ A interface, o áudio, a gravação, o relógio e a energia compartilham a taref
 | Tarefa `discoUSB` | Abrir o cartão para o computador | Atômicos e contador de tarefas |
 | Callbacks do USB | Leitura e escrita de setores | Mutex de `DiscoUsb` |
 | Callbacks do NimBLE | Conexão, pareamento e fim da busca | Estados atômicos |
+| Tarefa de eventos do Arduino | Fim da busca Wi-Fi | Indicadores da biblioteca `WiFi`, consultados no `loop()` |
 
 ## Tarefas do cartão
 

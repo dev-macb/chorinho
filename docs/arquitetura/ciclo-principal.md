@@ -56,6 +56,7 @@ Os avisos do relógio têm prioridade sobre o bloqueio, e o bloqueio tem priorid
 | Teclado USB | Fecha | Pausa o envio | Continua conectado |
 | Teclado Bluetooth | Suspende se conectado, senão fecha | Pausa o envio | Continua conectado |
 | Busca BLE | Continua sem desenhar | Continua sem desenhar | Continua |
+| Busca Wi-Fi | Continua sem desenhar | Continua sem desenhar | Continua |
 | Envio IR | Cancela | Continua | Continua |
 | Simulação de script | Para | Continua | Continua |
 | App Lua | Chama `pausar` e para o som | Chama `pausar` e para o som | Chama `pausar` e para o som |
