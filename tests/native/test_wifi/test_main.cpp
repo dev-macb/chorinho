@@ -17,8 +17,15 @@ static void verificar(const Conexao& conexao, Estado estado, Falha falha) {
     TEST_ASSERT_EQUAL_INT(int(falha), int(conexao.falha()));
 }
 
-static Conexao conectada() {
+// Conexão que já passou pela primeira queda desde o boot.
+static Conexao usada() {
     Conexao conexao;
+    conexao.aoDesconectar(Falha::Outra);
+    return conexao;
+}
+
+static Conexao conectada() {
+    auto conexao = usada();
     conexao.iniciar(0);
     conexao.aoAssociar();
     conexao.aoReceberIp();
@@ -159,12 +166,12 @@ void conexao_conclui_e_desconecta() {
     verificar(conexao, Estado::Conectada, Falha::Nenhuma);
     TEST_ASSERT_FALSE(conexao.atualizar(100 + 10 * Conexao::prazoConexaoMs));
     TEST_ASSERT_TRUE(conexao.encerrar(300000));
-    conexao.aoDesconectar(Falha::Outra);
+    conexao.aoSair();
     verificar(conexao, Estado::Parada, Falha::Nenhuma);
 }
 
 void conexao_guarda_o_motivo_da_falha() {
-    Conexao conexao;
+    auto conexao = usada();
     conexao.iniciar(0);
     conexao.aoDesconectar(Falha::SenhaRecusada);
     verificar(conexao, Estado::Parada, Falha::SenhaRecusada);
@@ -181,7 +188,7 @@ void conexao_expira_no_prazo() {
     // O início perto do limite confere o estouro de millis().
     const uint32_t inicio = UINT32_MAX - 1000;
     for (bool associada : {false, true}) {
-        Conexao conexao;
+        auto conexao = usada();
         conexao.iniciar(inicio);
         if (associada) conexao.aoAssociar();
         TEST_ASSERT_FALSE(conexao.atualizar(inicio + Conexao::prazoConexaoMs - 1));
@@ -196,7 +203,7 @@ void conexao_expira_no_prazo() {
 }
 
 void conexao_ignora_eventos_atrasados() {
-    Conexao conexao;
+    auto conexao = usada();
     conexao.iniciar(0);
     TEST_ASSERT_TRUE(conexao.encerrar(50));
     TEST_ASSERT_FALSE(conexao.encerrar(51));
@@ -223,6 +230,49 @@ void encerramento_sem_resposta_libera_nova_tentativa() {
     TEST_ASSERT_TRUE(conexao.iniciar(3000));
 }
 
+void primeira_queda_espera_a_repeticao_do_sdk() {
+    Conexao tentando;
+    tentando.iniciar(0);
+    tentando.aoAssociar();
+    TEST_ASSERT_FALSE(tentando.aoDesconectar(Falha::SenhaRecusada));
+    verificar(tentando, Estado::Conectando, Falha::Nenhuma);
+    TEST_ASSERT_TRUE(tentando.aoDesconectar(Falha::SenhaRecusada));
+    verificar(tentando, Estado::Parada, Falha::SenhaRecusada);
+
+    // Com a tentativa cancelada, a repetição é interrompida e o fim continua pendente.
+    Conexao cancelada;
+    cancelada.iniciar(0);
+    cancelada.encerrar(10);
+    TEST_ASSERT_TRUE(cancelada.aoDesconectar(Falha::Outra));
+    verificar(cancelada, Estado::Encerrando, Falha::Nenhuma);
+    cancelada.aoSair();
+    verificar(cancelada, Estado::Parada, Falha::Nenhuma);
+
+    // Uma rede que cai não volta sozinha, nem na primeira vez.
+    Conexao caiu;
+    caiu.iniciar(0);
+    caiu.aoReceberIp();
+    TEST_ASSERT_TRUE(caiu.aoDesconectar(Falha::Outra));
+    verificar(caiu, Estado::Parada, Falha::Perdida);
+}
+
+void saida_da_rede_anterior_nao_derruba_a_tentativa() {
+    auto conexao = usada();
+    conexao.iniciar(0);
+    conexao.aoSair();
+    verificar(conexao, Estado::Conectando, Falha::Nenhuma);
+}
+
+void abortar_para_na_hora_com_o_motivo() {
+    auto conexao = conectada();
+    conexao.abortar(Falha::Nenhuma);
+    verificar(conexao, Estado::Parada, Falha::Nenhuma);
+    conexao.iniciar(0);
+    conexao.abortar(Falha::Radio);
+    verificar(conexao, Estado::Parada, Falha::Radio);
+    TEST_ASSERT_TRUE(conexao.iniciar(1));
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(lista_vazia_e_redes_ocultas);
@@ -240,5 +290,8 @@ int main() {
     RUN_TEST(conexao_expira_no_prazo);
     RUN_TEST(conexao_ignora_eventos_atrasados);
     RUN_TEST(encerramento_sem_resposta_libera_nova_tentativa);
+    RUN_TEST(primeira_queda_espera_a_repeticao_do_sdk);
+    RUN_TEST(saida_da_rede_anterior_nao_derruba_a_tentativa);
+    RUN_TEST(abortar_para_na_hora_com_o_motivo);
     return UNITY_END();
 }

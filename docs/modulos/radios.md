@@ -41,13 +41,17 @@ Ao cancelar, o serviço interrompe a busca e espera até 100 ms pelo evento de t
 
 ## Conexão Wi-Fi
 
-[ConexaoWifi.cpp](../../src/services/conectividade/ConexaoWifi.cpp) conecta a uma rede por vez. As etapas e os prazos ficam em `Wifi::Conexao`, no `core`. `ConexaoWifi::atualizar` roda em toda passagem do `loop()`, mesmo com a tela fechada, no bloqueio e durante avisos.
+[ConexaoWifi.cpp](../../src/services/conectividade/ConexaoWifi.cpp) conecta a uma rede por vez. As etapas, os prazos e a reação às quedas ficam em `Wifi::Conexao`, no `core`. O serviço traduz os eventos do driver e executa o que ela pede. `ConexaoWifi::atualizar` roda em toda passagem do `loop()`, mesmo com a tela fechada, no bloqueio e durante avisos.
 
 Os eventos do driver chegam em outra tarefa e entram em uma fila, que preserva a ordem. Eles não informam a tentativa a que pertencem. Por isso, uma tentativa nova espera a confirmação da desconexão anterior, por até 2 s.
 
-Na primeira queda desde o boot, o Arduino-ESP32 conecta de novo sozinho, mesmo com `setAutoReconnect(false)`. Durante uma tentativa, o serviço ignora essa primeira falha e espera a segunda resposta. Nos outros casos, interrompe a repetição. Revise esse trecho ao atualizar a plataforma.
+Na primeira queda desde o boot, o Arduino-ESP32 conecta de novo sozinho, mesmo com `setAutoReconnect(false)`. Durante uma tentativa, `Wifi::Conexao` ignora essa primeira falha e espera a segunda resposta. Nos outros casos, pede ao serviço que interrompa a repetição. Revise esse trecho ao atualizar a plataforma.
 
 A senha passa direto da tela para o driver. O campo é apagado em seguida, e a configuração do driver é limpa ao desconectar, falhar ou perder a rede. A serial registra somente o código do motivo. Se o Wi-Fi estava desligado antes da conexão, ele volta a ser desligado no fim.
+
+## Telas do Wi-Fi
+
+A navegação fica em `Wifi::Fluxo`, em [FluxoWifi.h](../../include/core/conectividade/FluxoWifi.h). Ela decide a tela, o foco e os avisos, e recebe a busca, a conexão, a rede lembrada e o campo de senha pelo parâmetro `Servicos`. [RedesWifi.cpp](../../src/ui/telas/wifi/RedesWifi.cpp) liga esses serviços ao firmware e desenha. A suíte `test_fluxo_wifi` usa uma versão simulada para percorrer as telas no computador.
 
 ## Rede lembrada
 

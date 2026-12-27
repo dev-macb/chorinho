@@ -15,7 +15,6 @@ namespace ConexaoWifi {
     static Wifi::Rede atual{"", 0, 0, Wifi::Autenticacao::Aberta};
     static QueueHandle_t eventos;
     static bool restaurar;
-    static bool repetiu;
 
     // Roda na tarefa de eventos do Arduino. A fila preserva a ordem para o loop().
     static void receber(arduino_event_id_t id, arduino_event_info_t dados) {
@@ -57,18 +56,11 @@ namespace ConexaoWifi {
 
     static void aoDesconectar(uint8_t motivo) {
         if (motivo == WIFI_REASON_ASSOC_LEAVE) {
-            // Durante uma tentativa, este aviso se refere à conexão anterior.
-            if (conexao.estado() != Estado::Conectando) conexao.aoDesconectar(Falha::Nenhuma);
+            conexao.aoSair();
             return;
         }
-        // Na primeira queda desde o boot, o SDK conecta de novo sozinho, mesmo com a reconexão desligada.
-        const bool tentandoDeNovo = !repetiu;
-        repetiu = true;
-        if (tentandoDeNovo && conexao.estado() == Estado::Conectando) return;
-        soltar();
-        if (tentandoDeNovo && conexao.estado() == Estado::Encerrando) return;
         Serial.printf("Wi-Fi: desconectado (%u)\n", unsigned(motivo));
-        conexao.aoDesconectar(traduzir(motivo));
+        if (conexao.aoDesconectar(traduzir(motivo))) soltar();
     }
 
     void conectar(const Wifi::Rede& rede, const char* senha) {
@@ -82,7 +74,9 @@ namespace ConexaoWifi {
             const auto resposta = WiFi.begin(rede.nome.c_str(), Wifi::pedeSenha(rede.autenticacao) ? senha : nullptr);
             ok = resposta != WL_CONNECT_FAILED || falhaAntiga;
         }
-        if (!ok) conexao.aoDesconectar(Falha::Radio);
+        if (ok) return;
+        soltar();
+        conexao.abortar(Falha::Radio);
     }
 
     bool conectarLembrada(const Wifi::Rede& rede) {
@@ -111,8 +105,7 @@ namespace ConexaoWifi {
     void atualizar() {
         if (conexao.estado() != Estado::Parada && !Conectividade::ativo(Conectividade::Radio::Wifi)) {
             // O usuário desligou o rádio em Conectividade.
-            conexao.encerrar(millis());
-            conexao.aoDesconectar(Falha::Nenhuma);
+            conexao.abortar(Falha::Nenhuma);
             restaurar = false;
         }
         Evento evento;
