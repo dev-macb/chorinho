@@ -1,6 +1,8 @@
 #include "ConexaoWifi.h"
 #include "Conectividade.h"
+#include "RedeSalva.h"
 #include <WiFi.h>
+#include <esp_wifi.h>
 
 namespace ConexaoWifi {
     using Wifi::Falha;
@@ -81,6 +83,25 @@ namespace ConexaoWifi {
             ok = resposta != WL_CONNECT_FAILED || falhaAntiga;
         }
         if (!ok) conexao.aoDesconectar(Falha::Radio);
+    }
+
+    bool conectarLembrada(const Wifi::Rede& rede) {
+        Wifi::RedeLembrada lembrada;
+        if (!RedeSalva::ler(lembrada) || !Wifi::mesmaRede(lembrada.nome, rede)) return false;
+        conectar(rede, lembrada.senha);
+        return true;
+    }
+
+    bool lembrar() {
+        if (conexao.estado() != Estado::Conectada) return false;
+        wifi_config_t config = {};
+        char senha[sizeof config.sta.password + 1] = {};
+        const bool lida = esp_wifi_get_config(WIFI_IF_STA, &config) == ESP_OK;
+        memcpy(senha, config.sta.password, sizeof config.sta.password);
+        const bool ok = lida && RedeSalva::salvar(atual, senha);
+        Wifi::apagar(&config, sizeof config);
+        Wifi::apagar(senha, sizeof senha);
+        return ok;
     }
 
     void desconectar() {
