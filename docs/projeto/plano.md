@@ -88,8 +88,9 @@ Sem autorização ou dispositivo disponível, limitar ao build/testes locais e f
 - API de permissões e atualização assistida de pacotes de apps.
 - Wi-Fi AP, outros serviços GATT, comunicação de dados e periféricos próprios.
 - Editor de texto.
-- GPIO, PWM, I2C, SPI e UART validados.
-- Receptor IR, NFC/RFID, Sub-GHz, LoRa e GPS mediante hardware adequado.
+- A expansão no Cardputer ADV fica para o longo prazo, incluindo a validação de GPIO, PWM, I2C, SPI e UART.
+- Integrar extensões M5 de RFID, NFC, GPS e LoRa nos módulos correspondentes. A entrada **Módulos externos** de **Infravermelho** segue esse padrão para um futuro receptor IR.
+- Sub-GHz mediante hardware adequado.
 - Temas, OTA, suporte a outras placas e distribuição de apps.
 - Otimizações de energia, RAM e flash orientadas por medições.
 

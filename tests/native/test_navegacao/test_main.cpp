@@ -99,7 +99,7 @@ void teste_atalho_voltar_preserva_categoria() {
 
 void teste_listas_circulares() {
     Menu::Estado menu;
-    const size_t totais[] = {3, 7, 5, 3, 7};
+    const size_t totais[] = {3, 5, 5, 3, 7};
     for (size_t i = 0; i < Menu::quantidade; ++i) {
         menu.aplicar(Menu::Acao::Confirmar);
         TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
@@ -108,7 +108,7 @@ void teste_listas_circulares() {
         TEST_ASSERT_EQUAL_STRING("Voltar", menu.item(menu.linha()).nome);
         menu.aplicar(Menu::Acao::Cima);
         TEST_ASSERT_EQUAL_UINT(totais[i] - 1, menu.linha());
-        if (i != 4) TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Confirmar));
+        if (i != 4 && !menu.usbSelecionado()) TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Confirmar));
         menu.aplicar(Menu::Acao::Baixo);
         TEST_ASSERT_EQUAL_UINT(0, menu.linha());
         menu.aplicar(Menu::Acao::Voltar);
@@ -755,10 +755,6 @@ void teste_modulos_e_ferramentas() {
     TEST_ASSERT_TRUE(menu.bluetoothSelecionado());
     menu.aplicar(Acao::Cima);
     menu.aplicar(Acao::Cima);
-    menu.aplicar(Acao::Cima);
-    TEST_ASSERT_EQUAL_STRING("Periféricos externos", menu.item(menu.linha()).nome);
-    menu.aplicar(Acao::Cima);
-    TEST_ASSERT_EQUAL_STRING("GPIO / Expansão", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Cima);
     TEST_ASSERT_EQUAL_STRING("USB", menu.item(menu.linha()).nome);
     TEST_ASSERT_TRUE(menu.usbSelecionado());

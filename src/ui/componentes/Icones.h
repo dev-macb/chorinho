@@ -77,7 +77,7 @@ namespace Icones {
     static_assert(sizeof simbolos / sizeof *simbolos == TotalSimbolos, "Falta ícone");
     constexpr Simbolo submenus[][Menu::maxItens] = {
         {Voltar, Instalados, Gerenciar},
-        {Voltar, Wifi, Bluetooth, Infravermelho, Usb, Chip, Perifericos},
+        {Voltar, Wifi, Bluetooth, Infravermelho, Usb},
         {Voltar, Relogio, Audio, Microfone, Diagnostico},
         {Voltar, Cartao, Interno},
         {Voltar, Relogio, Tela, Energia, Interno, Conectividade, Sobre}

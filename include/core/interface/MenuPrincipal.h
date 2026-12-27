@@ -11,7 +11,7 @@ namespace Menu {
 
     enum class Destino {
         Nenhum, Voltar, Instalados, Gerenciar, Wifi, Bluetooth, Infravermelho, Usb,
-        Gpio, Perifericos, Relogio, Reprodutor, Gravador, Diagnostico, CartaoSD, Interno,
+        Relogio, Reprodutor, Gravador, Diagnostico, CartaoSD, Interno,
         DataHora, Tela, Energia, Armazenamento, Conectividade, Sobre,
         EnumeracaoBle, TecladoBluetooth, BadBle, SpamBle, Transferencias, TecladoUsb, BadUsb
     };
@@ -25,8 +25,7 @@ namespace Menu {
     constexpr ItemMenu itens[][maxItens] = {
         {{"Voltar", Destino::Voltar}, {"Instalados", Destino::Instalados}, {"Gerenciar", Destino::Gerenciar}},
         {{"Voltar", Destino::Voltar}, {"Wi-Fi", Destino::Wifi}, {"Bluetooth", Destino::Bluetooth},
-         {"Infravermelho", Destino::Infravermelho}, {"USB", Destino::Usb}, {"GPIO / Expansão", Destino::Gpio},
-         {"Periféricos externos", Destino::Perifericos}},
+         {"Infravermelho", Destino::Infravermelho}, {"USB", Destino::Usb}},
         {{"Voltar", Destino::Voltar}, {"Relógio", Destino::Relogio}, {"Reprodutor de áudio", Destino::Reprodutor},
          {"Gravador", Destino::Gravador}, {"Diagnóstico", Destino::Diagnostico}},
         {{"Voltar", Destino::Voltar}, {"Cartão SD", Destino::CartaoSD}, {"Interno", Destino::Interno}},
