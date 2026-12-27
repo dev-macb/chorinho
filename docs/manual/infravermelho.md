@@ -27,4 +27,4 @@ Em **Enviar código**, use ↑ e ↓ para escolher o campo. Em **Protocolo**, us
 
 Enter abre a confirmação com **Cancelar** selecionado. Confira o endereço, o comando e o protocolo. Use ▶ para selecionar **Transmitir** e pressione Enter. Esc volta da confirmação ou interrompe uma transmissão ainda em curso.
 
-O cabeçalho informa a disponibilidade do periférico e o resultado do envio. **Enviado** significa que o RMT concluiu a emissão de um quadro. A resposta só pode ser confirmada no aparelho de destino. O módulo funciona localmente, apenas em transmissão. O Cardputer v1.1 tem emissor IR no GPIO44 e não tem receptor para captura ou aprendizagem. A validação física está pendente.
+Durante o envio, o LED fica azul. Com alimentação detectada, ele continua verde. O cabeçalho informa a disponibilidade do periférico e o resultado do envio. **Enviado** significa que o RMT concluiu a emissão de um quadro. A resposta só pode ser confirmada no aparelho de destino. O módulo funciona localmente, apenas em transmissão. O Cardputer v1.1 tem emissor IR no GPIO44 e não tem receptor para captura ou aprendizagem. A validação física está pendente.

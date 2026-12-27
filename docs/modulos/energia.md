@@ -51,7 +51,7 @@ O GPIO38 alimenta a luz de fundo e o LED RGB. Por isso, com alimentação detect
 | Prioridade | Cor | Condição |
 |---|---|---|
 | 1 | Verde | Alimentação detectada |
-| 2 | Azul | Envio IR, ainda não acionado por nenhuma tela |
+| 2 | Azul | Envio infravermelho em andamento |
 | 3 | Vermelho | Simulação de script |
 
 A cor é reenviada a cada 250 ms por `neopixelWrite`, porque o M5Unified não implementa a escrita desse LED na versão usada do ESP-IDF.
