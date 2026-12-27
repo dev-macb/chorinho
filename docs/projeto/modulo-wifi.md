@@ -2,7 +2,7 @@
 
 Buscar redes, ver detalhes, conectar e desconectar. Cobre o [RF13 e o RF14](requisitos.md#requisitos-funcionais) e substitui o aviso "Em desenvolvimento" de **Módulos → Wi-Fi**.
 
-**Situação:** plano aprovado. W1 concluído. W2 e W3 escritos, à espera da validação na placa. Branch `feature/modulo-wifi`, a partir de `dev`.
+**Situação:** plano aprovado. W1 concluído. W2, W3 e W4 escritos, à espera da validação na placa. Branch `feature/modulo-wifi`, a partir de `dev`.
 
 ## Escopo
 
@@ -32,10 +32,10 @@ Também ficam fora redes ocultas, WEP, WPA original, redes corporativas (com usu
 - Fica na RAM só durante a tentativa. O campo e as cópias do firmware são apagados em seguida. O driver mantém a própria cópia enquanto o rádio estiver ligado.
 - Aparece oculta ao digitar. `Tab` mostra ou oculta.
 - Nunca vai para a serial, para o `chorinho.json` nem para os apps.
-- Depois de conectar, a tela pergunta **Lembrar esta rede?**, com **Não** selecionado.
+- Depois de conectar, a tela pergunta **Lembrar esta rede?**, com **Cancelar** selecionado. Redes abertas não têm senha para lembrar, então não há pergunta.
 - Aceitar grava uma única rede na NVS, espaço `chorinho`, chave própria fora de `perfil`. Assim ela não é exportada para o cartão, e **Restaurar padrões** a apaga.
 - A senha lembrada não é cifrada. Quem copiar a flash consegue lê-la, inclusive no arquivo de [backup](../desenvolvimento/recuperacao.md). O manual deve avisar.
-- **Esquecer rede** apaga nome e senha.
+- **Esquecer rede lembrada** fica no fim da lista de redes, para funcionar também longe da rede. Apaga nome e senha, mas a NVS pode manter vestígios até reutilizar o espaço.
 
 ## Telas
 
@@ -53,11 +53,11 @@ flowchart LR
 
 | Tela | Conteúdo |
 |---|---|
-| Redes | **Nova busca** e até 32 redes, da mais forte à mais fraca, com o sinal à direita |
+| Redes | **Nova busca**, até 32 redes, da mais forte à mais fraca, com o sinal à direita, e **Esquecer rede lembrada** |
 | Detalhes | Nome, sinal, canal, autenticação e, se houver, o motivo de não ser compatível |
 | Senha | Campo de 8 a 63 caracteres |
 | Conectando | Indicador de espera. Esc cancela |
-| Conexão | Nome, IP, sinal, **Desconectar**, **Buscar redes** e, se lembrada, **Esquecer rede** |
+| Conexão | Nome, IP, sinal, **Buscar redes** e **Desconectar** |
 
 Com uma rede conectada, o módulo abre direto em **Conexão**.
 
@@ -124,8 +124,8 @@ Cada estágio compila sozinho, vira um commit e só é marcado depois da valida�
 
 ### W4 — Lembrar rede
 
-- [ ] Pergunta após conectar, uso da senha salva e **Esquecer rede**.
-- [ ] Se a senha salva for recusada, pedir outra sem apagar a anterior até a nova funcionar.
+- [x] Pergunta após conectar, uso da senha salva e **Esquecer rede lembrada**.
+- [x] Se a senha salva for recusada, pedir outra sem apagar a anterior até a nova funcionar.
 
 **Validação na placa:** lembrar, reiniciar e conectar sem digitar. Esquecer. Restaurar padrões. Exportar o perfil e conferir que ele não contém a rede.
 
@@ -141,7 +141,7 @@ A última medida registrada, após o A5 dos apps, foi de 66,4% da partição. O 
 
 | Medida | Meta | Referência | Com o módulo |
 |---|---|---|---|
-| Flash | Até 80% da partição | 66,8% | 67,2% no W3 |
+| Flash | Até 80% da partição | 66,8% | 67,3% no W4 |
 | Heap livre no menu, conectado | A definir com a referência | | |
 | App Lua aberto, conectado | Abre ou avisa que falta memória | | |
 | Teclado e busca BLE, conectado | Funcionam ou avisam a falha | | |

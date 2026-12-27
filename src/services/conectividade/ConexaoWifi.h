@@ -6,6 +6,10 @@ namespace ConexaoWifi {
 
     // Só começa com a conexão parada. A senha é ignorada em redes abertas e não fica guardada aqui.
     void conectar(const Wifi::Rede& rede, const char* senha);
+    // Usa a senha lembrada. Devolve false se ela não puder ser lida.
+    bool conectarLembrada(const Wifi::Rede& rede);
+    // Grava a rede conectada, com a senha que está no driver.
+    bool lembrar();
     void desconectar();
     // Deve rodar em toda passagem do loop(), mesmo com a tela do Wi-Fi fechada.
     void atualizar();

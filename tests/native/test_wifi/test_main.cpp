@@ -98,13 +98,53 @@ void autenticacao_define_senha_e_compatibilidade() {
 
 void senha_respeita_tamanho_e_caracteres() {
     TEST_ASSERT_FALSE(senhaValida(""));
-    TEST_ASSERT_FALSE(senhaValida(std::string(7, 'a')));
-    TEST_ASSERT_TRUE(senhaValida(std::string(8, 'a')));
-    TEST_ASSERT_TRUE(senhaValida(std::string(63, 'a')));
-    TEST_ASSERT_FALSE(senhaValida(std::string(64, 'a')));
+    TEST_ASSERT_FALSE(senhaValida(std::string(7, 'a').c_str()));
+    TEST_ASSERT_TRUE(senhaValida(std::string(8, 'a').c_str()));
+    TEST_ASSERT_TRUE(senhaValida(std::string(63, 'a').c_str()));
+    TEST_ASSERT_FALSE(senhaValida(std::string(64, 'a').c_str()));
     TEST_ASSERT_TRUE(senhaValida(" ~`!@#$ "));
     TEST_ASSERT_FALSE(senhaValida("senha\n123"));
     TEST_ASSERT_FALSE(senhaValida("ação1234"));
+}
+
+void rede_lembrada_valida_o_que_grava_e_le() {
+    RedeLembrada lembrada;
+    TEST_ASSERT_FALSE(lembrada.valida());
+    TEST_ASSERT_TRUE(lembrada.montar(rede("Casa", -40), "senha123"));
+    TEST_ASSERT_TRUE(lembrada.valida());
+    TEST_ASSERT_EQUAL_STRING("Casa", lembrada.nome);
+    TEST_ASSERT_EQUAL_STRING("senha123", lembrada.senha);
+    TEST_ASSERT_TRUE(lembrada.montar(rede(std::string(32, 'n'), -40), std::string(63, 's').c_str()));
+    TEST_ASSERT_TRUE(lembrada.valida());
+    TEST_ASSERT_FALSE(lembrada.montar(rede(std::string(33, 'n'), -40), "senha123"));
+    TEST_ASSERT_FALSE(lembrada.montar(rede("", -40), "senha123"));
+    TEST_ASSERT_FALSE(lembrada.montar(rede("Casa", -40), "curta"));
+    TEST_ASSERT_FALSE(lembrada.montar(rede("Casa", -40, Autenticacao::Aberta), "senha123"));
+
+    // Conteúdo danificado na NVS: versão, nome e senha sem terminador.
+    lembrada.montar(rede("Casa", -40), "senha123");
+    lembrada.versao = 2;
+    TEST_ASSERT_FALSE(lembrada.valida());
+    lembrada.versao = RedeLembrada::versaoAtual;
+    memset(lembrada.senha, 's', sizeof lembrada.senha);
+    TEST_ASSERT_FALSE(lembrada.valida());
+    lembrada.montar(rede("Casa", -40), "senha123");
+    memset(lembrada.nome, 'n', sizeof lembrada.nome);
+    TEST_ASSERT_FALSE(lembrada.valida());
+}
+
+void rede_lembrada_reconhece_so_redes_com_senha() {
+    TEST_ASSERT_TRUE(mesmaRede("Casa", rede("Casa", -40)));
+    TEST_ASSERT_TRUE(mesmaRede("Casa", rede("Casa", -40, Autenticacao::Wpa2Wpa3)));
+    TEST_ASSERT_FALSE(mesmaRede("Casa", rede("Casa", -40, Autenticacao::Aberta)));
+    TEST_ASSERT_FALSE(mesmaRede("Casa", rede("casa", -40)));
+    TEST_ASSERT_FALSE(mesmaRede("", rede("", -40)));
+}
+
+void segredo_e_apagado_da_memoria() {
+    char senha[] = "senha123";
+    apagar(senha, sizeof senha);
+    for (char c : senha) TEST_ASSERT_EQUAL_INT(0, c);
 }
 
 void conexao_conclui_e_desconecta() {
@@ -192,6 +232,9 @@ int main() {
     RUN_TEST(nome_legivel_preserva_utf8_e_troca_o_resto);
     RUN_TEST(autenticacao_define_senha_e_compatibilidade);
     RUN_TEST(senha_respeita_tamanho_e_caracteres);
+    RUN_TEST(rede_lembrada_valida_o_que_grava_e_le);
+    RUN_TEST(rede_lembrada_reconhece_so_redes_com_senha);
+    RUN_TEST(segredo_e_apagado_da_memoria);
     RUN_TEST(conexao_conclui_e_desconecta);
     RUN_TEST(conexao_guarda_o_motivo_da_falha);
     RUN_TEST(conexao_expira_no_prazo);

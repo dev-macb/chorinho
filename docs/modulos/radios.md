@@ -2,7 +2,7 @@
 
 ## Wi-Fi e Bluetooth
 
-[Conectividade.cpp](../../src/services/conectividade/Conectividade.cpp) liga e desliga o Wi-Fi em modo estação e o controlador BLE. Ligar um rádio não inicia busca, anúncio nem conexão. O firmware não guarda credenciais de Wi-Fi, e `WiFi.persistent(false)` impede que o SDK grave configurações próprias.
+[Conectividade.cpp](../../src/services/conectividade/Conectividade.cpp) liga e desliga o Wi-Fi em modo estação e o controlador BLE. Ligar um rádio não inicia busca, anúncio nem conexão. O firmware só guarda uma credencial de Wi-Fi quando o usuário [pede para lembrar](#rede-lembrada), e `WiFi.persistent(false)` impede que o SDK grave configurações próprias.
 
 `alternar` aplica a mudança, grava a preferência e desfaz a mudança se a gravação falhar:
 
@@ -48,3 +48,9 @@ Os eventos do driver chegam em outra tarefa e entram em uma fila, que preserva a
 Na primeira queda desde o boot, o Arduino-ESP32 conecta de novo sozinho, mesmo com `setAutoReconnect(false)`. Durante uma tentativa, o serviço ignora essa primeira falha e espera a segunda resposta. Nos outros casos, interrompe a repetição. Revise esse trecho ao atualizar a plataforma.
 
 A senha passa direto da tela para o driver. O campo é apagado em seguida, e a configuração do driver é limpa ao desconectar, falhar ou perder a rede. A serial registra somente o código do motivo. Se o Wi-Fi estava desligado antes da conexão, ele volta a ser desligado no fim.
+
+## Rede lembrada
+
+[RedeSalva.cpp](../../src/services/conectividade/RedeSalva.cpp) grava uma `Wifi::RedeLembrada` na NVS, em um único bloco, para que nome e senha nunca fiquem trocados. O bloco é validado na leitura.
+
+A memória guarda só o nome. A senha é lida da NVS a cada conexão e do driver ao lembrar, e as cópias são apagadas em seguida. Uma rede aberta com o mesmo nome não é tratada como a lembrada.

@@ -1,12 +1,13 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
 // Regras da busca e da conexão. Não conhece o driver nem os códigos do SDK.
 namespace Wifi {
-    constexpr size_t limiteRedes = 32;
+    constexpr size_t limiteRedes = 32, limiteNome = 32;
     constexpr size_t minimoSenha = 8, maximoSenha = 63;
 
     enum class Autenticacao { Aberta, Wep, Wpa, Wpa2, WpaWpa2, Wpa3, Wpa2Wpa3, Corporativa, Outra };
@@ -47,9 +48,46 @@ namespace Wifi {
         return autenticacao != Autenticacao::Aberta && !incompatibilidade(autenticacao);
     }
 
-    inline bool senhaValida(const std::string& senha) {
-        return senha.size() >= minimoSenha && senha.size() <= maximoSenha &&
-               std::all_of(senha.begin(), senha.end(), [](char c) { return c >= 32 && c <= 126; });
+    inline bool senhaValida(const char* senha) {
+        const size_t tamanho = std::strlen(senha);
+        return tamanho >= minimoSenha && tamanho <= maximoSenha &&
+               std::all_of(senha, senha + tamanho, [](char c) { return c >= 32 && c <= 126; });
+    }
+
+    // Apaga um segredo da memória. O volatile impede o compilador de descartar a escrita.
+    inline void apagar(void* dados, size_t tamanho) {
+        volatile uint8_t* p = static_cast<uint8_t*>(dados);
+        while (tamanho--) *p++ = 0;
+    }
+
+    // Formato gravado na NVS. Só guarda redes com senha, pois as abertas não têm o que lembrar.
+    struct RedeLembrada {
+        static constexpr uint8_t versaoAtual = 1;
+        uint8_t versao = versaoAtual;
+        char nome[limiteNome + 1] = {};
+        char senha[maximoSenha + 1] = {};
+
+        ~RedeLembrada() { apagar(this, sizeof *this); }
+
+        bool montar(const Rede& rede, const char* segredo) {
+            if (!pedeSenha(rede.autenticacao) || rede.nome.empty() || rede.nome.size() > limiteNome ||
+                rede.nome.find('\0') != std::string::npos || !senhaValida(segredo)) return false;
+            std::memset(nome, 0, sizeof nome);
+            std::memset(senha, 0, sizeof senha);
+            std::memcpy(nome, rede.nome.data(), rede.nome.size());
+            std::strcpy(senha, segredo);
+            return true;
+        }
+
+        bool valida() const {
+            return versao == versaoAtual && nome[0] && std::memchr(nome, 0, sizeof nome) &&
+                   std::memchr(senha, 0, sizeof senha) && senhaValida(senha);
+        }
+    };
+
+    // Uma rede aberta com o mesmo nome não conta. A troca entre WPA2 e WPA3 no roteador conta.
+    inline bool mesmaRede(const std::string& lembrada, const Rede& rede) {
+        return !lembrada.empty() && lembrada == rede.nome && pedeSenha(rede.autenticacao);
     }
 
     // Descarta redes ocultas, une os pontos da mesma rede e mantém as de sinal mais forte.
