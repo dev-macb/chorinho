@@ -16,6 +16,7 @@
 #include "ui/telas/relogio/Relogio.h"
 #include "ui/telas/teclado/TecladoFisico.h"
 #include "ui/telas/transferencias/Transferencias.h"
+#include "ui/telas/wifi/RedesWifi.h"
 
 namespace Telas {
     using namespace Menu;
@@ -80,6 +81,9 @@ namespace Telas {
         {abrirDestino<Destino::EnumeracaoBle, EnumeracaoBle::abrir>, EnumeracaoBle::aberta,
          tratarAcao<EnumeracaoBle::tratar>, EnumeracaoBle::atualizar, desenhar<EnumeracaoBle::desenhar>,
          nullptr, [](Interrupcao motivo) { if (motivo != Interrupcao::TelaApagada) EnumeracaoBle::ocultar(); }},
+        {abrirDestino<Destino::Wifi, RedesWifi::abrir>, RedesWifi::aberta,
+         tratarAcao<RedesWifi::tratar>, RedesWifi::atualizar, desenhar<RedesWifi::desenhar>,
+         nullptr, [](Interrupcao motivo) { if (motivo != Interrupcao::TelaApagada) RedesWifi::ocultar(); }},
         {abrirDestino<Destino::Gravador, Gravador::abrir>, Gravador::aberto,
          tratarAcao<Gravador::tratar>, Gravador::atualizar, desenhar<Gravador::desenhar>,
          nullptr, [](Interrupcao motivo) { if (motivo == Interrupcao::Bloqueio) Gravador::interromper(); }},
@@ -125,6 +129,7 @@ namespace Telas {
 
     void atualizarBloqueio() {
         EnumeracaoBle::atualizar(false);
+        RedesWifi::atualizar(false);
 #ifndef CHORINHO_TESTE_LUA
         if (AppsInstalados::aberta()) AppsInstalados::atualizar(false);
         if (AppsGerenciar::aberta()) AppsGerenciar::atualizar(false);

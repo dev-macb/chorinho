@@ -651,6 +651,7 @@ void teste_modulos_e_ferramentas() {
     Estado menu;
     menu.aplicar(Acao::Numero2);
     menu.aplicar(Acao::Baixo);
+    TEST_ASSERT_TRUE(menu.wifiSelecionado());
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.bluetoothSelecionado());
     menu.aplicar(Acao::Confirmar);
