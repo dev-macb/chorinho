@@ -18,17 +18,19 @@ namespace Infravermelho {
         Emissor estado;
         uint32_t frequenciaAtual = 0;
         uint8_t cicloAtual = 0;
+        bool configuracaoValida = false;
 
         esp_err_t configurar(uint32_t frequencia, uint8_t ciclo) {
-            if (frequencia == frequenciaAtual && ciclo == cicloAtual) return ESP_OK;
+            if (configuracaoValida && frequencia == frequenciaAtual && ciclo == cicloAtual) return ESP_OK;
             rmt_config_t config = RMT_DEFAULT_CONFIG_TX(pino, canal);
             config.mem_block_num = blocos;
-            config.tx_config.carrier_en = true;
-            config.tx_config.carrier_freq_hz = frequencia;
+            config.tx_config.carrier_en = frequencia != 0;
+            config.tx_config.carrier_freq_hz = frequencia ? frequencia : 38000;
             config.tx_config.carrier_duty_percent = ciclo;
             auto resultado = rmt_config(&config);
             if (resultado == ESP_OK) resultado = rmt_set_tx_intr_en(canal, false);
-            frequenciaAtual = resultado == ESP_OK ? frequencia : 0;
+            configuracaoValida = resultado == ESP_OK;
+            frequenciaAtual = frequencia;
             cicloAtual = ciclo;
             return resultado;
         }

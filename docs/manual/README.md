@@ -42,6 +42,7 @@ Os itens marcados com ◌ aparecem no menu e mostram “Em desenvolvimento”.
 |---|---|
 | **1. [Apps](apps.md)** | Instalados, Gerenciar |
 | **2. Módulos** | Wi-Fi, Bluetooth, Infravermelho, USB, GPIO / Expansão ◌, Periféricos externos ◌ |
+| Módulos → Infravermelho | Enviar código, Controles, TV-B-Gone, Módulos externos ◌ |
 | Módulos → Bluetooth | Enumerar, Teclado, BadBLE, SpamBLE ◌ |
 | Módulos → USB | Transferências, Teclado, BadUSB |
 | **3. Ferramentas** | Relógio, Reprodutor de áudio, Gravador, Diagnóstico |
