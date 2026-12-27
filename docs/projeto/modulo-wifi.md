@@ -76,11 +76,12 @@ O ESP32 nem sempre distingue senha errada de sinal ruim. A tradução dos códig
 | Arquivo | Papel |
 |---|---|
 | `include/core/conectividade/RedeWifi.h` | Regras puras: ordem e limite da lista, nomes, autenticação, validação da senha, etapas e prazos da conexão |
+| `include/core/conectividade/FluxoWifi.h` | Navegação entre as telas, testável com serviços simulados |
 | `include/core/interface/Utf8.h` | Validação de UTF-8, antes restrita aos apps, e texto legível |
 | `src/services/conectividade/BuscaWifi.*` | Busca assíncrona e posse temporária do rádio |
 | `src/services/conectividade/ConexaoWifi.*` | Conexão, desconexão e eventos do driver |
 | `src/services/conectividade/RedeSalva.*` | Lê, grava e apaga a rede lembrada na NVS |
-| `src/ui/telas/wifi/RedesWifi.*` | Telas e teclado |
+| `src/ui/telas/wifi/RedesWifi.*` | Desenho, teclado e ligação do fluxo aos serviços |
 | `src/app/Telas.cpp` | Registro, entrada direta no campo de senha e interrupções |
 
 - A busca e a conexão não bloqueiam o `loop()`. Os eventos do driver chegam em outra tarefa e entram em uma fila. O `loop()` lê e decide.
@@ -136,6 +137,11 @@ Cada estágio compila sozinho, vira um commit e só é marcado depois da valida�
 - [x] Medida da flash.
 - [ ] Validação do W2, do W3 e do W4 na placa.
 - [ ] Medidas de heap preenchidas abaixo.
+
+### Revisão — Testes no computador
+
+- [x] Navegação das telas em `Wifi::Fluxo` e reação às quedas em `Wifi::Conexao`, fora dos arquivos que dependem da placa.
+- [x] Suíte `test_fluxo_wifi`, com senha errada, cancelamento, troca de rede, queda, rede lembrada e bloqueio.
 
 ## Limites e medidas
 

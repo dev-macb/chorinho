@@ -2,7 +2,7 @@
 #include <core/conectividade/RedeWifi.h>
 
 namespace BuscaWifi {
-    enum class Estado { Buscando, Concluida, Falha };
+    using Estado = Wifi::EstadoBusca;
 
     bool iniciar();
     Estado atualizar();

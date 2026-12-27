@@ -115,6 +115,8 @@ namespace Wifi {
         redes.erase(redes.begin() + total, redes.end());
     }
 
+    enum class EstadoBusca { Buscando, Concluida, Falha };
+
     enum class Falha { Nenhuma, SenhaRecusada, RedeAusente, TempoEsgotado, SemIp, Radio, Perdida, Outra };
 
     inline const char* descrever(Falha falha) {
@@ -143,6 +145,13 @@ namespace Wifi {
         Falha motivo = Falha::Nenhuma;
         uint32_t inicio = 0;
         bool associada = false;
+        bool sdkRepetiu = false;
+
+        void concluir(Falha falha) {
+            if (etapa == Estado::Conectando) motivo = falha;
+            else if (etapa == Estado::Conectada) motivo = Falha::Perdida;
+            etapa = Estado::Parada;
+        }
 
         void encerrarPor(Falha falha, uint32_t agora) {
             etapa = Estado::Encerrando;
@@ -179,9 +188,28 @@ namespace Wifi {
             if (etapa == Estado::Conectando) etapa = Estado::Conectada;
         }
 
-        void aoDesconectar(Falha falha) {
-            if (etapa == Estado::Conectando) motivo = falha;
-            else if (etapa == Estado::Conectada) motivo = Falha::Perdida;
+        // O driver confirmou uma saída pedida. Durante uma tentativa, o aviso é da conexão anterior.
+        void aoSair() {
+            if (etapa != Estado::Conectando) concluir(Falha::Nenhuma);
+        }
+
+        // Queda ou recusa. Quando devolve true, o driver deve ser desconectado.
+        // Na primeira desde o boot, o Arduino-ESP32 conecta de novo sozinho, mesmo com a reconexão
+        // desligada. Uma tentativa em curso espera essa repetição. Nos outros casos, ela é interrompida.
+        bool aoDesconectar(Falha falha) {
+            const bool repetindo = !sdkRepetiu;
+            sdkRepetiu = true;
+            if (repetindo && etapa == Estado::Conectando) {
+                associada = false;
+                return false;
+            }
+            if (!repetindo || etapa != Estado::Encerrando) concluir(falha);
+            return true;
+        }
+
+        // O rádio não ligou ou foi desligado, então não há evento a esperar.
+        void abortar(Falha falha) {
+            motivo = falha;
             etapa = Estado::Parada;
         }
 

@@ -16,7 +16,8 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 | `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
 | `test_chaveiro` | Escala, contorno, formatos, chaves longas, limite dos dados salvos e uso da API do firmware |
-| `test_wifi` | Lista de redes, nomes, senha, rede lembrada, etapas e prazos da conexão |
+| `test_fluxo_wifi` | Telas do Wi-Fi do começo ao fim, com rádio, NVS e campo de senha simulados |
+| `test_wifi` | Lista de redes, nomes, senha, rede lembrada, etapas, prazos e quedas da conexão |
 
 `tests/native/comum` reúne o apoio às suítes que abrem um app de `exemplos/apps`.
 
@@ -97,7 +98,7 @@ O A6 foi encerrado com a confirmação de uso na placa. A bancada usou o Ventura
 
 ### Wi-Fi
 
-Use somente redes próprias ou autorizadas. Um celular em modo roteador ajuda a testar rede aberta, troca de senha e queda. Digite a senha só no aparelho e não a anote aqui. Registre a versão do firmware e as mensagens observadas.
+Use somente redes próprias ou autorizadas. Um celular em modo roteador ajuda a testar rede aberta, troca de senha e queda. A suíte `test_fluxo_wifi` cobre a navegação, mas simula as respostas do rádio. Este roteiro confere o que só a placa mostra: driver, eventos reais, tela, teclado, NVS e memória. Digite a senha só no aparelho e não a anote aqui. Registre a versão do firmware e as mensagens observadas.
 
 Busca:
 

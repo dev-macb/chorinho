@@ -4,7 +4,6 @@
 namespace RedesWifi {
     bool aberta();
     void abrir();
-    void fechar();
     void ocultar();
     // O bloqueio descarta a senha em digitação.
     void suspender();
