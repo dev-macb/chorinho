@@ -39,7 +39,7 @@ O par `release` e `acquire` garante que a interface enxergue os dados completos 
 
 ## Posse do cartão
 
-`Cartao` serializa a montagem e a desmontagem e concede acesso exclusivo a um consumidor por vez. Explorador, Gravador, Diagnóstico, perfil JSON e Apps usam o volume FAT local. O disco USB recebe acesso por setores. Cada consumidor local mantém a posse até concluir sua operação e fechar seus arquivos. Explorador e Apps podem manter a posse entre operações e aguardam a tarefa em andamento antes de desmontar.
+`Cartao` serializa a montagem e a desmontagem e concede acesso exclusivo a um consumidor por vez. Explorador, Gravador, Diagnóstico, perfil JSON, Apps e Infravermelho usam o volume FAT local. O disco USB recebe acesso por setores. Cada consumidor local mantém a posse até concluir sua operação e fechar seus arquivos. Explorador e Apps podem manter a posse entre operações e aguardam a tarefa em andamento antes de desmontar.
 
 O gravador e o reprodutor acessam o cartão em blocos curtos no próprio loop.
 
@@ -51,7 +51,7 @@ Os callbacks Lua executam no `loop()`. Durante a abertura, `require` lê módulo
 |---|---|
 | Alto-falante | Canal 0 para prévia do volume, 1 para diagnóstico, 2 para avisos do relógio, 3 para o reprodutor e 4 para apps Lua. O canal dos apps para em pausas e ao sair do app |
 | Microfone e alto-falante | Uso alternado. `Microfone` pede a `Som` que suspenda a saída ao abrir a captura e a restaure ao encerrar |
-| RMT | Primeiro canal de transmissão: LED RGB. Canal 3: emissor IR |
+| RMT | Primeiro canal de transmissão: LED RGB. Canal 3: emissor IR, com a memória dos canais 4 a 7 |
 | Controlador BLE | Preferência do usuário, teclado HID e busca se alternam. Teclado e busca guardam o estado anterior e o restauram ao fechar |
 | Iluminação e LED | Dividem a mesma alimentação. Com o LED de alimentação aceso, a luz de fundo fica no máximo |
 | Cartão SD | FAT local ou MSC pelo USB, nunca ambos |

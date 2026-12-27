@@ -11,7 +11,7 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 | `test_abertura` | Abertura, bloqueio, notificações e cenas |
 | `test_ajustes` | Brilho, volume, inatividade, bateria, carga e rádios |
 | `test_apps` | Manifesto, configuração, catálogo, teclas e pausas do app, motor Lua, API 1 e recuperação dos dados salvos |
-| `test_infravermelho` | Grade, formulário, emissor e quadros NEC |
+| `test_infravermelho` | Grade, formulário, emissor, protocolos e perfis `.ir` |
 | `test_navegacao` | Menus, explorador, cartão, áudio, gravador, teclado, diagnóstico, perfil, layout e métricas |
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
 | `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
@@ -84,11 +84,11 @@ A suíte `test_chaveiro` e os testes acrescentados na revisão e na refatoraçã
 
 ### Infravermelho
 
-- [ ] No Cardputer v1.1, abrir as três grades. Conferir foco azul, rótulos legíveis e comandos sem perfil em cinza com motivo. Conferir que Enter sobre um comando sem perfil não inicia transmissão.
+- [ ] No Cardputer v1.1, abrir TV, Som e Ar-condicionado sem cartão, com a pasta vazia e com os perfis de `exemplos/infravermelho`. Conferir foco azul, rótulos legíveis, botões ausentes em cinza e que Enter sobre eles não transmite.
 - [ ] Em **Enviar código**, alternar entre NEC e NEC estendido, digitar com o teclado físico e conferir que valores inválidos bloqueiam o envio. Conferir Cancelar como seleção inicial e Esc preservando os campos.
 - [ ] Confirmar um comando NEC conhecido em aparelho próprio. Observar **Enviando…** e **Enviado**, verificar a reação do aparelho e registrar firmware, modelo, variante NEC, endereço, comando e efeito observado.
 - [ ] Repetir o envio com o indicador RGB verde ativo e conferir que o indicador e o IR continuam funcionando.
 - [ ] Em bancada, conferir que cancelar interrompe um quadro ainda ativo e que um novo envio funciona em seguida. Com falha de inicialização induzida em bancada, conferir boot normal, indicação de indisponibilidade e envio bloqueado.
-- [ ] Com os perfis definidos, conferir no aparelho próprio todos os comandos mapeados, inclusive o ajuste e envio da temperatura do ar-condicionado.
+- [ ] Conferir no aparelho próprio os comandos de um perfil de TV, de som e de ar-condicionado. Incluir um sinal com mais de 95 durações, que usa a memória dos canais 4 a 7, e um Sony, que muda a portadora para 40 kHz.
 
-Validação física pendente. O firmware desta etapa aguarda os modelos dos aparelhos para mapear os controles das grades.
+Validação física pendente. Os testes novos de perfis ainda não rodaram.

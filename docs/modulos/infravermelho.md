@@ -1,12 +1,15 @@
 # Infravermelho
 
-O módulo transmite códigos NEC e NEC estendido, um quadro por confirmação. A placa não tem receptor.
+O módulo transmite códigos digitados e comandos de perfis do cartão. A placa não tem receptor.
 
 | Arquivo | Responsabilidade |
 |---|---|
 | [Infravermelho.h](../../include/core/conectividade/Infravermelho.h) | Formulário, validação hexadecimal, codificador e estado do emissor |
+| [OndaIR.h](../../include/core/conectividade/OndaIR.h) | Sequência de pulsos e codificação de NEC, Samsung32 e SIRC |
+| [PerfilIR.h](../../include/core/conectividade/PerfilIR.h) | Leitura de arquivos `.ir`, botões e catálogo |
+| [PerfisIR.cpp](../../src/services/conectividade/PerfisIR.cpp) | Listagem e abertura dos perfis no cartão |
 | [Infravermelho.cpp do serviço](../../src/services/conectividade/Infravermelho.cpp) | Configuração do RMT, envio e consulta de conclusão |
-| [Infravermelho.cpp da tela](../../src/ui/telas/infravermelho/Infravermelho.cpp) | Grades, formulário e confirmação |
+| [Infravermelho.cpp da tela](../../src/ui/telas/infravermelho/Infravermelho.cpp) | Perfis, grades, comandos, formulário e confirmação |
 
 ## Quadro NEC
 
@@ -30,22 +33,37 @@ Os 32 bits seguem do menos significativo ao mais significativo, em quatro bytes:
 
 O usuário informa só o endereço e o comando. No NEC clássico, o quadro dura cerca de 68 ms. O código de repetição do protocolo não é enviado.
 
+## Perfis
+
+`LeitorPerfil` recebe o arquivo em blocos e guarda só o que a tela usa. Para TV e som, `identificar` associa os nomes mais comuns aos botões, e vale a primeira opção transmissível. Para o ar-condicionado, guarda os comandos na ordem do arquivo.
+
+| Limite | Valor |
+|---|---|
+| Arquivo | 256 KiB |
+| Comandos de ar-condicionado | 40 |
+| Durações por perfil | 12.000, cerca de 24 KB |
+| Durações por comando | 479 |
+
+`Onda` já usa o formato do RMT, com 15 bits de duração e o nível no bit mais alto. Uma duração maior ocupa várias posições. Os comandos SIRC vão em três quadros.
+
+O cartão é montado para listar ou abrir e desmontado em seguida.
+
 ## Emissão
 
-O quadro inteiro é carregado na memória do canal 3 do RMT. O loop consulta os bits de conclusão e erro, sem interrupção nem tarefa bloqueada. O canal 3 evita conflito com o LED RGB, que usa o primeiro canal de transmissão.
+O sinal inteiro é carregado na memória do canal 3 do RMT. O canal usa cinco blocos, os seus e os dos canais de recepção 4 a 7, que não podem ser usados por outro recurso. O loop consulta os bits de conclusão e erro, sem interrupção nem tarefa bloqueada. O canal 3 evita conflito com o LED RGB, que usa o primeiro canal de transmissão.
 
 | Função do serviço | Contrato |
 |---|---|
 | `iniciar()` | Configura o RMT. Uma falha marca o emissor como indisponível e não impede o boot |
 | `emissor()` | Disponibilidade, estado e motivo da falha |
-| `transmitir(codigo)` | Inicia um quadro. O retorno indica se a emissão começou |
-| `atualizar()` | Deve ser chamada no loop. Encerra em erro ou após 150 ms |
+| `transmitir(codigo)` ou `transmitir(onda)` | Ajusta a portadora e inicia o envio. O retorno indica se a emissão começou |
+| `atualizar()` | Deve ser chamada no loop. Encerra em erro ou no prazo: 150 ms ou, nos sinais longos, a duração mais 80 ms |
 | `cancelar()` | Para o canal se o quadro ainda estiver em envio |
 
 **Enviado** indica que o RMT terminou o quadro. O driver não mede a luz do LED nem recebe resposta do aparelho. Se o canal não puder ser parado, o emissor fica indisponível até reiniciar.
 
 ## Tela
 
-Use `linhaLista` no menu e no formulário e `botaoGrade` nos controles. `moverGrade` percorre duas colunas e trata a última célula larga do ar-condicionado. Ao mover o foco, repinte as duas células afetadas. Ao trocar de protocolo, repinte o protocolo e o endereço, cuja faixa muda.
+Use `linhaLista` no menu e no formulário e `botaoGrade` nos controles. `moverGrade` percorre duas colunas. `botaoGrade` e `moverGrade` aceitam uma última célula larga, hoje sem uso. Ao mover o foco, repinte as duas células afetadas. Ao trocar de protocolo, repinte o protocolo e o endereço, cuja faixa muda.
 
-As grades de TV, som e ar-condicionado aguardam perfis de aparelhos. Enquanto não houver comando mapeado, os botões ficam cinza e não transmitem.
+Os botões sem comando no perfil ficam cinza e não transmitem. Escolher o perfil vale como seleção do aparelho, por isso as grades enviam sem confirmação.
