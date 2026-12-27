@@ -118,7 +118,8 @@ namespace Cartao {
             return false;
         }
         memcpy(setorInicial, setor, sizeof setor);
-        if (uso != Uso::Gravador) {
+        // Quem não mostra o espaço evita a contagem, que pode demorar.
+        if (uso != Uso::Gravador && uso != Uso::Infravermelho) {
             sd.total = unidade.totalBytes();
             sd.usado = unidade.usedBytes();
             if (!sd.total || sd.usado > sd.total || !presente()) {

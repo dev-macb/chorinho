@@ -9,7 +9,7 @@ Firmware em português para o **M5Stack Cardputer v1.1**, com ferramentas para o
 - **Áudio:** toca MP3 e WAV e grava pelo microfone.
 - **Arquivos:** organiza o cartão SD, abre textos e imagens e transfere arquivos por USB.
 - **Teclado:** funciona como teclado USB ou Bluetooth.
-- **Infravermelho:** envia códigos NEC.
+- **Infravermelho:** envia códigos NEC e comandos de perfis `.ir` para TV, som e ar-condicionado.
 - **Bloqueio:** as cenas do cachorro mostram o que está ativo no aparelho.
 
 O projeto está em desenvolvimento, na versão `0.2.0-dev`. O [manual](docs/manual/README.md#mapa-dos-menus) mostra o que já funciona em cada menu.

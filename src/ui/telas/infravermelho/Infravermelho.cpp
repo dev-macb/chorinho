@@ -1,5 +1,7 @@
 #include "Infravermelho.h"
+#include "services/armazenamento/TarefaSD.h"
 #include "services/conectividade/Infravermelho.h"
+#include "services/conectividade/PerfisIR.h"
 #include "services/sistema/Entrada.h"
 #include "ui/componentes/Confirmacao.h"
 #include "ui/componentes/Grade.h"
@@ -11,41 +13,73 @@ namespace ControleIR {
     using namespace Infravermelho;
     using EstadoIR = Infravermelho::Estado;
     namespace {
-        enum class Tela { Fechada, Lista, Tv, Som, Ar, Codigo };
+        enum class Tela { Fechada, Lista, Codigo, Lendo, Cancelando, Perfis, Grade, Comandos, Erro };
         constexpr BotaoGrade destinos[] = {
-            {"TV", Icones::Televisor}, {"Som", Icones::AltoFalante},
-            {"Ar-condicionado", Icones::ArCondicionado}, {"Enviar código", Icones::CodigoIR}
+            {"Enviar código", Icones::CodigoIR}, {"TV", Icones::Televisor},
+            {"Som", Icones::AltoFalante}, {"Ar-condicionado", Icones::ArCondicionado}
         };
-        constexpr Tela telas[] = {Tela::Tv, Tela::Som, Tela::Ar, Tela::Codigo};
         constexpr unsigned quantidade = sizeof destinos / sizeof *destinos;
-        constexpr BotaoGrade tv[] = {
+        // Na ordem de Infravermelho::Funcao. O som usa só os quatro primeiros.
+        constexpr BotaoGrade controles[] = {
             {"Ligar", Icones::LigarIR}, {"Mudo", Icones::MudoIR}, {"Vol+", Icones::VolumeMais},
             {"Vol−", Icones::VolumeMenos}, {"Canal ◀", Icones::CanalAnterior}, {"Canal ▶", Icones::CanalSeguinte}
         };
-        constexpr BotaoGrade som[] = {
-            {"Ligar", Icones::LigarIR}, {"Mudo", Icones::MudoIR}, {"Vol+", Icones::VolumeMais},
-            {"Vol−", Icones::VolumeMenos}
-        };
-        constexpr BotaoGrade ar[] = {
-            {"Ligar", Icones::LigarIR}, {"Modo", Icones::ModoIR}, {"Vent.", Icones::Ventilador},
-            {"Swing", Icones::Swing}, {"[⊖  16°C  ⊕]", Icones::TotalSimbolos}
-        };
-        struct Grade {
-            const BotaoGrade* botoes;
-            unsigned total;
-            template<unsigned N>
-            explicit Grade(const BotaoGrade (&itens)[N]) : botoes(itens), total(N) {}
-        };
 
         Tela tela = Tela::Fechada;
-        unsigned destino = 0, focoGrade = 0;
+        unsigned destino = 0, linhaPerfil = 0, focoComando = 0;
+        Cartao::TarefaSD tarefa;
+        PerfisIR::Resultado resultado;
+        CatalogoPerfis catalogo;
+        Perfil perfil;
+        // A última escolha de cada aparelho recebe o foco até reiniciar.
+        std::string ultimos[3];
+        bool abrindoPerfil = false;
         uint64_t teclasAnteriores = 0;
         Formulario formulario;
 
-        Grade grade() {
-            if (tela == Tela::Tv) return Grade(tv);
-            if (tela == Tela::Som) return Grade(som);
-            return Grade(ar);
+        // A primeira linha do menu é Enviar código.
+        Aparelho aparelho() { return Aparelho(destino - 1); }
+
+        bool listarPerfis() {
+            resultado = PerfisIR::listar(aparelho(), catalogo);
+            return resultado == PerfisIR::Resultado::Pronto;
+        }
+
+        bool abrirPerfil() {
+            resultado = PerfisIR::abrir(aparelho(), catalogo.nomes[linhaPerfil], perfil);
+            return resultado == PerfisIR::Resultado::Pronto;
+        }
+
+        void iniciarLeitura(bool abrir) {
+            abrindoPerfil = abrir;
+            tela = Tela::Lendo;
+            if (tarefa.iniciar(Cartao::Operacao::Ler, abrir ? abrirPerfil : listarPerfis, millis())) return;
+            resultado = PerfisIR::Resultado::Falha;
+            tela = Tela::Erro;
+        }
+
+        void voltarDaLeitura() { tela = abrindoPerfil ? Tela::Perfis : Tela::Lista; }
+
+        // Enquanto a tarefa roda, catálogo e perfil pertencem a ela.
+        bool verificarLeitura() {
+            if (!tarefa.ocupada()) return false;
+            switch (tarefa.consultar(millis(), 0)) {
+                case Cartao::Situacao::Aguardar:
+                case Cartao::Situacao::Exibir: return false;
+                case Cartao::Situacao::Cancelada: voltarDaLeitura(); return true;
+                case Cartao::Situacao::Falha: tela = Tela::Erro; return true;
+                case Cartao::Situacao::Sucesso: break;
+            }
+            auto& ultimo = ultimos[unsigned(aparelho())];
+            if (abrindoPerfil) {
+                ultimo = catalogo.nomes[linhaPerfil];
+                focoComando = 0;
+                tela = aparelho() == Aparelho::Ar ? Tela::Comandos : Tela::Grade;
+            } else {
+                linhaPerfil = catalogo.posicao(ultimo);
+                tela = Tela::Perfis;
+            }
+            return true;
         }
 
         const char* status(EstadoIR estado) {
@@ -92,13 +126,71 @@ namespace ControleIR {
             dica("↑↓ escolher   Enter: abrir   Esc: voltar");
         }
 
-        void celula(Grade itens, unsigned item) {
-            botaoGrade(item, itens.total, itens.botoes[item], item == focoGrade, false);
+        void perfis(Linhas linhas = {}) {
+            const unsigned total = catalogo.nomes.size();
+            if (!total) {
+                char origem[64];
+                snprintf(origem, sizeof origem, "Copie arquivos .ir para %s", PerfisIR::pasta(aparelho()));
+                centralizar("Nenhum perfil no cartão", 45, Tema::texto, Layout::Fonte::destaque);
+                centralizar(origem, 72, Tema::secundario);
+                dica("Enter: ler de novo   Esc: voltar");
+                return;
+            }
+            const unsigned inicio = inicioLista(linhaPerfil);
+            for (unsigned i = inicio; i < total && i < inicio + linhasVisiveis; ++i)
+                if (linhas.inclui(i - inicio))
+                    linhaLista(i - inicio, i == linhaPerfil, destinos[destino].icone, catalogo.nomes[i].c_str());
+            if (linhas.completa()) rolagemLista(inicio, total);
+            dica(catalogo.cortado ? "Limite: 64 perfis   Enter: abrir   Esc: voltar"
+                                  : "↑↓ escolher perfil   Enter: abrir   Esc: voltar");
         }
 
-        void dicaGrade() {
-            dica(emissor().disponivel ? "Sem perfil de aparelho   Esc: voltar"
-                                      : "Emissor indisponível   Esc: voltar");
+        Icones::Simbolo iconeComando(const std::string& nome) {
+            struct Regra { const char* trecho; Icones::Simbolo icone; };
+            static constexpr Regra regras[] = {
+                {"swing", Icones::Swing}, {"fan", Icones::Ventilador}, {"vent", Icones::Ventilador},
+                {"mod", Icones::ModoIR}, {"ligar", Icones::LigarIR}, {"power", Icones::LigarIR}
+            };
+            const auto texto = normalizar(nome);
+            for (const auto& regra : regras)
+                if (texto.find(regra.trecho) != std::string::npos) return regra.icone;
+            return texto == "on" || texto == "off" ? Icones::LigarIR : Icones::CodigoIR;
+        }
+
+        void dicaComando() {
+            const auto& comando = perfil.comandos[focoComando];
+            if (!emissor().disponivel) dica("Emissor indisponível   Esc: voltar");
+            else if (comando.nome.empty()) dica("Este perfil não tem o comando   Esc: voltar");
+            else if (!comando.onda.pronto()) dica("Sinal sem suporte   Esc: voltar");
+            else if (perfil.cortado) dica("Perfil grande, lido em parte   Enter: enviar");
+            else dica("Enter: enviar   Esc: perfis");
+        }
+
+        void comandos(Linhas linhas = {}) {
+            const unsigned total = perfil.comandos.size();
+            const unsigned inicio = inicioLista(focoComando);
+            for (unsigned i = inicio; i < total && i < inicio + linhasVisiveis; ++i) {
+                if (!linhas.inclui(i - inicio)) continue;
+                const auto& comando = perfil.comandos[i];
+                linhaLista(i - inicio, i == focoComando, iconeComando(comando.nome), comando.nome.c_str(),
+                           comando.onda.pronto() ? nullptr : "Sem suporte");
+            }
+            if (linhas.completa()) rolagemLista(inicio, total);
+            dicaComando();
+        }
+
+        void celula(unsigned item) {
+            botaoGrade(item, perfil.comandos.size(), controles[item], item == focoComando,
+                       emissor().disponivel && perfil.comandos[item].onda.pronto());
+        }
+
+        const char* motivoLeitura() {
+            switch (resultado) {
+                case PerfisIR::Resultado::SemCartao: return "Cartão indisponível";
+                case PerfisIR::Resultado::Invalido: return "Arquivo .ir inválido";
+                case PerfisIR::Resultado::SemComandos: return "Nenhum comando aceito";
+                default: return "Erro ao ler o cartão";
+            }
         }
 
         void campo(unsigned linha) {
@@ -193,16 +285,80 @@ namespace ControleIR {
             return false;
         }
 
+        // Retorna true quando a tela precisa ser refeita, como na mudança de página.
+        template<class Desenhar>
+        bool percorrer(unsigned& foco, unsigned total, Acao acao, Desenhar desenharLinhas) {
+            if (total < 2 || (acao != Acao::Cima && acao != Acao::Baixo)) return false;
+            const unsigned anterior = foco;
+            foco = (foco + (acao == Acao::Cima ? total - 1 : 1)) % total;
+            const auto linhas = Linhas::mudanca(anterior, foco);
+            if (linhas.completa()) return true;
+            atualizarLinhas(linhas, desenharLinhas);
+            return false;
+        }
+
+        bool tratarComandos(Acao acao) {
+            if (acao == Acao::Voltar) {
+                tela = Tela::Perfis;
+                return true;
+            }
+            if (acao == Acao::Confirmar) {
+                transmitir(perfil.comandos[focoComando].onda);
+                return false;
+            }
+            if (tela == Tela::Comandos) return percorrer(focoComando, perfil.comandos.size(), acao, comandos);
+            const unsigned anterior = focoComando;
+            focoComando = moverGrade(focoComando, perfil.comandos.size(), acao);
+            if (anterior != focoComando) {
+                UI_PARCIAL();
+                auto& lcd = M5Cardputer.Display;
+                lcd.startWrite();
+                celula(anterior);
+                celula(focoComando);
+                limparRodape();
+                dicaComando();
+                lcd.endWrite();
+            }
+            return false;
+        }
+
+        bool tratarPerfil(Acao acao) {
+            const bool voltar = acao == Acao::Voltar, confirmou = acao == Acao::Confirmar;
+            switch (tela) {
+                case Tela::Lendo:
+                    if (!voltar) return false;
+                    tarefa.cancelarLeitura();
+                    tela = Tela::Cancelando;
+                    return true;
+                case Tela::Erro:
+                    if (voltar) voltarDaLeitura();
+                    else if (confirmou) iniciarLeitura(abrindoPerfil);
+                    return voltar || confirmou;
+                case Tela::Perfis:
+                    if (voltar) tela = Tela::Lista;
+                    else if (confirmou) iniciarLeitura(!catalogo.nomes.empty());
+                    else return percorrer(linhaPerfil, catalogo.nomes.size(), acao, perfis);
+                    return true;
+                case Tela::Grade:
+                case Tela::Comandos: return tratarComandos(acao);
+                default: return false;
+            }
+        }
+
         bool tratar(Acao acao, char c = 0) {
             if (tela == Tela::Codigo) return tratarFormulario(acao, c);
             if (tela == Tela::Lista) {
                 if (acao == Acao::Voltar) {
+                    // Fora da tela, ninguém acompanharia o fim de um envio.
+                    cancelar();
+                    catalogo = {};
+                    perfil = {};
                     tela = Tela::Fechada;
                     return true;
                 }
                 if (acao == Acao::Confirmar) {
-                    tela = telas[destino];
-                    focoGrade = 0;
+                    if (destino) iniciarLeitura(false);
+                    else tela = Tela::Codigo;
                     return true;
                 }
                 if (acao == Acao::Cima || acao == Acao::Baixo) {
@@ -212,22 +368,7 @@ namespace ControleIR {
                 }
                 return false;
             }
-            if (acao == Acao::Voltar) {
-                tela = Tela::Lista;
-                return true;
-            }
-            const auto itens = grade();
-            const unsigned anterior = focoGrade;
-            focoGrade = moverGrade(focoGrade, itens.total, acao);
-            if (anterior != focoGrade) {
-                UI_PARCIAL();
-                auto& lcd = M5Cardputer.Display;
-                lcd.startWrite();
-                celula(itens, anterior);
-                celula(itens, focoGrade);
-                lcd.endWrite();
-            }
-            return false;
+            return tratarPerfil(acao);
         }
 
         Acao acaoDaTecla(int base) {
@@ -289,18 +430,28 @@ namespace ControleIR {
                 avisoFormulario();
                 dicaFormulario();
             }
+        } else if (tela == Tela::Perfis) perfis();
+        else if (tela == Tela::Comandos) comandos();
+        else if (tela == Tela::Grade) {
+            for (unsigned i = 0; i < perfil.comandos.size(); ++i) celula(i);
+            dicaComando();
+        } else if (tela == Tela::Erro) {
+            centralizar(motivoLeitura(), 55, Tema::texto, Layout::Fonte::destaque);
+            dica("Enter: tentar de novo   Esc: voltar");
         } else {
-            const auto itens = grade();
-            for (unsigned i = 0; i < itens.total; ++i) celula(itens, i);
-            dicaGrade();
+            centralizar(tela == Tela::Cancelando ? "Cancelando leitura..." :
+                        abrindoPerfil ? "Abrindo perfil..." : "Lendo perfis...", 55, Tema::texto);
+            if (tela == Tela::Lendo) dica("Esc: cancelar");
         }
     }
 
     bool atualizar() {
         const Emissor antes = emissor();
         Infravermelho::atualizar();
+        if (verificarLeitura()) return true;
         if (tratarTeclas()) return true;
         if (antes.estado != emissor().estado || antes.disponivel != emissor().disponivel) {
+            if (antes.disponivel != emissor().disponivel && (tela == Tela::Grade || tela == Tela::Comandos)) return true;
             UI_PARCIAL();
             cabecalhoIR(false);
             if (tela == Tela::Codigo && !formulario.confirmando) {

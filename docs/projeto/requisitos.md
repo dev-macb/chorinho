@@ -21,7 +21,7 @@
 | RF13 | P1 | Ativar/desativar Wi-Fi; buscar redes e mostrar SSID, RSSI, canal e autenticação quando informados pelo SDK. | Parcial. Liga e desliga, sem busca |
 | RF14 | P1 | Conectar a rede própria/autorizada, mostrar estado e IP, desconectar. Não registrar senha ou persistir credencial por padrão; verificar comportamento do SDK. | Não iniciado |
 | RF15 | P1 | Ativar/desativar BLE; descobrir anunciantes, listar nome/endereço quando disponíveis e RSSI; limitar resultados, duração e permitir cancelar. | Implementado |
-| RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. | Implementado para NEC. Grades sem perfis |
+| RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. | Implementado, com perfis no SD. Os perfis enviam sem confirmação |
 | RF17 | P1 | Exibir capacidades GPIO/expansão validadas da revisão; não ativar pinos desconhecidos; preparar integração externa. | Não iniciado |
 | RF18 | P1 | Comunicação USB serial para logs/comandos; conectar/desconectar sem bloquear o sistema. | Parcial. Registros sem comandos |
 | RF19 | P1 | Ajustar volume, reproduzir teste curto em volume seguro e exibir disponibilidade do microfone; sem gravação automática. | Implementado |

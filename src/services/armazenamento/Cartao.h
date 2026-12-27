@@ -14,7 +14,7 @@ namespace Cartao {
         const Entrada& atual() const { return entradas[pasta.indice()]; }
     };
     const Dados& dados();
-    enum class Uso { Livre, Explorador, Gravador, Diagnostico, Perfil, Usb, Apps };
+    enum class Uso { Livre, Explorador, Gravador, Diagnostico, Perfil, Usb, Apps, Infravermelho };
     // Reserva o volume local até desmontar com o mesmo uso.
     bool montar(Uso uso);
     bool garantirPasta(const char* caminho);
