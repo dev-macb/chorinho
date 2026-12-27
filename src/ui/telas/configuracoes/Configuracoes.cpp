@@ -37,7 +37,7 @@ namespace Configuracoes {
             case Destino::DataHora: SistemaConfiguracoes::abrirDataHora(); break;
             case Destino::Conectividade:
                 emConectividade = true;
-                linhaRadio = 0;
+                linhaRadio = primeiraOpcao;
                 break;
             default: return false;
         }

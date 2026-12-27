@@ -2,6 +2,9 @@
 
 #include <stddef.h>
 
+// Nos submenus, a linha 0 é Voltar. O foco inicial fica na opção seguinte.
+constexpr size_t primeiraOpcao = 1;
+
 // Cada nível guarda o índice selecionado no respectivo menu.
 template <size_t Capacidade>
 class Navegacao {
@@ -17,13 +20,13 @@ public:
     size_t selecionado() const { return selecoes[nivel]; }
     void selecionar(size_t indice) { selecoes[nivel] = indice; }
 
-    bool entrar() {
+    bool entrar(size_t inicial = 0) {
         if (nivel + 1 >= Capacidade) {
             return false;
         }
 
         ++nivel;
-        selecionar(0);
+        selecionar(inicial);
         return true;
     }
 

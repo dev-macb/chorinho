@@ -16,11 +16,12 @@ void tearDown() {}
 void teste_menu_e_retorno() {
     Menu::Estado menu;
     menu.aplicar(Acao::Numero3);
-    menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.relogioSelecionado());
     Motor m;
     Painel p;
     p.abrir();
+    TEST_ASSERT_EQUAL_INT(1,p.linha);
+    p.aplicar(Acao::Cima,m,0);
     p.aplicar(Acao::Cima,m,0);
     p.aplicar(Acao::Confirmar,m,0);
     TEST_ASSERT_TRUE(p.pagina == P::Pomodoro);
@@ -244,8 +245,9 @@ void teste_tres_alarmes_e_migracao() {
     TEST_ASSERT_EQUAL_UINT(40,antiga.migrar().foco);
     Painel p;
     p.abrir();
-    p.aplicar(Acao::Baixo,m,0);
     p.aplicar(Acao::Confirmar,m,0);
+    TEST_ASSERT_EQUAL_INT(1,p.alarme);
+    p.aplicar(Acao::Cima,m,0);
     p.aplicar(Acao::Cima,m,0);
     TEST_ASSERT_EQUAL_INT(3,p.alarme);
     p.aplicar(Acao::Baixo,m,0);

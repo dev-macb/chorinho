@@ -107,7 +107,7 @@ namespace AppsGerenciar {
     }
 
     void abrir() {
-        opcao = Voltar;
+        opcao = AtualizarLista;
         linha = 0;
         iniciar(Cartao::Operacao::Montar, carregar, Tela::Raiz);
     }
@@ -186,7 +186,7 @@ namespace AppsGerenciar {
             pastaAcao.clear();
             return iniciar(Cartao::Operacao::Ler, recarregar, Tela::Raiz);
         }
-        linha = 0;
+        linha = total() > 1 ? 1 : 0;
         tela = Tela::Projetos;
         return true;
     }
@@ -245,7 +245,7 @@ namespace AppsGerenciar {
             case Tela::Projetos: return tratarProjetos(acao);
             case Tela::Detalhes:
                 if (acao == Acao::Voltar) tela = Tela::Projetos;
-                else if (acao == Acao::Confirmar) { tela = Tela::Acoes; acaoDetalhe = VoltarDetalhes; }
+                else if (acao == Acao::Confirmar) { tela = Tela::Acoes; acaoDetalhe = Visibilidade; }
                 else if (acao == Acao::Cima && paginaDetalhes) --paginaDetalhes;
                 else if (acao == Acao::Baixo && maisDetalhes) ++paginaDetalhes;
                 else return false;

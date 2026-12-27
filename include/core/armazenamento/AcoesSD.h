@@ -23,7 +23,7 @@ namespace Cartao {
         enum Item { Voltar, NovaPasta, NovoTexto, Renomear, Copiar, Mover, Colar, Excluir, Total };
         unsigned linha = 0;
         bool comItem = false;
-        void abrir(bool selecionado) { linha = 0; comItem = selecionado; }
+        void abrir(bool selecionado) { linha = NovaPasta; comItem = selecionado; }
         unsigned quantidade() const { return comItem ? unsigned(Total) : 4u; }
         Item item(unsigned i) const { return !comItem && i == 3 ? Colar : Item(i); }
         Item atual() const { return item(linha); }

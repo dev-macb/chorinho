@@ -24,7 +24,7 @@ namespace Menu {
             return linha() == 1 ? Pedido::Reiniciar : Pedido::Nenhum;
         }
         bool confirma() const { return sim; }
-        void abrirEnergia() { *this = {}; etapa = Fase::Lista; }
+        void abrirEnergia() { *this = {}; etapa = Fase::Lista; navegacao.selecionar(primeiraOpcao); }
         void abrirArmazenamento() { abrirEnergia(); armazenamento = true; }
         void abrirDataHora() { *this = {}; etapa = Fase::DataHora; }
         void falha() { concluir(false, "Falha ao restaurar"); }

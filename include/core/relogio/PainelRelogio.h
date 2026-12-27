@@ -15,6 +15,7 @@ namespace Tempo {
         void abrir() {
             *this = Painel{};
             pagina = Pagina::Lista;
+            linha = 1; // A linha 0 é Voltar.
         }
         void voltar() {
             if (pagina == Pagina::EditarAlarme) pagina = Pagina::Alarmes;
@@ -43,6 +44,7 @@ namespace Tempo {
                 else if (lista) {
                     constexpr P paginas[] = {P::Fechado, P::Alarmes, P::Cronometro, P::Timer, P::Pomodoro};
                     pagina = paginas[linha];
+                    alarme = 1;
                     campo = pagina == P::Timer ? 1 : 0;
                 } else {
                     rascunho = m.config;

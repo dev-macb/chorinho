@@ -117,7 +117,7 @@ namespace Menu {
             if (acao >= Acao::Numero1 && acao <= Acao::Numero5) {
                 if (noSubmenu()) return false;
                 navegacao.selecionar(int(acao) - int(Acao::Numero1));
-                return navegacao.entrar();
+                return navegacao.entrar(primeiraOpcao);
             }
             if (sobre) {
                 if (acao != Acao::Voltar && acao != Acao::Confirmar) return false;
@@ -126,7 +126,7 @@ namespace Menu {
             }
             if (acao == Acao::Voltar) return navegacao.voltar();
             if (acao == Acao::Confirmar) {
-                if (!noSubmenu() || usbSelecionado() || bluetoothSelecionado()) return navegacao.entrar();
+                if (!noSubmenu() || usbSelecionado() || bluetoothSelecionado()) return navegacao.entrar(primeiraOpcao);
                 if (sobreSelecionado()) {
                     sobre = true;
                     return true;

@@ -45,6 +45,9 @@ void teste_voltar_restaura_selecao_anterior() {
     TEST_ASSERT_EQUAL_UINT(3, menu.selecionado());
     TEST_ASSERT_TRUE(menu.entrar());
     TEST_ASSERT_EQUAL_UINT(0, menu.selecionado());
+    TEST_ASSERT_TRUE(menu.voltar());
+    TEST_ASSERT_TRUE(menu.entrar(primeiraOpcao));
+    TEST_ASSERT_EQUAL_UINT(1, menu.selecionado());
 }
 
 void teste_pilha_cheia_preserva_selecao() {
@@ -76,6 +79,7 @@ void teste_enter_abre_e_volta_em_cada_categoria() {
         TEST_ASSERT_EQUAL_UINT(i, menu.categoria());
         TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Direita));
         TEST_ASSERT_FALSE(menu.aplicar(Menu::Acao::Esquerda));
+        menu.aplicar(Menu::Acao::Cima);
         TEST_ASSERT_TRUE(menu.aplicar(Menu::Acao::Confirmar));
         TEST_ASSERT_FALSE(menu.noSubmenu());
         TEST_ASSERT_EQUAL_UINT(i, menu.categoria());
@@ -99,6 +103,8 @@ void teste_listas_circulares() {
     for (size_t i = 0; i < Menu::quantidade; ++i) {
         menu.aplicar(Menu::Acao::Confirmar);
         TEST_ASSERT_EQUAL_UINT(totais[i], menu.total());
+        TEST_ASSERT_EQUAL_UINT(1, menu.linha());
+        menu.aplicar(Menu::Acao::Cima);
         TEST_ASSERT_EQUAL_STRING("Voltar", menu.item(menu.linha()).nome);
         menu.aplicar(Menu::Acao::Cima);
         TEST_ASSERT_EQUAL_UINT(totais[i] - 1, menu.linha());
@@ -116,6 +122,7 @@ void teste_sobre_preserva_foco() {
     menu.aplicar(Acao::Esquerda);
     menu.aplicar(Acao::Confirmar);
     menu.aplicar(Acao::Cima);
+    menu.aplicar(Acao::Cima);
     TEST_ASSERT_EQUAL_STRING("Sobre", menu.item(menu.linha()).nome);
     const Acao saidas[] = {Acao::Voltar, Acao::Confirmar};
     for (auto saida : saidas) {
@@ -132,6 +139,8 @@ void teste_tela_notificacao() {
     using namespace Menu;
     Estado menu;
     menu.aplicar(Acao::Numero5);
+    TEST_ASSERT_TRUE(menu.dataHoraSelecionada());
+    menu.aplicar(Acao::Cima);
     const char* ordem[] = {"Voltar", "Data e Hora", "Tela e Notificação", "Energia",
                            "Armazenamento", "Conectividade", "Sobre"};
     for (auto nome : ordem) {
@@ -159,7 +168,7 @@ void teste_consultar_bateria() {
     Sistema painel;
     painel.abrirEnergia();
     TEST_ASSERT_EQUAL_UINT(3, painel.quantidade());
-    painel.aplicar(Acao::Cima);
+    painel.aplicar(Acao::Baixo);
     for (auto saida : {Acao::Confirmar, Acao::Voltar}) {
         painel.aplicar(Acao::Confirmar);
         TEST_ASSERT_TRUE(painel.fase() == Sistema::Fase::Bateria);
@@ -178,15 +187,14 @@ void teste_sistema_confirmacoes() {
     using Pedido = Sistema::Pedido;
     Sistema sistema;
     sistema.abrirEnergia();
-    TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
+    TEST_ASSERT_EQUAL_UINT(1, sistema.linha());
     for (auto esperado : {Pedido::Reiniciar, Pedido::Restaurar}) {
-        sistema.aplicar(Acao::Baixo);
         if (esperado == Pedido::Restaurar) {
             sistema.abrirArmazenamento();
             TEST_ASSERT_TRUE(sistema.emArmazenamento());
-            TEST_ASSERT_EQUAL_UINT(0, sistema.linha());
-            sistema.aplicar(Acao::Cima);
-            sistema.aplicar(Acao::Cima);
+            TEST_ASSERT_EQUAL_UINT(1, sistema.linha());
+            sistema.aplicar(Acao::Baixo);
+            sistema.aplicar(Acao::Baixo);
         }
         TEST_ASSERT_TRUE(sistema.pedido() == esperado);
         TEST_ASSERT_TRUE(sistema.aplicar(Acao::Confirmar) == Pedido::Nenhum);
@@ -208,8 +216,8 @@ void teste_sistema_erro_e_retorno() {
     using namespace Menu;
     Sistema sistema;
     sistema.abrirArmazenamento();
-    sistema.aplicar(Acao::Cima);
-    sistema.aplicar(Acao::Cima);
+    sistema.aplicar(Acao::Baixo);
+    sistema.aplicar(Acao::Baixo);
     sistema.falha();
     sistema.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(sistema.fase() == Sistema::Fase::Lista);
@@ -224,7 +232,6 @@ void teste_sd_selecao() {
     e.aplicar(Menu::Acao::Esquerda);
     e.aplicar(Menu::Acao::Esquerda);
     e.aplicar(Menu::Acao::Confirmar);
-    e.aplicar(Menu::Acao::Baixo);
     TEST_ASSERT_TRUE(e.cartaoSelecionado());
     TEST_ASSERT_EQUAL_STRING("Cartão SD", e.item(e.linha()).nome);
 }
@@ -267,7 +274,7 @@ void teste_interno_selecao() {
     e.aplicar(Menu::Acao::Esquerda);
     e.aplicar(Menu::Acao::Esquerda);
     e.aplicar(Menu::Acao::Confirmar);
-    e.aplicar(Menu::Acao::Cima);
+    e.aplicar(Menu::Acao::Baixo);
     TEST_ASSERT_TRUE(e.internoSelecionado());
     TEST_ASSERT_FALSE(e.cartaoSelecionado());
     TEST_ASSERT_EQUAL_STRING("Interno", e.item(e.linha()).nome);
@@ -302,7 +309,7 @@ void teste_atalhos_numericos() {
         TEST_ASSERT_TRUE(e.aplicar(Acao(int(Acao::Numero1) + i)));
         TEST_ASSERT_TRUE(e.noSubmenu());
         TEST_ASSERT_EQUAL_UINT(i, e.categoria());
-        TEST_ASSERT_EQUAL_UINT(0, e.linha());
+        TEST_ASSERT_EQUAL_UINT(1, e.linha());
         TEST_ASSERT_FALSE(e.aplicar(Acao::Numero1));
         TEST_ASSERT_TRUE(e.aplicar(Acao::Voltar));
         TEST_ASSERT_EQUAL_UINT(i, e.categoria());
@@ -361,7 +368,8 @@ void teste_formatacao_somente_em_armazenamento() {
     s.abrirArmazenamento();
     TEST_ASSERT_TRUE(s.emArmazenamento());
     TEST_ASSERT_EQUAL_UINT(5, s.quantidade());
-    TEST_ASSERT_EQUAL_UINT(0, s.linha());
+    TEST_ASSERT_EQUAL_UINT(1, s.linha());
+    s.aplicar(Acao::Cima);
     s.aplicar(Acao::Cima);
     TEST_ASSERT_TRUE(s.aplicar(Acao::Confirmar) == Sistema::Pedido::PrepararFormato);
     TEST_ASSERT_TRUE(s.fase() == Sistema::Fase::Lista);
@@ -378,7 +386,6 @@ void teste_sistema_sd() {
     Sistema s;
     s.abrirArmazenamento();
     TEST_ASSERT_TRUE(s.emArmazenamento());
-    s.aplicar(Acao::Baixo);
     for (auto pedido : {Sistema::Pedido::Importar, Sistema::Pedido::Exportar}) {
         s.aplicar(Acao::Confirmar);
         TEST_ASSERT_FALSE(s.confirma());
@@ -511,7 +518,6 @@ void teste_texto_binario() {
 void teste_relogio_campos_circulares() {
     Menu::Estado menu;
     menu.aplicar(Menu::Acao::Numero5);
-    menu.aplicar(Menu::Acao::Baixo);
     TEST_ASSERT_TRUE(menu.dataHoraSelecionada());
     Menu::Sistema sistema;
     for (auto saida : {Menu::Acao::Confirmar, Menu::Acao::Voltar}) {
@@ -623,6 +629,8 @@ void teste_acoes_dependem_da_selecao() {
     const auto conferirOrdem = [&a](bool selecionado, const A::Item* itens, unsigned total) {
         a.abrir(selecionado);
         TEST_ASSERT_EQUAL_UINT(total, a.quantidade());
+        TEST_ASSERT_EQUAL_INT(A::NovaPasta, a.atual());
+        a.mover(false);
         for (unsigned i = 0; i < total; ++i) {
             TEST_ASSERT_EQUAL_INT(itens[i], a.atual());
             a.mover(true);
@@ -717,7 +725,6 @@ void teste_modulos_e_ferramentas() {
     using namespace Menu;
     Estado menu;
     menu.aplicar(Acao::Numero2);
-    menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.wifiSelecionado());
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.bluetoothSelecionado());
@@ -725,6 +732,8 @@ void teste_modulos_e_ferramentas() {
     TEST_ASSERT_TRUE(menu.emBluetooth());
     TEST_ASSERT_FALSE(menu.emUsb());
     TEST_ASSERT_EQUAL_UINT(5, menu.total());
+    TEST_ASSERT_TRUE(menu.enumeracaoBleSelecionada());
+    menu.aplicar(Acao::Cima);
     TEST_ASSERT_EQUAL_STRING("Voltar", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.enumeracaoBleSelecionada());
@@ -756,6 +765,8 @@ void teste_modulos_e_ferramentas() {
     menu.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(menu.emUsb());
     TEST_ASSERT_EQUAL_UINT(4, menu.total());
+    TEST_ASSERT_TRUE(menu.transferenciasSelecionada());
+    menu.aplicar(Acao::Cima);
     TEST_ASSERT_EQUAL_STRING("Voltar", menu.item(menu.linha()).nome);
     menu.aplicar(Acao::Baixo);
     TEST_ASSERT_TRUE(menu.transferenciasSelecionada());
@@ -769,10 +780,13 @@ void teste_modulos_e_ferramentas() {
     menu.aplicar(Acao::Voltar);
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Confirmar);
+    menu.aplicar(Acao::Cima);
     menu.aplicar(Acao::Confirmar);
     TEST_ASSERT_TRUE(menu.usbSelecionado());
     menu.aplicar(Acao::Voltar);
     menu.aplicar(Acao::Numero3);
+    TEST_ASSERT_TRUE(menu.relogioSelecionado());
+    menu.aplicar(Acao::Cima);
     const char* ferramentas[] = {"Voltar", "Relógio", "Reprodutor de áudio", "Gravador", "Diagnóstico"};
     for (auto nome : ferramentas) {
         TEST_ASSERT_EQUAL_STRING(nome, menu.item(menu.linha()).nome);
@@ -790,6 +804,7 @@ void teste_diagnostico_navegacao_e_consulta() {
     using namespace Diagnostico;
     Menu::Estado menu;
     menu.aplicar(Acao::Numero3);
+    menu.aplicar(Acao::Cima);
     menu.aplicar(Acao::Cima);
     TEST_ASSERT_TRUE(menu.diagnosticoSelecionado());
     Estado d;
