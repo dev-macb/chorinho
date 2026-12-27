@@ -67,3 +67,9 @@ O sinal inteiro é carregado na memória do canal 3 do RMT. O canal usa cinco bl
 Use `linhaLista` no menu e no formulário e `botaoGrade` nos controles. `moverGrade` percorre duas colunas. `botaoGrade` e `moverGrade` aceitam uma última célula larga, hoje sem uso. Ao mover o foco, repinte as duas células afetadas. Ao trocar de protocolo, repinte o protocolo e o endereço, cuja faixa muda.
 
 Os botões sem comando no perfil ficam cinza e não transmitem. Escolher o perfil vale como seleção do aparelho, por isso as grades enviam sem confirmação.
+
+## TV-B-Gone
+
+O catálogo embutido contém 137 entradas para as Américas e 138 para a Europa. O firmware decodifica um sinal por vez e usa o mesmo canal RMT de Controles, com 250 ms entre códigos. Uma frequência zero desativa a portadora para aquele sinal.
+
+Os dados foram adaptados do [TV-B-Gone Kit de Limor Fried e Mitch Altman (Adafruit)](https://github.com/adafruit/TV-B-Gone-kit/blob/4197eeb212aa34b5ad07efb0684102a93195da87/firmware/WORLDcodes.c). A tabela combina regiões e elimina quadros idênticos. Os dados adaptados seguem a licença [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

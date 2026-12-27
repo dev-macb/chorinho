@@ -97,7 +97,7 @@ namespace Telas {
              Infravermelho::atualizar();
              return false;
          }, desenhar<ControleIR::desenhar>, [] { return Entrada::DiretaComRolagem; },
-         [](Interrupcao motivo) { if (motivo == Interrupcao::Bloqueio) ControleIR::suspender(); },
+         [](Interrupcao motivo) { ControleIR::suspender(motivo == Interrupcao::Bloqueio); },
          ControleIR::sincronizarTeclas},
         {abrirDestino<Destino::Diagnostico, Diagnostico::abrir>, Diagnostico::aberto,
          tratarAcao<Diagnostico::tratar>, Diagnostico::verificar, desenhar<Diagnostico::desenhar>},

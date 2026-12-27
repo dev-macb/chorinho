@@ -7,6 +7,6 @@ namespace Menu {
         void desenhar();
         bool atualizar();
         void sincronizarTeclas();
-        void suspender();
+        void suspender(bool bloqueio);
     }
 }

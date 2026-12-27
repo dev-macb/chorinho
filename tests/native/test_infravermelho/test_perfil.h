@@ -1,5 +1,7 @@
 #pragma once
 #include <core/conectividade/PerfilIR.h>
+#include <fstream>
+#include <iterator>
 
 namespace TestePerfilIR {
     using namespace Infravermelho;
@@ -22,6 +24,25 @@ namespace TestePerfilIR {
 
     constexpr char inicio[] = "Filetype: IR signals file\nVersion: 1\n";
     constexpr uint16_t marca = Onda::marca;
+
+    inline void exemplos_do_cartao_sao_transmissiveis() {
+        const struct { Aparelho aparelho; const char* arquivo; unsigned minimo; } exemplos[] = {
+            {Aparelho::Tv, "tv/Hisense 32A4HAU.ir", 6}, {Aparelho::Tv, "tv/Samsung QN43Q60AAF.ir", 5},
+            {Aparelho::Som, "som/Bose Solo 5.ir", 4}, {Aparelho::Som, "som/Samsung HW-Q600A.ir", 4},
+            {Aparelho::Ar, "ar/Daikin ARC480A41.ir", 2}, {Aparelho::Ar, "ar/Midea MAW05R1WBL.ir", 2}
+        };
+        for (const auto& exemplo : exemplos) {
+            const auto caminho = std::string("exemplos/infravermelho/") + exemplo.arquivo;
+            std::ifstream arquivo(caminho, std::ios::binary);
+            TEST_ASSERT_TRUE_MESSAGE(arquivo.is_open(), exemplo.arquivo);
+            const std::string texto((std::istreambuf_iterator<char>(arquivo)), std::istreambuf_iterator<char>());
+            Perfil perfil;
+            TEST_ASSERT_TRUE_MESSAGE(ler(exemplo.aparelho, texto, perfil, 512), exemplo.arquivo);
+            const auto prontos = std::count_if(perfil.comandos.begin(), perfil.comandos.end(),
+                                               [](const Comando& comando) { return comando.onda.pronto(); });
+            TEST_ASSERT_TRUE_MESSAGE(prontos >= exemplo.minimo, exemplo.arquivo);
+        }
+    }
 
     // Lê os bits pela duração do espaço, a partir do cabeçalho.
     inline uint32_t bitsNec(const Onda& onda) {

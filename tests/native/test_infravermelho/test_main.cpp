@@ -1,3 +1,4 @@
+#include <core/conectividade/TvBGone.h>
 #include <unity.h>
 #include <core/interface/Grade.h>
 #include <core/conectividade/Infravermelho.h>
@@ -159,6 +160,64 @@ void quadros_nec() {
     verificar({Protocolo::NecEstendido, 0x0034, 0xa2}, 0x5da20034);
 }
 
+void catalogos_tv_cabem_no_rmt() {
+    using namespace Infravermelho::TvBGone;
+    TEST_ASSERT_EQUAL_UINT(137, total(Regiao::Americas));
+    TEST_ASSERT_EQUAL_UINT(138, total(Regiao::Europa));
+    for (auto regiao : {Regiao::Americas, Regiao::Europa}) {
+        bool temSinalSemPortadora = false;
+        for (unsigned i = 0; i < total(regiao); ++i) {
+            const auto sinal = onda(regiao, i);
+            TEST_ASSERT_TRUE(sinal.pronto());
+            TEST_ASSERT_TRUE(sinal.pulsos.front() & Onda::marca);
+            temSinalSemPortadora |= sinal.frequencia == 0;
+        }
+        TEST_ASSERT_TRUE(temSinalSemPortadora);
+        TEST_ASSERT_FALSE(onda(regiao, total(regiao)).pronto());
+    }
+}
+
+void sequencia_tv_avanca_apos_intervalo_e_conclui() {
+    using namespace Infravermelho::TvBGone;
+    Sequencia sequencia;
+    unsigned tentativas = 0;
+    auto enviar = [&](unsigned posicao) {
+        TEST_ASSERT_EQUAL_UINT(tentativas, posicao);
+        ++tentativas;
+        return true;
+    };
+    sequencia.iniciar(2, enviar);
+    TEST_ASSERT_FALSE(sequencia.atualizar(0, Estado::Enviando, enviar));
+    const uint32_t fim = UINT32_MAX - 1;
+    TEST_ASSERT_TRUE(sequencia.atualizar(fim, Estado::Enviado, enviar));
+    sequencia.atualizar(fim + 249, Estado::Enviado, enviar);
+    TEST_ASSERT_EQUAL_UINT(1, tentativas);
+    sequencia.atualizar(fim + 250, Estado::Enviado, enviar);
+    TEST_ASSERT_EQUAL_UINT(2, tentativas);
+    TEST_ASSERT_TRUE(sequencia.atualizar(300, Estado::Enviado, enviar));
+    TEST_ASSERT_EQUAL_UINT(2, sequencia.enviados);
+    TEST_ASSERT_TRUE(sequencia.fase == Sequencia::Fase::Concluida);
+    TEST_ASSERT_FALSE(sequencia.atualizar(1000, Estado::Enviado, enviar));
+}
+
+void sequencia_tv_interrompe_em_cancelamento_ou_falha() {
+    using namespace Infravermelho::TvBGone;
+    Sequencia sequencia;
+    auto enviar = [](unsigned posicao) { return posicao == 0; };
+    sequencia.iniciar(2, enviar);
+    TEST_ASSERT_TRUE(sequencia.atualizar(0, Estado::Enviado, enviar));
+    TEST_ASSERT_TRUE(sequencia.cancelar());
+    TEST_ASSERT_FALSE(sequencia.atualizar(250, Estado::Enviado, enviar));
+    TEST_ASSERT_TRUE(sequencia.fase == Sequencia::Fase::Cancelada);
+    sequencia.iniciar(2, enviar);
+    TEST_ASSERT_TRUE(sequencia.atualizar(0, Estado::Enviado, enviar));
+    TEST_ASSERT_TRUE(sequencia.atualizar(250, Estado::Enviado, enviar));
+    TEST_ASSERT_TRUE(sequencia.fase == Sequencia::Fase::Falha);
+    sequencia.iniciar(2, enviar);
+    TEST_ASSERT_TRUE(sequencia.atualizar(0, Estado::Falha, enviar));
+    TEST_ASSERT_TRUE(sequencia.fase == Sequencia::Fase::Falha);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(foco_da_grade);
@@ -174,5 +233,9 @@ int main() {
     RUN_TEST(TestePerfilIR::perfil_de_ar_guarda_os_sinais_brutos);
     RUN_TEST(TestePerfilIR::perfil_respeita_os_limites);
     RUN_TEST(TestePerfilIR::catalogo_filtra_e_ordena);
+    RUN_TEST(TestePerfilIR::exemplos_do_cartao_sao_transmissiveis);
+    RUN_TEST(catalogos_tv_cabem_no_rmt);
+    RUN_TEST(sequencia_tv_avanca_apos_intervalo_e_conclui);
+    RUN_TEST(sequencia_tv_interrompe_em_cancelamento_ou_falha);
     return UNITY_END();
 }
