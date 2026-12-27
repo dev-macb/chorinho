@@ -51,7 +51,7 @@ O firmware verifica a escrita em `chorinho.tmp` antes de substituir o arquivo an
 
 Em **Configurações → Conectividade**, use as setas verticais para escolher Wi-Fi ou Bluetooth e Enter para ligar ou desligar. Voltar e Esc retornam a Configurações. A tela indica o estado de cada rádio. A mudança vale na hora e é salva na NVS para ser reaplicada nos próximos boots. Ambos começam desligados.
 
-O Wi-Fi funciona em modo estação. Bluetooth ativa o controlador BLE do ESP32-S3. Ligar um rádio não inicia conexão, anúncio, busca ou pareamento. Se a gravação falhar, o firmware tenta desfazer a mudança e exibe um aviso.
+O Wi-Fi funciona em modo estação. Desligá-lo encerra a [conexão](wifi.md#conexão). Bluetooth ativa o controlador BLE do ESP32-S3. Ligar um rádio não inicia conexão, anúncio, busca ou pareamento. Se a gravação falhar, o firmware tenta desfazer a mudança e exibe um aviso.
 
 ## Sobre
 

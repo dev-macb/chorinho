@@ -2,7 +2,7 @@
 
 ## Wi-Fi e Bluetooth
 
-[Conectividade.cpp](../../src/services/conectividade/Conectividade.cpp) liga e desliga o Wi-Fi em modo estação e o controlador BLE. Ligar um rádio não inicia busca, anúncio nem conexão. Não há credenciais de Wi-Fi no firmware, e `WiFi.persistent(false)` impede que o SDK grave configurações próprias.
+[Conectividade.cpp](../../src/services/conectividade/Conectividade.cpp) liga e desliga o Wi-Fi em modo estação e o controlador BLE. Ligar um rádio não inicia busca, anúncio nem conexão. O firmware não guarda credenciais de Wi-Fi, e `WiFi.persistent(false)` impede que o SDK grave configurações próprias.
 
 `alternar` aplica a mudança, grava a preferência e desfaz a mudança se a gravação falhar:
 
@@ -38,3 +38,13 @@ O callback de término publica o motivo em um atômico. O loop copia os resultad
 Se o Wi-Fi estava desligado, o serviço o liga para a busca e o desliga ao terminar, cancelar ou falhar. A preferência salva não muda.
 
 Ao cancelar, o serviço interrompe a busca e espera até 100 ms pelo evento de término. Desligar o rádio antes desse evento deixaria a biblioteca no estado de busca até vencer o prazo dela.
+
+## Conexão Wi-Fi
+
+[ConexaoWifi.cpp](../../src/services/conectividade/ConexaoWifi.cpp) conecta a uma rede por vez. As etapas e os prazos ficam em `Wifi::Conexao`, no `core`. `ConexaoWifi::atualizar` roda em toda passagem do `loop()`, mesmo com a tela fechada, no bloqueio e durante avisos.
+
+Os eventos do driver chegam em outra tarefa e entram em uma fila, que preserva a ordem. Eles não informam a tentativa a que pertencem. Por isso, uma tentativa nova espera a confirmação da desconexão anterior, por até 2 s.
+
+Na primeira queda desde o boot, o Arduino-ESP32 conecta de novo sozinho, mesmo com `setAutoReconnect(false)`. Durante uma tentativa, o serviço ignora essa primeira falha e espera a segunda resposta. Nos outros casos, interrompe a repetição. Revise esse trecho ao atualizar a plataforma.
+
+A senha passa direto da tela para o driver. O campo é apagado em seguida, e a configuração do driver é limpa ao desconectar, falhar ou perder a rede. A serial registra somente o código do motivo. Se o Wi-Fi estava desligado antes da conexão, ele volta a ser desligado no fim.

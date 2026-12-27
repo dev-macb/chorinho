@@ -83,7 +83,11 @@ namespace Telas {
          nullptr, [](Interrupcao motivo) { if (motivo != Interrupcao::TelaApagada) EnumeracaoBle::ocultar(); }},
         {abrirDestino<Destino::Wifi, RedesWifi::abrir>, RedesWifi::aberta,
          tratarAcao<RedesWifi::tratar>, RedesWifi::atualizar, desenhar<RedesWifi::desenhar>,
-         nullptr, [](Interrupcao motivo) { if (motivo != Interrupcao::TelaApagada) RedesWifi::ocultar(); }},
+         [] { return RedesWifi::digitando() ? Entrada::Direta : Entrada::Acoes; },
+         [](Interrupcao motivo) {
+             if (motivo != Interrupcao::TelaApagada) RedesWifi::ocultar();
+             if (motivo == Interrupcao::Bloqueio) RedesWifi::suspender();
+         }, RedesWifi::retomar, false, RedesWifi::editar},
         {abrirDestino<Destino::Gravador, Gravador::abrir>, Gravador::aberto,
          tratarAcao<Gravador::tratar>, Gravador::atualizar, desenhar<Gravador::desenhar>,
          nullptr, [](Interrupcao motivo) { if (motivo == Interrupcao::Bloqueio) Gravador::interromper(); }},

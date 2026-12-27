@@ -8,4 +8,27 @@ Use cima e baixo para percorrer a lista e Enter para ver nome, sinal, canal e au
 
 Se o Wi-Fi estiver desligado, ele é ligado só durante a busca. A opção salva em **Configurações → Conectividade** não muda. Uma busca já iniciada pode terminar durante o bloqueio, e o resultado fica disponível ao voltar.
 
-A conexão às redes ainda não está disponível.
+## Conectar
+
+Nos detalhes de uma rede, pressione Enter. Redes abertas conectam direto. As demais pedem a senha, de 8 a 63 caracteres:
+
+- a senha aparece oculta, e **Tab** mostra ou oculta;
+- Fn com as setas move o cursor;
+- a tecla de crase é o Esc do aparelho, por isso uma senha com `` ` `` não pode ser digitada.
+
+O Chorinho aceita redes abertas, WPA2 e WPA3 pessoais. Redes que exigem usuário e senha ou uma página de login não são suportadas. Esc cancela a tentativa, que dura até 20 segundos.
+
+| Mensagem | O que fazer |
+|---|---|
+| Senha recusada | Digite de novo. Sinal fraco também pode causar essa recusa |
+| Rede não encontrada | Aproxime-se do roteador e busque de novo |
+| Tempo esgotado | A rede não respondeu. Tente de novo |
+| A rede não forneceu IP | Confira o DHCP do roteador |
+
+## Conexão
+
+Com uma rede conectada, **Módulos → Wi-Fi** abre direto nela e mostra nome, endereço IP e sinal. Escolha **Buscar redes** ou **Desconectar**.
+
+Sair da tela, bloquear ou apagar a tela mantém a conexão. Ela termina ao desconectar, ao desligar o Wi-Fi em **Configurações → Conectividade** ou ao reiniciar. Se a rede cair, o Chorinho avisa e não tenta conectar de novo sozinho.
+
+A senha não é guardada e precisa ser digitada a cada conexão. O bloqueio apaga uma senha em digitação.

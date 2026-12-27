@@ -7,6 +7,7 @@
 #include "ui/telas/relogio/Relogio.h"
 #include "config/Preferencias.h"
 #include "services/armazenamento/Cartao.h"
+#include "services/conectividade/ConexaoWifi.h"
 #include "services/conectividade/Conectividade.h"
 #include "services/sistema/Energia.h"
 #include "services/sistema/Relogio.h"
@@ -138,6 +139,7 @@ namespace EventosGlobais {
 
     Resultado atualizar(Acao& anterior, Acao (*lerTeclado)()) {
         Tempo::atualizar();
+        ConexaoWifi::atualizar();
         const auto aviso = Tempo::motor.aviso();
         using Conectividade::Radio;
         using Energia::Atividade;

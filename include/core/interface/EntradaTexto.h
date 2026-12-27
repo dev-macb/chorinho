@@ -15,6 +15,11 @@ public:
         pos = tamanho;
         return true;
     }
+    // Apaga todos os bytes, inclusive os que sobraram depois do fim do texto.
+    void limpar() {
+        memset(valor, 0, sizeof valor);
+        pos = 0;
+    }
     void inicio() { pos = 0; }
     void fim() { pos = strlen(valor); }
     void esquerda() {

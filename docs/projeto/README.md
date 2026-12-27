@@ -12,7 +12,7 @@ Escopo planejado para o MVP e o que falta para concluí-lo. O estado atual do fi
 
 A fundação está implementada e falta a validação completa na placa. Além do escopo original, o firmware tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth, transferências do microSD por USB e tela de bloqueio animada.
 
-O módulo Apps carrega programas Lua do microSD e inclui exemplos para a API 1. A busca e a conexão Wi-Fi, o painel de GPIO, o terminal e os comandos pela serial seguem no escopo futuro.
+O módulo Apps carrega programas Lua do microSD e inclui exemplos para a API 1. O painel de GPIO, o terminal e os comandos pela serial seguem no escopo futuro.
 
 ## Visão e objetivo
 
