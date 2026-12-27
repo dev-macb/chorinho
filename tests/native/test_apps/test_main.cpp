@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
+#include "test_ciclo.h"
 #include "test_formatos.h"
 
 using Apps::MotorLua;
@@ -155,12 +156,16 @@ int main(int, char**) {
     RUN_TEST(memoria_volta_a_zero);
     RUN_TEST(ambiente_restrito);
     RUN_TEST(chamada_curta_confere_o_prazo_ao_voltar);
+    RUN_TEST(TesteCiclo::tecla_do_sistema_espera_soltar);
+    RUN_TEST(TesteCiclo::tempo_ignora_as_pausas);
+    RUN_TEST(TesteCiclo::dt_respeita_intervalo_e_limite);
     RUN_TEST(TesteFormatos::manifesto_limites);
     RUN_TEST(TesteFormatos::manifesto_formatos_invalidos);
     RUN_TEST(TesteFormatos::config_padrao_e_serializacao);
     RUN_TEST(TesteFormatos::catalogo_situacoes_e_ordem);
     RUN_TEST(TesteFormatos::catalogo_avisa_excesso);
     RUN_TEST(TesteFormatos::visibilidade_respeita_ids_e_limite);
+    RUN_TEST(TesteFormatos::remocao_esquece_o_app);
     RUN_TEST(TesteApiLua::callbacks_e_desenho);
     RUN_TEST(TesteApiLua::require_cache_e_erros);
     RUN_TEST(TesteApiLua::argumentos_invalidos);
@@ -168,5 +173,6 @@ int main(int, char**) {
     RUN_TEST(TesteApiLua::salvos_recusa_formatos_invalidos);
     RUN_TEST(TesteApiLua::recupera_backup_da_gravacao);
     RUN_TEST(TesteApiLua::apaga_dados_e_copias);
+    RUN_TEST(TesteApiLua::leitura_distingue_as_falhas);
     return UNITY_END();
 }

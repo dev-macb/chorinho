@@ -223,4 +223,30 @@ namespace TesteApiLua {
         fs::remove(base + "2.json");
         TEST_ASSERT_TRUE(fs::remove(pasta));
     }
+
+    inline void leitura_distingue_as_falhas() {
+        namespace fs = std::filesystem;
+        using L = ArquivoSeguro::Leitura;
+        const auto identificador = std::chrono::steady_clock::now().time_since_epoch().count();
+        const auto pasta = fs::temp_directory_path() / ("chorinho-leitura-" + std::to_string(identificador));
+        TEST_ASSERT_TRUE(fs::create_directory(pasta));
+        const std::string base = (pasta / "config").string(), arquivo = base + ".json";
+        std::string texto = "anterior";
+        TEST_ASSERT_EQUAL_INT(int(L::Ausente), int(ArquivoSeguro::lerArquivo(arquivo, 4, texto)));
+        TEST_ASSERT_TRUE(texto.empty());
+        TEST_ASSERT_TRUE(ArquivoSeguro::gravar(base, "12345", [] { return true; }));
+        TEST_ASSERT_EQUAL_INT(int(L::Lido), int(ArquivoSeguro::lerArquivo(arquivo, 5, texto)));
+        TEST_ASSERT_EQUAL_STRING("12345", texto.c_str());
+        // O catálogo reconhece um manifesto grande pelo byte excedente.
+        TEST_ASSERT_EQUAL_INT(int(L::Grande), int(ArquivoSeguro::lerArquivo(arquivo, 3, texto)));
+        TEST_ASSERT_EQUAL_UINT(4, texto.size());
+        TEST_ASSERT_EQUAL_INT(int(L::Grande), int(ArquivoSeguro::ler(base, 3, texto)));
+        TEST_ASSERT_TRUE(texto.empty());
+        fs::remove(arquivo);
+        TEST_ASSERT_TRUE(fs::create_directory(arquivo));
+        TEST_ASSERT_EQUAL_INT(int(L::Invalido), int(ArquivoSeguro::lerArquivo(arquivo, 5, texto)));
+        TEST_ASSERT_TRUE(texto.empty());
+        fs::remove(arquivo);
+        TEST_ASSERT_TRUE(fs::remove(pasta));
+    }
 }

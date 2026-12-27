@@ -6,7 +6,7 @@ O Chorinho descobre e executa apps Lua copiados para `/apps` no microSD. O [manu
 
 | Local | Responsabilidade |
 |---|---|
-| [`include/core/apps`](../../include/core/apps) | Validação do manifesto e da configuração, classificação e ordenação do catálogo |
+| [`include/core/apps`](../../include/core/apps) | Validação do manifesto e da configuração, classificação e ordenação do catálogo. `CicloApp` controla teclas, pausas e tempo do app aberto |
 | [`AppsSD`](../../src/services/apps/AppsSD.cpp) | Acesso a arquivos do app, atualização do catálogo, gravação da configuração e remoção protegida |
 | [`MotorLua`](../../src/services/apps/MotorLua.cpp) | Estado Lua, alocador limitado, bibliotecas disponíveis, chamada protegida e prazo de execução |
 | [`ApiLua`](../../src/services/apps/ApiLua.cpp) e [`SalvosLua`](../../src/services/apps/SalvosLua.cpp) | Funções expostas à Lua, carregamento de módulos e conversão entre tabelas e JSON |

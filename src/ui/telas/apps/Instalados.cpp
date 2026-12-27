@@ -4,6 +4,7 @@
 #include "services/apps/AppsSD.h"
 #include "services/armazenamento/TarefaSD.h"
 #include "ui/componentes/Lista.h"
+#include <core/interface/QuebraTexto.h>
 
 namespace AppsInstalados {
     using namespace Menu;
@@ -227,21 +228,8 @@ namespace AppsInstalados {
         const char* inicio = erroApp;
         for (int y = 29; *inicio && y <= 109; y += 16) {
             char trecho[sizeof erroApp];
-            size_t tamanho = 0;
-            while (*inicio && *inicio != '\n') {
-                const char* fim = inicio + 1;
-                while ((*fim & 0xc0) == 0x80) ++fim;
-                const size_t bytes = fim - inicio;
-                if (tamanho + bytes >= sizeof trecho) break;
-                memcpy(trecho + tamanho, inicio, bytes);
-                trecho[tamanho + bytes] = 0;
-                if (tamanho && display.textWidth(trecho) > Layout::util) break;
-                tamanho += bytes;
-                inicio = fim;
-            }
-            trecho[tamanho] = 0;
+            inicio = quebrarLinha(inicio, trecho, cabeNaLinha, false);
             nomeLimitado(trecho, Layout::margem, y, Layout::util);
-            if (*inicio == '\n') ++inicio;
         }
         dica(falhaGravacao && erroExecucao ? "Falha ao salvar   Enter / Esc: voltar" : "Enter / Esc: voltar");
     }

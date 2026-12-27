@@ -1,24 +1,21 @@
 #include <unity.h>
-#include <services/apps/ApiLua.h>
-#include <services/apps/MotorLua.h>
+#include "../comum/PacoteApp.h"
 #include <services/apps/SalvosLua.h>
 #include <algorithm>
-#include <chrono>
 #include <cstdio>
-#include <cstring>
 #include <string>
 #include <vector>
 
 using Apps::ApiLua;
 using Apps::MotorLua;
+using PacoteApp::limites;
+using PacoteApp::relogio;
 
 void setUp() {}
 void tearDown() {}
 
 namespace {
-    // As estruturas da VM ocupam mais memória por ponteiro no host de 64 bits.
-    constexpr Apps::Limites limites{(sizeof(void*) > 4 ? 96u : 64u) * 1024, 2000, 250};
-    constexpr uint16_t claro = 0xe77e, metal = 0x001f;
+    constexpr uint16_t claro = PacoteApp::tema.texto, metal = 0x001f;
     constexpr int base = 113;
 
     // Quadro mínimo: guarda os textos e pinta os retângulos cheios.
@@ -48,38 +45,12 @@ namespace {
         }
     }
 
-    uint32_t relogio() {
-        using namespace std::chrono;
-        return uint32_t(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
-    }
-
-    std::string lerArquivo(const std::string& nome) {
-        std::string raiz = __FILE__;
-        raiz.erase(raiz.find_last_of("/\\") + 1);
-        std::string texto;
-        for (const auto& pasta : {std::string(), raiz + "../../../"}) {
-            FILE* f = fopen((pasta + "exemplos/apps/chaveiro/" + nome).c_str(), "rb");
-            if (!f) continue;
-            char bloco[1024];
-            for (size_t n; (n = fread(bloco, 1, sizeof bloco, f)) > 0;) texto.append(bloco, n);
-            fclose(f);
-            break;
-        }
-        return texto;
-    }
-
-    const char* lerModulo(const char* nome, Apps::CodigoLua& codigo) {
-        const auto texto = lerArquivo(std::string("lib/") + nome + ".lua");
-        if (texto.empty() || texto.size() > Apps::limiteModulo) return "módulo indisponível";
-        codigo.tamanho = texto.size();
-        codigo.texto.reset(new char[codigo.tamanho]);
-        memcpy(codigo.texto.get(), texto.data(), codigo.tamanho);
-        return nullptr;
-    }
+    std::string lerArquivo(const char* nome) { return PacoteApp::lerArquivo("chaveiro", nome); }
+    const char* lerModulo(const char* nome, Apps::CodigoLua& codigo) { return PacoteApp::lerModulo("chaveiro", nome, codigo); }
 
     struct Sessao {
         Apps::DadosSalvos salvos;
-        ApiLua api{{0x0882, claro, 0x8cb3, 0x3dff, 0xfd20, 0x47ec, 0xf986},
+        ApiLua api{PacoteApp::tema,
             desenhar, largura, [](const char*) { return false; }, relogio, lerModulo, [](const char*, size_t) {},
             false, true, 0, nullptr, nullptr, &salvos};
         MotorLua motor{limites};
@@ -335,6 +306,26 @@ void continua_de_onde_parou() {
     TEST_ASSERT_FALSE(segunda.salvos.pendente);
 }
 
+void medidas_livres_sobrevivem_a_outro_formato() {
+    Sessao primeira;
+    primeira.iniciar();
+    primeira.formato(16);
+    primeira.tecla("baixo");
+    primeira.tecla("direita");
+    TEST_ASSERT_TRUE(naTela("< 6,1 mm >"));
+    primeira.tecla("enter");
+    // A lista abre no formato atual, e o seguinte ao último é o primeiro.
+    primeira.formato(1);
+    TEST_ASSERT_TRUE(naTela("Y2"));
+    primeira.conferir(primeira.motor.chamar("encerrar"));
+
+    Sessao segunda(primeira.salvos.json);
+    segunda.iniciar();
+    TEST_ASSERT_TRUE(naTela("Y2"));
+    segunda.formato(16);
+    TEST_ASSERT_TRUE(naTela("6,1 mm"));
+}
+
 void vinte_chaves_cabem_no_limite() {
     Sessao s;
     s.iniciar();
@@ -397,6 +388,7 @@ int main(int, char**) {
     RUN_TEST(todos_os_formatos_abrem);
     RUN_TEST(salva_abre_substitui_e_exclui);
     RUN_TEST(continua_de_onde_parou);
+    RUN_TEST(medidas_livres_sobrevivem_a_outro_formato);
     RUN_TEST(vinte_chaves_cabem_no_limite);
     RUN_TEST(dados_estranhos_sao_ignorados);
     return UNITY_END();

@@ -4,6 +4,7 @@
 #include "ui/componentes/Confirmacao.h"
 #include "ui/componentes/Lista.h"
 #include <core/interface/Confirmacao.h>
+#include <core/interface/QuebraTexto.h>
 #include <cstdio>
 
 namespace AppsGerenciar {
@@ -69,7 +70,11 @@ namespace AppsGerenciar {
 
     static bool remover() {
         switch (AppsSD::remover(pastaAcao)) {
-            case AppsSD::Remocao::Removido: break;
+            case AppsSD::Remocao::Removido:
+                // Um config.json inválido só é substituído com confirmação.
+                if (leitura.estadoConfig == Apps::EstadoConfig::Valida && Apps::esquecerApp(novaConfig, pastaAcao) &&
+                    !AppsSD::gravarConfig(novaConfig)) avisoOperacao = "App removido. Falha em config.json";
+                break;
             case AppsSD::Remocao::NomeInvalido: avisoOperacao = "Nome de pasta inválido"; break;
             case AppsSD::Remocao::Profundidade: avisoOperacao = "A pasta excede quatro níveis"; break;
             case AppsSD::Remocao::Falha: avisoOperacao = "Remoção incompleta. Confira a pasta"; break;
@@ -135,7 +140,7 @@ namespace AppsGerenciar {
                 case Cartao::Situacao::Sucesso:
                     ultimaConsulta = agora;
                     reencontrar();
-                    if (op == Cartao::Operacao::SalvarConfig) novaConfig = Apps::ConfigApps{};
+                    if (op == Cartao::Operacao::SalvarConfig || op == Cartao::Operacao::Excluir) novaConfig = Apps::ConfigApps{};
                     if (avisoOperacao) return avisar(avisoOperacao, retorno);
                     tela = retorno;
                     return true;
@@ -221,6 +226,7 @@ namespace AppsGerenciar {
             case EscolhaConfirmacao::Resultado::Confirmar:
                 if (config) return iniciar(Cartao::Operacao::SalvarConfig, salvarConfig, retorno);
                 pastaAcao = selecionado().pasta;
+                novaConfig = leitura.config;
                 return dados ? iniciar(Cartao::Operacao::Excluir, apagarDados, Tela::Acoes)
                              : iniciar(Cartao::Operacao::Excluir, remover, Tela::Projetos);
         }
@@ -341,29 +347,9 @@ namespace AppsGerenciar {
         display.setTextColor(Tema::texto);
         while (*inicio && visiveis < linhas) {
             char trecho[241];
-            const char* fim = inicio;
-            const char* espaco = nullptr;
-            while (*fim) {
-                const char* proximo = fim + 1;
-                while ((*proximo & 0xc0) == 0x80) ++proximo;
-                const auto bytes = proximo - inicio;
-                memcpy(trecho, inicio, bytes);
-                trecho[bytes] = 0;
-                if (fim != inicio && display.textWidth(trecho) > Layout::util) {
-                    if (espaco) fim = espaco;
-                    break;
-                }
-                if (*fim == ' ' && fim != inicio) espaco = fim;
-                fim = proximo;
-            }
-            if (num++ >= paginaDetalhes) {
-                const auto bytes = fim - inicio;
-                memcpy(trecho, inicio, bytes);
-                trecho[bytes] = 0;
+            inicio = quebrarLinha(inicio, trecho, cabeNaLinha, true);
+            if (num++ >= paginaDetalhes)
                 display.drawString(trecho, Layout::margem, (motivo ? 80 : 64) + 13 * visiveis++);
-            }
-            inicio = fim;
-            while (*inicio == ' ') ++inicio;
         }
         maisDetalhes = *inicio != 0;
         dica(maisDetalhes || paginaDetalhes ? "↑ ↓: descrição   Enter: ações   Esc: voltar" : "Enter: ações   Esc: voltar");

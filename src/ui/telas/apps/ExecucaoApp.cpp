@@ -4,6 +4,7 @@
 #include "services/audio/Som.h"
 #include "services/sistema/Entrada.h"
 #include "ui/Tema.h"
+#include <core/apps/CicloApp.h>
 #include <Arduino.h>
 #include <algorithm>
 #include <cstring>
@@ -12,12 +13,11 @@ namespace ExecucaoApp {
     static Apps::MotorLua motor(Apps::Limites{64 * 1024, 2000, 250});
     static const std::string* pasta;
     static const char* falha;
-    static uint64_t anteriores, bloqueadas;
-    static uint32_t tempoAtivo, ultimoTempo, ultimaAtualizacao;
-    static bool suspenso, somPermitido;
+    static Apps::CicloApp ciclo;
+    static bool somPermitido;
 
     static uint32_t relogio() { return millis(); }
-    static uint32_t tempo() { return tempoAtivo + (suspenso ? 0 : millis() - ultimoTempo); }
+    static uint32_t tempo() { return ciclo.tempo(millis()); }
 
     static const char* nomeEspecial(uint8_t base) {
         switch (base) {
@@ -41,7 +41,7 @@ namespace ExecucaoApp {
     static bool pressionada(const char* nome) {
         for (unsigned i = 0; i < Entrada::quantidade(); ++i) {
             const auto tecla = Entrada::tecla(i);
-            if (tecla.base == '`' || (tecla.mascara & bloqueadas)) continue;
+            if (tecla.base == '`' || ciclo.bloqueada(tecla.mascara)) continue;
             const char* especial = nomeEspecial(tecla.base);
             if (especial && !strcmp(nome, especial)) return true;
             if (imprimivel(tecla) && !nome[1] && (uint8_t(nome[0]) == tecla.caractere || uint8_t(nome[0]) == tecla.base))
@@ -60,7 +60,7 @@ namespace ExecucaoApp {
     }
 
     static void tocarTom(unsigned frequencia, unsigned duracao) {
-        if (somPermitido && !suspenso && Som::volume() && Som::iniciar())
+        if (somPermitido && !ciclo.suspenso() && Som::volume() && Som::iniciar())
             Som::tocarTom(Som::Canal::Apps, frequencia, duracao);
     }
 
@@ -71,8 +71,6 @@ namespace ExecucaoApp {
         QuadroApp::desenhar, QuadroApp::larguraTexto, pressionada, tempo, lerModulo, imprimir,
         false, false, 0, tocarTom, pararSom, nullptr
     };
-
-    static void sincronizar() { anteriores = bloqueadas = Entrada::mapa(); }
 
     void liberar() {
         pararSom();
@@ -110,10 +108,7 @@ namespace ExecucaoApp {
         api.modulos = 0;
         api.salvos = &dados;
         somPermitido = som;
-        tempoAtivo = 0;
-        ultimoTempo = millis();
-        suspenso = false;
-        sincronizar();
+        ciclo.abrir(millis(), Entrada::mapa());
         if (!QuadroApp::criar()) {
             falha = "Sem memória para o quadro";
             return falhar();
@@ -123,40 +118,34 @@ namespace ExecucaoApp {
         if (api.sair) return sair();
         if (!motor.iniciar()) return falhar();
         api.carregando = false;
-        ultimaAtualizacao = millis();
+        ciclo.concluirAbertura(millis());
         return api.sair ? sair() : desenhar();
     }
 
     Resultado suspender() {
-        if (suspenso) return Resultado::Ativo;
-        tempoAtivo = tempo();
-        suspenso = true;
+        if (ciclo.suspenso()) return Resultado::Ativo;
+        ciclo.suspender(millis(), Entrada::mapa());
         pararSom();
-        sincronizar();
         if (!motor.chamar("pausar")) return falhar();
         return api.sair ? sair() : Resultado::Ativo;
     }
 
     Resultado retomar() {
-        if (!suspenso) return Resultado::Ativo;
-        suspenso = false;
-        ultimoTempo = ultimaAtualizacao = millis();
-        sincronizar();
+        if (!ciclo.suspenso()) return Resultado::Ativo;
+        ciclo.retomar(millis(), Entrada::mapa());
         if (!motor.chamar("retomar")) return falhar();
         return api.sair ? sair() : desenhar();
     }
 
     Resultado atualizar() {
-        if (suspenso) return retomar();
+        if (ciclo.suspenso()) return retomar();
         const auto agora = millis();
-        const uint64_t teclas = Entrada::mapa();
-        const uint64_t novas = teclas & ~anteriores;
-        anteriores = teclas;
-        bloqueadas &= teclas;
+        const uint64_t novas = ciclo.lerTeclas(Entrada::mapa());
         bool redesenhar = false;
         for (unsigned i = 0; i < Entrada::quantidade(); ++i) {
             const auto tecla = Entrada::tecla(i);
-            if (tecla.base == '`') return sair();
+            // O Esc que fechou um aviso só volta a valer depois de solto.
+            if (tecla.base == '`' && !ciclo.bloqueada(tecla.mascara)) return sair();
         }
         for (unsigned i = 0; i < Entrada::quantidade(); ++i) {
             const auto tecla = Entrada::tecla(i);
@@ -169,11 +158,9 @@ namespace ExecucaoApp {
             redesenhar = true;
         }
 
-        const auto dt = agora - ultimaAtualizacao;
-        if (dt >= 34) {
-            ultimaAtualizacao = agora;
+        if (const uint32_t dt = ciclo.avancar(agora)) {
             bool pediuQuadro;
-            if (!motor.atualizar(std::min<uint32_t>(dt, 100) / 1000.0f, pediuQuadro)) return falhar();
+            if (!motor.atualizar(dt / 1000.0f, pediuQuadro)) return falhar();
             if (api.sair) return sair();
             redesenhar |= pediuQuadro;
         }

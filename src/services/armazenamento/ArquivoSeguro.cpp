@@ -14,28 +14,27 @@ namespace ArquivoSeguro {
         return S_ISREG(st.st_mode) ? Tipo::Regular : Tipo::Erro;
     }
 
-    Leitura ler(const std::string& base, size_t limite, std::string& texto) {
+    Leitura lerArquivo(const std::string& caminho, size_t limite, std::string& texto) {
         texto.clear();
-        auto caminho = base + ".json";
-        auto encontrado = tipo(caminho.c_str());
-        if (encontrado == Tipo::Ausente) {
-            caminho = base + ".bak";
-            encontrado = tipo(caminho.c_str());
-        }
-        if (encontrado == Tipo::Ausente) return Leitura::Ausente;
-        if (encontrado != Tipo::Regular) return Leitura::Erro;
+        struct stat st;
+        if (stat(caminho.c_str(), &st) != 0) return errno == ENOENT ? Leitura::Ausente : Leitura::Erro;
+        if (!S_ISREG(st.st_mode)) return Leitura::Invalido;
         FILE* f = fopen(caminho.c_str(), "rb");
         if (!f) return Leitura::Erro;
         texto.resize(limite + 1);
         const size_t lidos = fread(&texto[0], 1, texto.size(), f);
-        const bool ok = !ferror(f);
+        const bool leu = !ferror(f);
         const bool fechou = fclose(f) == 0;
-        if (!ok || !fechou || lidos > limite) {
-            texto.clear();
-            return ok && fechou ? Leitura::Grande : Leitura::Erro;
-        }
-        texto.resize(lidos);
-        return Leitura::Lido;
+        texto.resize(leu && fechou ? lidos : 0);
+        if (!leu || !fechou) return Leitura::Erro;
+        return lidos > limite ? Leitura::Grande : Leitura::Lido;
+    }
+
+    Leitura ler(const std::string& base, size_t limite, std::string& texto) {
+        auto resultado = lerArquivo(base + ".json", limite, texto);
+        if (resultado == Leitura::Ausente) resultado = lerArquivo(base + ".bak", limite, texto);
+        if (resultado != Leitura::Lido) texto.clear();
+        return resultado;
     }
 
     static bool conferir(const char* caminho, const std::string& texto) {
