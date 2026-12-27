@@ -1,0 +1,27 @@
+Filetype: IR signals file
+Version: 1
+# Códigos da Flipper-IRDB (CC0): SoundBars/JBL/JBL_CINEMA_SB150.ir
+#
+name: Power
+type: parsed
+protocol: NECext
+address: 86 FF 00 00
+command: 1B E4 00 00
+#
+name: Mute
+type: parsed
+protocol: NECext
+address: 86 FF 00 00
+command: 2A D5 00 00
+#
+name: Vol_up
+type: parsed
+protocol: NECext
+address: 86 FF 00 00
+command: 14 EB 00 00
+#
+name: Vol_dn
+type: parsed
+protocol: NECext
+address: 86 FF 00 00
+command: 13 EC 00 00

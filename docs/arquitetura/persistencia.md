@@ -7,6 +7,8 @@
 | Ajustes antigos | NVS, chaves `brilho`, `volume`, `inatividade`, `wifi` e `ble` | Lidos somente enquanto `perfil` não existir |
 | Cópia do perfil | `/chorinho.json` no SD | Exportação e importação manuais |
 | Áudio, scripts e arquivos | SD | `/audio` e `/scripts` |
+| Configuração global dos apps | `/apps/config.json` no SD | Som, ordem e apps ocultos |
+| Estado de um app | `/apps/<id>/salvos/estado.json` no SD | JSON de até 4 KiB por app |
 | Vínculos Bluetooth | NVS, mantida pelo NimBLE | Fora do espaço `chorinho` |
 
 **Restaurar padrões** limpa todo o espaço `chorinho`, inclusive os alarmes. Hora do sistema, contagens, sonecas e sessões ficam na RAM. O SPIFFS é apenas consultado.
@@ -69,3 +71,11 @@ Para acrescentar um campo, altere `Perfil`, `valido`, `ler` e `escrever`. Torne-
 Nos três casos, a próxima exportação pede a recuperação manual.
 
 A importação lê o arquivo, valida e grava na NVS. A interface reinicia o aparelho em seguida. Um perfil inválido não altera a NVS.
+
+## Configuração e dados dos apps
+
+`/apps/config.json` contém `versao` igual a `1`, `som` booleano e as listas `ordem` e `ocultos`, com até 32 IDs cada. A configuração tem até 4 KiB. Os padrões deixam o som ligado e usam listas vazias. IDs repetidos contam pela primeira ocorrência. IDs de apps ausentes são ignorados no catálogo. **Gerenciar** solicita confirmação antes de substituir uma configuração inválida.
+
+A [API 1](../apps/README.md#dados-salvos) valida os tipos e o limite do estado antes de agendar uma gravação. As duas gravações no cartão usam [`ArquivoSeguro`](../../src/services/armazenamento/ArquivoSeguro.cpp), que relê o `.tmp` antes de promover o arquivo a `.json`. Se o `.json` atual existir, ele passa temporariamente a `.bak`. Na leitura, o `.bak` é usado quando o `.json` está ausente. Um `.tmp` interrompido é descartado na próxima gravação.
+
+O estado fica na pasta do app. Atualizar os arquivos Lua e o manifesto preserva os dados se `salvos/` for mantida. Remover o app em **Gerenciar** apaga também essa pasta. **Apagar dados** exclui só `estado.json` e as cópias `.bak` e `.tmp` da gravação segura.

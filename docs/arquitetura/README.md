@@ -4,7 +4,8 @@ O Chorinho é um monólito modular em C++ sobre Arduino-ESP32. Um loop cooperati
 
 - [Ciclo principal](ciclo-principal.md): inicialização, eventos globais, entrada e contrato das telas.
 - [Concorrência](concorrencia.md): tarefas, sincronização, posse do cartão e recursos compartilhados.
-- [Persistência](persistencia.md): NVS, perfil, formato JSON e gravação segura no cartão.
+- [Persistência](persistencia.md): NVS, perfil, configuração dos apps e gravação segura no cartão.
+- [Módulo Apps](../modulos/apps.md): integração da VM Lua, do catálogo e da interface.
 
 ## Camadas
 
@@ -24,7 +25,7 @@ Cada camada usa apenas as que estão abaixo dela, e pode pular níveis.
 |---|---|---|
 | `app` | `src/app` | `Aplicacao` lê o teclado, encaminha ações e escolhe a tela. `EventosGlobais` trata bloqueio, avisos, inatividade, energia e cabeçalho |
 | `ui` | `src/ui` | Uma pasta por tela em `telas`, peças reutilizáveis em `componentes`, medidas em `Layout.h` e cores em `Tema.h` |
-| `services` | `src/services` | `armazenamento`, `audio`, `conectividade` e `sistema` |
+| `services` | `src/services` | `apps`, `armazenamento`, `audio`, `conectividade` e `sistema` |
 | `config` | `include/config`, `src/config` | Perfil e seus limites, formato JSON, gravação na NVS e identificação do firmware |
 | `core` | `include/core` | Máquinas de estado, validações, formatos e cálculos, sem acesso ao hardware |
 
@@ -47,7 +48,7 @@ A mesma divisão vale para o painel do relógio, o formulário IR, a sessão HID
 ## Tratamento de falhas
 
 - O boot não depende de cartão, rádio ou emissor IR.
-- A remoção do cartão é detectada pela leitura do primeiro setor, a cada dois segundos com o explorador aberto. A falha para o áudio, libera os recursos e oferece nova tentativa.
+- O Explorador e o módulo Apps verificam a presença do cartão a cada dois segundos fora das operações de leitura e escrita. A falha libera os recursos da sessão e oferece nova tentativa.
 - Criar, renomear, colar, excluir e formatar comparam o primeiro setor com o lido na montagem, para não gravar em um cartão trocado.
 - Cópias incompletas são removidas. O perfil é gravado em arquivo temporário e conferido antes da troca.
 - Ações destrutivas passam por uma confirmação que começa em **Cancelar**.

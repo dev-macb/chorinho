@@ -92,6 +92,10 @@ namespace Cartao {
         return unidade.cardType() != CARD_NONE && unidade.readRAW(setor, 0);
     }
 
+    bool mesmoVolume(Uso uso) {
+        return usoLocal(uso) && dono == uso && presente() && memcmp(setorInicial, setor, sizeof setor) == 0;
+    }
+
     bool garantirPasta(const char* caminho) {
         struct stat st;
         if (stat(caminho, &st) == 0) return S_ISDIR(st.st_mode);
@@ -114,7 +118,8 @@ namespace Cartao {
             return false;
         }
         memcpy(setorInicial, setor, sizeof setor);
-        if (uso != Uso::Gravador) {
+        // Quem não mostra o espaço evita a contagem, que pode demorar.
+        if (uso != Uso::Gravador && uso != Uso::Infravermelho) {
             sd.total = unidade.totalBytes();
             sd.usado = unidade.usedBytes();
             if (!sd.total || sd.usado > sd.total || !presente()) {

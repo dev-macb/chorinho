@@ -29,11 +29,12 @@ Uma etapa só é marcada depois da validação na placa. O andamento do código 
 
 ## Etapa 3 — Apps (P2)
 
-- [ ] Registro de aplicativos e contrato de ciclo de vida.
-- [ ] Descoberta, validação e catálogo de manifestos.
-- [ ] Tela declarativa mínima e app demo para SD.
-- [ ] Atualização de catálogo, remoção protegida e retorno seguro.
-- [ ] Testes de manifesto e caminhos, documentação da versão da API.
+- [x] Registro de aplicativos e contrato de ciclo de vida.
+- [x] Descoberta, validação e catálogo de manifestos.
+- [x] Execução Lua e exemplos Olá e Ventura para o microSD.
+- [x] Atualização de catálogo, remoção protegida e retorno seguro.
+- [x] Testes nativos de apps e [guia da API 1](../apps/README.md).
+- [ ] Validação física do [roteiro de apps](../desenvolvimento/testes.md#apps-lua).
 
 ## Etapa 4 — Entrega
 
@@ -74,7 +75,7 @@ Sem autorização ou dispositivo disponível, limitar ao build/testes locais e f
 - [ ] Boot independente de SD e rádio.
 - [ ] Recursos acessados por contratos compartilhados.
 - [ ] RF01–RF25 atendidos ou bloqueios específicos claramente registrados (não marcar incompletos como prontos).
-- [ ] App declarativo executa a partir de manifesto no SD sem recompilar.
+- [ ] Um app Lua é instalado e executado na placa a partir do microSD, sem recompilar o firmware.
 - [ ] Operações tratam erros, limites e cancelamento; ações destrutivas confirmadas.
 - [ ] Metas de desempenho e memória medidas quando possível; desvios informados.
 - [ ] Binários, documentação, limitações e checklist de hardware disponíveis.
@@ -84,7 +85,7 @@ Sem autorização ou dispositivo disponível, limitar ao build/testes locais e f
 ## Backlog pós-MVP
 
 - Runtime interpretado (avaliar Lua ou alternativa leve).
-- API de permissões, limites de execução, pacotes e atualização de apps.
+- API de permissões e atualização assistida de pacotes de apps.
 - Wi-Fi AP, outros serviços GATT, comunicação de dados e periféricos próprios.
 - Editor de texto.
 - GPIO, PWM, I2C, SPI e UART validados.

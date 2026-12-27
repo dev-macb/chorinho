@@ -1,0 +1,45 @@
+Filetype: IR signals file
+Version: 1
+# Códigos da Flipper-IRDB (CC0): ACs/Midea/Midea_MP12SVKBA3RCM.ir
+#
+name: Ligar/Desligar
+type: parsed
+protocol: NECext
+address: 01 FF 00 00
+command: 12 ED 00 00
+#
+name: Temperatura +
+type: parsed
+protocol: NECext
+address: 01 FF 00 00
+command: 1A E5 00 00
+#
+name: Temperatura -
+type: parsed
+protocol: NECext
+address: 01 FF 00 00
+command: 13 EC 00 00
+#
+name: Modo
+type: parsed
+protocol: NECext
+address: 01 FF 00 00
+command: 02 FD 00 00
+#
+name: Swing
+type: parsed
+protocol: NECext
+address: 01 FF 00 00
+command: 0F F0 00 00
+#
+name: Ventilador
+type: parsed
+protocol: NECext
+address: 01 FF 00 00
+command: 0E F1 00 00
+#
+name: Sono
+type: parsed
+protocol: NECext
+address: 01 FF 00 00
+command: 0A F5 00 00

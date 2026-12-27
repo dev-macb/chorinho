@@ -1,0 +1,7 @@
+{
+  "api": 1,
+  "id": "chaveiro",
+  "nome": "Chaveiro",
+  "versao": "0.1.0",
+  "descricao": "Mede os cortes de uma chave apoiada na tela e guarda o código."
+}

@@ -3,7 +3,7 @@
 Escopo planejado para o MVP e o que falta para concluí-lo. O estado atual do firmware está no [manual](../manual/README.md) e na [arquitetura](../arquitetura/README.md).
 
 - [Requisitos](requisitos.md): critérios de aceite, situação e metas.
-- [Aplicativos](aplicativos.md): proposta de extensões pelo cartão SD.
+- [Aplicativos](aplicativos.md): extensões Lua pelo microSD e API pública.
 - [Plano de execução](plano.md): etapas, definição de pronto e backlog.
 - [Refatoração](refatoracao.md): entregas da arquitetura, resultado do GitHub Actions e validações pendentes.
 
@@ -11,7 +11,7 @@ Escopo planejado para o MVP e o que falta para concluí-lo. O estado atual do fi
 
 A fundação está implementada e falta a validação completa na placa. Além do escopo original, o firmware tem relógio, reprodutor de MP3 e WAV, gravador, teclado HID por USB e Bluetooth, transferências do microSD por USB e tela de bloqueio animada.
 
-Ainda não existem os aplicativos, a busca e a conexão Wi-Fi, os perfis de aparelhos do infravermelho, o painel de GPIO, o terminal e os comandos pela serial.
+O módulo Apps carrega programas Lua do microSD e inclui exemplos para a API 1. A busca e a conexão Wi-Fi, o painel de GPIO, o terminal e os comandos pela serial seguem no escopo futuro.
 
 ## Visão e objetivo
 
@@ -42,7 +42,7 @@ Disponibilizar um firmware compilável e testável no Cardputer, com inicializa�
 |---|---|
 | Sistema | Boot, inicialização dos serviços, navegação, logs, recuperação |
 | Interface | Cinco categorias, submenus, listas, detalhes, diálogos e entrada de texto |
-| Apps | Catálogo, descoberta de manifestos no SD e execução declarativa mínima |
+| Apps | Catálogo, manifesto, execução Lua, API 1 versionada e gerenciamento no microSD |
 | Módulos | Acesso aos periféricos nativos e estados de disponibilidade |
 | Ferramentas | Utilitários nativos de software e diagnóstico de hardware |
 | Arquivo | Navegação e operações básicas no SD |
@@ -51,7 +51,7 @@ Disponibilizar um firmware compilável e testável no Cardputer, com inicializa�
 
 ### Fora do escopo inicial
 
-- Interpretador de propósito geral (Lua, JavaScript etc.), execução de binários arbitrários, loja de apps e instalação pela internet.
+- Outros ambientes de execução, binários externos, loja de apps e instalação pela internet.
 - Multitarefa irrestrita e isolamento robusto entre processos.
 - Módulos externos específicos, até confirmar hardware e interfaces.
 - Funcionalidades avançadas de segurança, interferência de rádio, interceptação de tráfego ou testes em alvos não autorizados.
