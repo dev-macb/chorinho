@@ -14,7 +14,7 @@ O firmware tem um único alvo: o **M5Stack Cardputer v1.1**. O esquema completo 
 | microSD | FAT/FAT32, por SPI |
 | Alto-falante e microfone | Uso alternado, pelo M5Unified |
 | Emissor IR | Somente transmissão. A placa não tem receptor |
-| LED RGB | Alimentação e simulação |
+| LED RGB | Alimentação, envio infravermelho e simulação |
 | Bateria | Tensão pelo ADC. A placa não informa o estado de carga ao driver |
 | Rádio | Wi-Fi de 2,4 GHz em modo estação e BLE. Não há Bluetooth clássico |
 

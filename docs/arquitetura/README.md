@@ -52,12 +52,11 @@ A mesma divisão vale para o painel do relógio, o formulário IR, a sessão HID
 - Criar, renomear, colar, excluir e formatar comparam o primeiro setor com o lido na montagem, para não gravar em um cartão trocado.
 - Cópias incompletas são removidas. O perfil é gravado em arquivo temporário e conferido antes da troca.
 - Ações destrutivas passam por uma confirmação que começa em **Cancelar**.
-- O envio IR tem prazo de 150 ms e o microfone, de 1.500 ms sem dados.
+- O envio IR tem prazo de ao menos 150 ms, maior nos sinais longos, e o microfone, de 1.500 ms sem dados.
 
 ## Limitações conhecidas
 
 - Gravador e reprodutor usam o cartão dentro do loop. Um cartão lento pode atrasar a interface.
-- `Energia::indicarTransmissaoIR` prevê o LED azul, mas nenhuma tela o aciona.
 - Não há OTA, embora a tabela de partições reserve uma segunda área de aplicação.
 
-O [plano de refatoração](../projeto/refatoracao.md) trata das duas primeiras.
+O [plano de refatoração](../projeto/refatoracao.md) trata da primeira.

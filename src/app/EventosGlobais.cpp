@@ -144,13 +144,15 @@ namespace EventosGlobais {
         const auto registrar = [](Atividade atividade, bool ativa) -> uint8_t {
             return ativa ? static_cast<uint8_t>(atividade) : 0;
         };
+        const bool enviandoIR = Infravermelho::emissor().estado == Infravermelho::Estado::Enviando;
+        Energia::indicarTransmissaoIR(enviandoIR);
         mudouCarga = Energia::atualizarCarga(
             registrar(Atividade::Audio, Reprodutor::tocando()) |
             registrar(Atividade::Microfone, Gravador::monitorando()) |
             registrar(Atividade::Cartao, Cartao::operando()) |
             registrar(Atividade::Wifi, Conectividade::ativo(Radio::Wifi)) |
             registrar(Atividade::Ble, Conectividade::ativo(Radio::Ble)) |
-            registrar(Atividade::Infravermelho, (Infravermelho::emissor().estado == Infravermelho::Estado::Enviando)) |
+            registrar(Atividade::Infravermelho, enviandoIR) |
             registrar(Atividade::Aviso, aviso != Tempo::Nenhum));
         if (aviso != Tempo::Nenhum) {
             Telas::interromper(Telas::Interrupcao::Aviso);
