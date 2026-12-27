@@ -75,7 +75,7 @@ Ao voltar a um app Lua, o firmware sincroniza as teclas, chama `retomar` e redes
 
 A ação segue para a primeira tela aberta no registro. O Explorador tem prioridade sobre Configurações durante a formatação iniciada por lá. Sem ferramenta aberta, a ação é aplicada ao menu.
 
-O teclado HID, o editor de nomes do Explorador, o formulário de infravermelho e os apps Lua recebem entrada própria pelo serviço `Entrada`. A ação anterior é sincronizada para que a mesma tecla não acione o menu. Configurações aguarda o resultado da transferência de perfil antes de aceitar novas ações.
+O teclado HID, o editor de nomes do Explorador, o formulário de infravermelho, a senha do Wi-Fi e os apps Lua recebem entrada própria pelo serviço `Entrada`. A ação anterior é sincronizada para que a mesma tecla não acione o menu. Configurações aguarda o resultado da transferência de perfil antes de aceitar novas ações.
 
 ## Contrato das telas
 

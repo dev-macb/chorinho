@@ -33,7 +33,7 @@ A barra verde, o ícone USB e o LED verde indicam alimentação detectada por US
 
 Em **Configurações → Armazenamento → Formatar cartão SD**, o firmware verifica a leitura do cartão e abre a confirmação com **Cancelar** selecionado. Esc ou Enter em Cancelar retorna a Armazenamento. Seta direita e Enter em **Formatar** apagam todos os dados e recriam o volume FAT/FAT32. Faça backup antes. Não remova o cartão nem desligue o aparelho durante a operação.
 
-Abra **Configurações → Armazenamento → Restaurar padrões** para limpar as preferências do Chorinho, inclusive os alarmes e a duração do Pomodoro, e reiniciar com brilho de 80%, volume de 30%, tempo de inatividade em Nunca, início no menu e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
+Abra **Configurações → Armazenamento → Restaurar padrões** para limpar as preferências do Chorinho, inclusive os alarmes, a duração do Pomodoro e a [rede Wi-Fi lembrada](wifi.md#lembrar-a-rede), e reiniciar com brilho de 80%, volume de 30%, tempo de inatividade em Nunca, início no menu e ambos os rádios desligados. O cartão SD e os demais espaços da NVS são preservados.
 
 A confirmação começa em **Cancelar**. Use a seta direita e Enter para executar. Esc ou Backspace cancela mesmo com a ação selecionada. Se a limpeza falhar, o dispositivo exibe um erro e não reinicia.
 
