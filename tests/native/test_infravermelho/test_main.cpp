@@ -1,6 +1,7 @@
 #include <unity.h>
 #include <core/interface/Grade.h>
 #include <core/conectividade/Infravermelho.h>
+#include "test_perfil.h"
 
 using namespace Infravermelho;
 using Menu::Acao;
@@ -135,6 +136,10 @@ void emissor_conclui_cancela_expira_e_permite_tentar_de_novo() {
     TEST_ASSERT_FALSE(emissor.atualizar(368, Sinal::Concluido));
     TEST_ASSERT_TRUE(emissor.estado == Estado::Enviado);
     TEST_ASSERT_FALSE(emissor.cancelar());
+    // Um sinal longo traz o próprio prazo.
+    TEST_ASSERT_TRUE(emissor.iniciar(400, true, 350));
+    TEST_ASSERT_FALSE(emissor.atualizar(749, Sinal::Aguardando));
+    TEST_ASSERT_TRUE(emissor.atualizar(750, Sinal::Aguardando));
 }
 
 void quadros_nec() {
@@ -162,5 +167,12 @@ int main() {
     RUN_TEST(emissor_indisponivel_ou_ocupado_bloqueia_envio);
     RUN_TEST(emissor_conclui_cancela_expira_e_permite_tentar_de_novo);
     RUN_TEST(quadros_nec);
+    RUN_TEST(TestePerfilIR::protocolos);
+    RUN_TEST(TestePerfilIR::duracao_longa_ocupa_varias_posicoes);
+    RUN_TEST(TestePerfilIR::nomes_dos_botoes);
+    RUN_TEST(TestePerfilIR::perfil_preenche_os_botoes);
+    RUN_TEST(TestePerfilIR::perfil_de_ar_guarda_os_sinais_brutos);
+    RUN_TEST(TestePerfilIR::perfil_respeita_os_limites);
+    RUN_TEST(TestePerfilIR::catalogo_filtra_e_ordena);
     return UNITY_END();
 }

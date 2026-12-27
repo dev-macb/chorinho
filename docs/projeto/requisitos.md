@@ -21,16 +21,16 @@
 | RF13 | P1 | Ativar/desativar Wi-Fi; buscar redes e mostrar SSID, RSSI, canal e autenticação quando informados pelo SDK. | Parcial. Liga e desliga, sem busca |
 | RF14 | P1 | Conectar a rede própria/autorizada, mostrar estado e IP, desconectar. Não registrar senha ou persistir credencial por padrão; verificar comportamento do SDK. | Não iniciado |
 | RF15 | P1 | Ativar/desativar BLE; descobrir anunciantes, listar nome/endereço quando disponíveis e RSSI; limitar resultados, duração e permitir cancelar. | Implementado |
-| RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. | Implementado para NEC. Grades sem perfis |
+| RF16 | P1 | Transmitir um código IR conhecido, selecionado e confirmado para aparelho próprio; não depender de receptor inexistente. | Implementado, com perfis no SD. Os perfis enviam sem confirmação |
 | RF17 | P1 | Exibir capacidades GPIO/expansão validadas da revisão; não ativar pinos desconhecidos; preparar integração externa. | Não iniciado |
 | RF18 | P1 | Comunicação USB serial para logs/comandos; conectar/desconectar sem bloquear o sistema. | Parcial. Registros sem comandos |
 | RF19 | P1 | Ajustar volume, reproduzir teste curto em volume seguro e exibir disponibilidade do microfone; sem gravação automática. | Implementado |
 | RF20 | P1 | Terminal restrito a comandos internos: help, version, status, storage, clear e exit; sem shell arbitrário. | Não iniciado |
 | RF21 | P1 | Ajustar brilho/timeout e realizar suspensão simples da tela quando suportada; restaurar por entrada. | Implementado |
-| RF22 | P2 | Descobrir manifestos em /apps do SD; validar campos, tamanho, ID, tipo e versão; lidar com inválidos sem travar. | Não iniciado |
-| RF23 | P2 | Abrir aplicativo declarativo com título/texto, permitir voltar e liberar recursos; incluir exemplo instalável copiando manifesto. | Não iniciado |
-| RF24 | P2 | Atualizar catálogo e remover app com confirmação, somente dentro da pasta de apps validada. | Não iniciado |
-| RF25 | P2 | Contrato interno documentado e versionado para registro, navegação e ciclo de vida; rejeitar apps incompatíveis. | Não iniciado |
+| RF22 | P2 | Descobrir e validar manifestos Lua em `/apps`; classificar apps válidos e apresentar o motivo das recusas. | Implementado |
+| RF23 | P2 | Executar `principal.lua` com a API 1; permitir sair e liberar recursos; incluir pacotes de exemplo instaláveis pelo microSD. | Implementado |
+| RF24 | P2 | Atualizar catálogo, ocultar ou mostrar apps e remover uma pasta de app validada com confirmação. | Implementado |
+| RF25 | P2 | Documentar e versionar o contrato público do pacote, da API e do ciclo de vida; recusar versões incompatíveis. | Implementado |
 
 ### Limites funcionais
 
@@ -49,10 +49,10 @@ Metas quantitativas são propostas e precisam ser medidas no dispositivo.
 | RNF05 | Energia | Desativar rádio/periféricos desnecessários; ajustar brilho e inatividade. |
 | RNF06 | Usabilidade | Layout 240 × 135 legível, português com acentos, foco visível e retorno consistente. |
 | RNF07 | Manutenibilidade | Código coeso, módulos independentes, configuração de placa centralizada. |
-| RNF08 | Extensibilidade | Adicionar app declarativo sem recompilar; contrato interno versionado. |
+| RNF08 | Extensibilidade | Instalar e atualizar apps Lua pelo microSD sem recompilar o firmware; API pública versionada. |
 | RNF09 | Confiabilidade | Tratar ausência de SD, falha de periféricos, manifestos e conexão sem congelar navegação. |
 | RNF10 | Recuperação | Reinício controlado e procedimento de reinstalação; não desabilitar watchdog para mascarar falhas. |
-| RNF11 | Segurança | Validar entradas, tamanhos e caminhos; confirmar ações destrutivas; sem código arbitrário no MVP. |
+| RNF11 | Segurança | Validar entradas, tamanhos e caminhos; confirmar ações destrutivas; restringir os apps à fonte Lua e à API exposta, com limites de memória e tempo. |
 | RNF12 | Privacidade | Sem telemetria; não registrar credenciais ou informações sensíveis. |
 | RNF13 | Compatibilidade | Revisão física documentada e dependências fixadas após validação. |
 | RNF14 | Testabilidade | Testes unitários independentes de hardware e roteiro de integração manual. |

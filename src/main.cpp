@@ -10,6 +10,9 @@
 #include "services/sistema/Energia.h"
 #include "services/conectividade/Infravermelho.h"
 
+// Margem para chamadas em C da Lua. A validação na placa define a folga final.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024)
+
 namespace {
     constexpr int rotacaoHorizontal = 0;
     uint32_t inicioAbertura = 0;

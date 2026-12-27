@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 namespace Som {
-    enum class Canal { Previa, Diagnostico, Aviso, Reprodutor };
+    enum class Canal { Previa, Diagnostico, Aviso, Reprodutor, Apps };
 
     bool disponivel();
     bool iniciar();

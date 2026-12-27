@@ -83,9 +83,10 @@ namespace Infravermelho {
 
         bool pronto() const { return disponivel && estado != Estado::Enviando; }
 
-        bool iniciar(uint32_t agora, bool iniciou) {
+        bool iniciar(uint32_t agora, bool iniciou, uint32_t limite = timeoutMs) {
             if (!pronto()) return false;
             inicio = agora;
+            prazo = limite;
             estado = iniciou ? Estado::Enviando : Estado::Falha;
             falha = iniciou ? Falha::Nenhuma : Falha::Hardware;
             return iniciou;
@@ -98,7 +99,7 @@ namespace Infravermelho {
                 estado = Estado::Enviado;
                 return false;
             }
-            if (sinal == Sinal::Aguardando && agora - inicio < timeoutMs) return false;
+            if (sinal == Sinal::Aguardando && agora - inicio < prazo) return false;
             estado = Estado::Falha;
             falha = sinal == Sinal::Erro ? Falha::Hardware : Falha::Prazo;
             return true;
@@ -117,7 +118,7 @@ namespace Infravermelho {
         }
 
     private:
-        uint32_t inicio = 0;
+        uint32_t inicio = 0, prazo = timeoutMs;
     };
 
     struct Formulario {

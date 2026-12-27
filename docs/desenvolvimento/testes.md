@@ -10,9 +10,14 @@ As suítes em `tests/native/` usam Unity e rodam no computador, no ambiente `nat
 |---|---|
 | `test_abertura` | Abertura, bloqueio, notificações e cenas |
 | `test_ajustes` | Brilho, volume, inatividade, bateria, carga e rádios |
-| `test_infravermelho` | Grade, formulário, emissor e quadros NEC |
+| `test_apps` | Manifesto, configuração, catálogo, teclas e pausas do app, motor Lua, API 1 e recuperação dos dados salvos |
+| `test_infravermelho` | Grade, formulário, emissor, protocolos e perfis `.ir` |
 | `test_navegacao` | Menus, explorador, cartão, áudio, gravador, teclado, diagnóstico, perfil, layout e métricas |
 | `test_tempo` | Alarmes, soneca, contagens, Pomodoro e migração dos ajustes |
+| `test_ventura` | Regras, rolagens, memória, dados salvos e uso da API do firmware com periféricos simulados |
+| `test_chaveiro` | Escala, contorno, formatos, chaves longas, limite dos dados salvos e uso da API do firmware |
+
+`tests/native/comum` reúne o apoio às suítes que abrem um app de `exemplos/apps`.
 
 | Ferramenta em `tools/` | Função |
 |---|---|
@@ -35,12 +40,12 @@ Depois de uma gravação, confira ao menos:
 
 ## Validação na placa
 
-O roteiro completo do MVP. As linhas de Wi-Fi e de aplicativos dependem de funções ainda não implementadas.
+Roteiro de integração do MVP. A linha de Wi-Fi depende da implementação de busca e conexão.
 
 | Teste | Resultado esperado |
 |---|---|
 | Boot sem SD | Menu operante, ausência sinalizada |
-| Boot com SD | Montagem e catálogo |
+| Boot com SD | Menu operante e montagem ao abrir o recurso que usa o cartão |
 | Navegação | Foco correto, texto legível, retorno |
 | Configurações | Valor aplicado e persistido após reinício |
 | Arquivos de teste | Criar/navegar/copiar/mover/renomear/excluir |
@@ -54,18 +59,48 @@ O roteiro completo do MVP. As linhas de Wi-Fi e de aplicativos dependem de funç
 | USB | Serial CDC e teclado físico HID |
 | Transferências USB | Copiar nos dois sentidos, ejetar no computador e reabrir o cartão no explorador. Repetir com encerramento por Esc e Enter |
 | Interrupções | Conferir a tabela de efeitos do bloqueio, dos avisos e da tela apagada |
-| App válido | Copiar novo manifesto ao SD, atualizar, abrir e sair sem recompilar |
-| App inválido | Rejeição sem travar |
+| Apps Lua | Executar o roteiro abaixo |
 | Uso repetido | Alternar ferramentas e observar heap mínimo/estabilidade |
 | Reiniciar | Menu e configurações recuperados |
 
+### Apps Lua
+
+Use o firmware padrão `cardputer`, uma cópia de teste dos apps e um cartão com backup. Registre a versão do firmware, o estado do Bluetooth e o que foi observado em cada caso. O ambiente `cardputer_lua` serve ao [ensaio A0](../projeto/viabilidade-lua.md) e tem um roteiro próprio.
+
+- [ ] Entrar em **Instalados** e em **Gerenciar → Projetos** sem cartão, com cartão vazio, com 1 e 5 apps e com mais de 32 pastas. Conferir o aviso de limite e a nova tentativa após inserir o cartão.
+- [x] Instalar `ola` e `ventura` pelo USB conforme o [manual](../manual/apps.md#instalar-o-ventura) e ejetar o cartão. O operador confirmou o funcionamento dos apps na placa.
+- [ ] Alterar uma cópia de `principal.lua` no computador e verificar a alteração na próxima abertura.
+- [ ] Entre apps válidos, incluir cópias com `api` incompatível, manifesto inválido ou ausente, ID diferente da pasta e `principal.lua` ausente. Conferir o motivo em **Gerenciar → Projetos** e a filtragem em **Instalados**.
+- [ ] No app `ola`, contar, sair com Esc e reabrir. Conferir o valor guardado. No Ventura, lançar uma e seis moedas e conferir se o lado que fica visível corresponde ao resultado.
+- [ ] No Ventura, mudar a quantidade e o tipo de dado, rolar, sair com Esc e reiniciar. Conferir as escolhas e os recordes restaurados. Alternar **Som dos apps**, **Ocultar** e **Mostrar** e verificar a persistência após reinício.
+- [ ] Durante uma rolagem, testar G0, aviso do relógio e inatividade. Conferir a parada do som, a retomada da animação e o consumo da tecla usada para acordar ou fechar o aviso.
+- [ ] No Chaveiro, usar **Ajustar tela** com uma moeda de 10 centavos e medir três vezes uma chave própria de código conhecido. Conferir se a moldura deixa o ombro chegar à linha laranja, se as três leituras coincidem e se a chave salva volta após reiniciar.
+- [ ] Em cópias de teste, provocar erro de sintaxe, laço infinito e alocação acima do limite. Conferir a mensagem, o retorno à lista e a abertura de outro app depois de cada falha.
+- [ ] Remover o cartão durante leitura do catálogo, com a lista aberta e durante a gravação de estado. Verificar o aviso, reinserir o cartão, atualizar a lista e conferir os dados que puderam ser recuperados.
+- [ ] Com recordes no Ventura, cancelar e depois confirmar **Apagar dados**. Conferir que o jogo abre com os padrões, que os dados de outro app continuam e que repetir a ação informa que não há dados salvos.
+- [ ] Cancelar e depois confirmar a remoção de cópias válidas e inválidas com nomes de pasta permitidos. Verificar subpastas, arquivo somente leitura, dados salvos e foco no item vizinho. Conferir que os arquivos fora da pasta do app foram preservados.
+- [ ] Alternar entre apps, Explorador, Gravador, Reprodutor e Transferências USB. Repetir com Bluetooth ligado e desligado e observar heap livre, pilha e resposta da interface. Rodar as 50 aberturas e saídas previstas no plano.
+
+A suíte `test_chaveiro` e os testes acrescentados na revisão e na refatoração do módulo ainda não rodaram.
+
+#### Registro da bancada
+
+| Etapa | Resultado observado |
+|---|---|
+| Firmware padrão via COM3 | Gravação concluída com verificação de integridade pelo esptool. Build com as alterações A1 a A6 sobre `d56b174` |
+| Instalação por USB | Ventura 0.1.0, Olá e cópias de teste transferidos para `/apps`. Os 23 arquivos foram comparados com a origem antes da ejeção |
+| Uso dos apps | Testado na placa e aprovado pelo operador |
+| Dados salvos e gerenciamento | A confirmação da bancada foi geral. O resultado de cada cenário está sem registro individual |
+
+O A6 foi encerrado com a confirmação de uso na placa. A bancada usou o Ventura 0.1.0. Os itens abertos acima ficam disponíveis para regressão, incluindo os cenários do Ventura 0.2.0.
+
 ### Infravermelho
 
-- [ ] No Cardputer v1.1, abrir as três grades. Conferir foco azul, rótulos legíveis e comandos sem perfil em cinza com motivo. Conferir que Enter sobre um comando sem perfil não inicia transmissão.
+- [ ] No Cardputer v1.1, abrir TV, Som e Ar-condicionado sem cartão, com a pasta vazia e com os perfis de `exemplos/infravermelho`. Conferir foco azul, rótulos legíveis, botões ausentes em cinza e que Enter sobre eles não transmite.
 - [ ] Em **Enviar código**, alternar entre NEC e NEC estendido, digitar com o teclado físico e conferir que valores inválidos bloqueiam o envio. Conferir Cancelar como seleção inicial e Esc preservando os campos.
 - [ ] Confirmar um comando NEC conhecido em aparelho próprio. Observar **Enviando…** e **Enviado**, verificar a reação do aparelho e registrar firmware, modelo, variante NEC, endereço, comando e efeito observado.
 - [ ] Repetir o envio com o indicador RGB verde ativo e conferir que o indicador e o IR continuam funcionando.
 - [ ] Em bancada, conferir que cancelar interrompe um quadro ainda ativo e que um novo envio funciona em seguida. Com falha de inicialização induzida em bancada, conferir boot normal, indicação de indisponibilidade e envio bloqueado.
-- [ ] Com os perfis definidos, conferir no aparelho próprio todos os comandos mapeados, inclusive o ajuste e envio da temperatura do ar-condicionado.
+- [ ] Conferir no aparelho próprio os comandos de um perfil de TV, de som e de ar-condicionado. Incluir um sinal com mais de 95 durações, que usa a memória dos canais 4 a 7, e um Sony, que muda a portadora para 40 kHz.
 
-Validação física pendente. O firmware desta etapa aguarda os modelos dos aparelhos para mapear os controles das grades.
+Validação física pendente. Os testes novos de perfis ainda não rodaram.
