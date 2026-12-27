@@ -46,7 +46,7 @@ Uma etapa só é marcada depois da validação na placa. O andamento do código 
 
 ## Testes automatizados previstos
 
-Alvo do MVP. Manifestos e terminal ainda não têm código nem testes.
+Alvo do MVP. O terminal ainda não tem código nem testes.
 
 - Navegação e seleção, retorno no limite da pilha.
 - Defaults, validação de preferências, valores inválidos.
