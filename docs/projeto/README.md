@@ -5,6 +5,7 @@ Escopo planejado para o MVP e o que falta para concluí-lo. O estado atual do fi
 - [Requisitos](requisitos.md): critérios de aceite, situação e metas.
 - [Aplicativos](aplicativos.md): extensões Lua pelo microSD e API pública.
 - [Plano de execução](plano.md): etapas, definição de pronto e backlog.
+- [Módulo Wi-Fi](modulo-wifi.md): plano da busca e da conexão a redes.
 - [Refatoração](refatoracao.md): entregas da arquitetura, resultado do GitHub Actions e validações pendentes.
 
 ## Situação na versão 0.2.0-dev
