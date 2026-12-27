@@ -102,6 +102,19 @@ namespace Cartao {
         return errno == ENOENT && mkdir(caminho, 0777) == 0;
     }
 
+    bool prepararPastaTools(Uso uso) {
+        constexpr char destino[] = "/sd/tools", legado[] = "/sd/scripts";
+        if (!mesmoVolume(uso)) return false;
+        struct stat info{};
+        if (stat(destino, &info) == 0) return S_ISDIR(info.st_mode);
+        if (errno != ENOENT) return false;
+
+        if (stat(legado, &info) == 0) {
+            if (S_ISDIR(info.st_mode)) return mesmoVolume(uso) && rename(legado, destino) == 0;
+        } else if (errno != ENOENT) return false;
+        return mesmoVolume(uso) && garantirPasta(destino);
+    }
+
     // Chamadas com a trava de montagem. O dono só é publicado após validar o volume.
     static void desmontarVolume() {
         unidade.end();
@@ -200,7 +213,7 @@ namespace Cartao {
     bool montarScripts() {
         if (!montar(Uso::Explorador)) return false;
         filtro = Filtro::Scripts;
-        if (sd.pasta.entrar("scripts") && listar()) return true;
+        if (prepararPastaTools(Uso::Explorador) && sd.pasta.entrar("tools") && listar()) return true;
         desmontar(Uso::Explorador);
         return false;
     }

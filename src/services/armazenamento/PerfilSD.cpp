@@ -44,7 +44,7 @@ namespace PerfilSD {
         // Nunca sobrescreve arquivos auxiliares de uma gravação interrompida.
         if (!ausente(temporario) || !ausente(anterior)) return Resultado::Recuperar;
         if (!Cartao::garantirPasta("/sd/audio")) return Resultado::FalhaAudio;
-        if (!Cartao::garantirPasta("/sd/scripts")) return Resultado::FalhaScripts;
+        if (!Cartao::prepararPastaTools(Cartao::Uso::Perfil)) return Resultado::FalhaTools;
         FILE* f = fopen(temporario, "wb");
         if (!f) return Resultado::FalhaSD;
         bool ok = fwrite(texto.data(), 1, texto.size(), f) == texto.size();
@@ -95,7 +95,7 @@ namespace PerfilSD {
             case Resultado::Ausente: return "chorinho.json ausente";
             case Resultado::Invalido: return "Perfil JSON inválido";
             case Resultado::FalhaAudio: return "Verifique a pasta /audio";
-            case Resultado::FalhaScripts: return "Verifique a pasta /scripts";
+            case Resultado::FalhaTools: return "Verifique a pasta /tools";
             case Resultado::FalhaNVS: return "Falha ao salvar na NVS";
             case Resultado::Recuperar: return "Verifique .tmp e .bak no SD";
             case Resultado::SemMemoria: return "Memória insuficiente";

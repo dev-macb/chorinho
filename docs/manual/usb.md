@@ -4,7 +4,7 @@ O dispositivo apresenta as interfaces de teclado HID, serial CDC e armazenamento
 
 ## Transferências
 
-**Módulos → USB → Transferências** compartilha o microSD inteiro pelo cabo USB de dados. Abra a unidade no Explorador do Windows ou no gerenciador de arquivos do Linux. Você pode copiar arquivos nos dois sentidos e escolher qualquer pasta do cartão, como `/scripts` ou `/audio`.
+**Módulos → USB → Transferências** compartilha o microSD inteiro pelo cabo USB de dados. Abra a unidade no Explorador do Windows ou no gerenciador de arquivos do Linux. Você pode copiar arquivos nos dois sentidos e escolher qualquer pasta do cartão, como `/tools` ou `/audio`.
 
 Ao terminar, ejete a unidade no computador antes de desconectar o cabo. Se o sistema oferecer apenas a opção de desmontar, desmonte todos os volumes do cartão e use **Esc → Enter** no Cardputer para encerrar. O firmware libera o cartão para uso local ao encerrar a sessão. Durante o compartilhamento, os recursos do Chorinho que usam o cartão ficam indisponíveis. O bloqueio não encerra a sessão.
 

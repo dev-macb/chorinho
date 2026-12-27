@@ -45,6 +45,6 @@ Esc em uma leitura apenas registra a saída. Os recursos só são liberados depo
 
 ## Simulação de scripts
 
-**BadUSB** e **BadBLE** são simulações visuais. A lista mostra arquivos `.txt`, `.duck` e `.ducky` de `/scripts`. O firmware destaca uma linha de tela a cada 900 ms e carrega a página seguinte ao chegar ao fim da atual. Não interpreta os comandos e não envia teclas, cliques ou pacotes.
+**BadUSB** e **BadBLE** são simulações visuais. A lista mostra arquivos `.txt`, `.duck` e `.ducky` de `/tools`. O firmware destaca uma linha de tela a cada 900 ms e carrega a página seguinte ao chegar ao fim da atual. Não interpreta os comandos e não envia teclas, cliques ou pacotes.
 
 **SpamBLE** não tem implementação.

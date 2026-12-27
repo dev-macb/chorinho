@@ -39,7 +39,7 @@ A confirmação começa em **Cancelar**. Use a seta direita e Enter para executa
 
 ## Perfil no cartão SD
 
-Em **Configurações → Armazenamento**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Antes de gravar o perfil, o firmware cria as pastas `/audio` e `/scripts` que faltarem na raiz do cartão. O conteúdo das pastas existentes é preservado. Se algum desses nomes já pertencer a um arquivo, o salvamento é interrompido e a tela indica qual caminho verificar. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
+Em **Configurações → Armazenamento**, use **Salvar no SD** para exportar o perfil atual para `/chorinho.json`. A confirmação avisa que o arquivo existente será substituído. Antes de gravar o perfil, o firmware cria as pastas `/audio` e `/tools` que faltarem na raiz do cartão. O conteúdo das pastas existentes é preservado. Se algum desses nomes já pertencer a um arquivo, o salvamento é interrompido e a tela indica qual caminho verificar. Use **Ler do SD** para validar o perfil, gravá-lo na NVS e reiniciar. A seleção inicial é Cancelar nas duas ações. Escolha a ação à direita e pressione Enter para confirmar.
 
 O [exemplo de fábrica](../chorinho.json) pode ser copiado para a raiz do cartão. A inicialização normal usa a NVS e independe do cartão. O firmware lê as chaves das versões anteriores até salvar o novo perfil. Restaurar padrões também redefine os extras e preserva o arquivo do cartão.
 

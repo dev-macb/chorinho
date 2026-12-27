@@ -19,6 +19,7 @@ namespace Cartao {
     // Reserva o volume local até desmontar com o mesmo uso.
     bool montar(Uso uso);
     bool garantirPasta(const char* caminho);
+    bool prepararPastaTools(Uso uso);
     bool formatar();
     bool presente();
     bool mesmoVolume(Uso uso);

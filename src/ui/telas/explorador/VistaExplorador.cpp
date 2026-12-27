@@ -197,7 +197,7 @@ namespace Explorador {
             // O total de entradas é desconhecido até a última página.
             if (sd.pasta.inicio()) lcd.fillTriangle(229, 30, 235, 30, 232, 25, Tema::destaque);
             if (sd.mais) lcd.fillTriangle(229, 110, 235, 110, 232, 115, Tema::destaque);
-            if (!sd.pasta.inicio() && sd.quantidade == 1) Menu::centralizar(modo == Modo::Audio ? (sd.pasta.nivel ? "Nenhum áudio nesta pasta" : "Sem faixas em /audio") : modo == Modo::Scripts ? "Sem scripts em /scripts" : "Pasta vazia", 70, Tema::texto);
+            if (!sd.pasta.inicio() && sd.quantidade == 1) Menu::centralizar(modo == Modo::Audio ? (sd.pasta.nivel ? "Nenhum áudio nesta pasta" : "Sem faixas em /audio") : modo == Modo::Scripts ? "Sem scripts em /tools" : "Pasta vazia", 70, Tema::texto);
         }
         if (transferencia.pendente()) {
             dica(transferencia.mover ? "Mover: A > Colar   X: cancelar" : "Copiar: A > Colar   X: cancelar");
@@ -396,7 +396,7 @@ namespace Explorador {
             dica("Enter / Esc: voltar");
         } else if (tela == Tela::Erro || tela == Tela::ErroFormato) {
             Menu::centralizar(tela == Tela::ErroFormato ? "Falha ao formatar" : modo == Modo::Audio ? "Áudio indisponível" : modo == Modo::Scripts ? "Scripts indisponíveis" : "Cartão indisponível", 40, Tema::perigo, Layout::Fonte::destaque);
-            Menu::centralizar(modo == Modo::Audio ? "Verifique o SD e a pasta /audio" : modo == Modo::Scripts ? "Verifique o SD e a pasta /scripts" : "Verifique o cartão SD e a leitura", 75, Tema::secundario);
+            Menu::centralizar(modo == Modo::Audio ? "Verifique o SD e a pasta /audio" : modo == Modo::Scripts ? "Verifique o SD e a pasta /tools" : "Verifique o cartão SD e a leitura", 75, Tema::secundario);
             dica(tela == Tela::ErroFormato ? "Enter / Esc: voltar" : "Enter: tentar de novo   Esc: voltar");
         } else if (tela == Tela::Resumo) {
             resumo({sd.total, sd.usado});

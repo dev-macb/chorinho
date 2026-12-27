@@ -7,7 +7,7 @@
 | Rede Wi-Fi lembrada | NVS, espaço `chorinho`, chave `rede_wifi` | Bloco de 98 bytes, sem cifra e fora do perfil. Só existe se o usuário pedir |
 | Ajustes antigos | NVS, chaves `brilho`, `volume`, `inatividade`, `wifi` e `ble` | Lidos somente enquanto `perfil` não existir |
 | Cópia do perfil | `/chorinho.json` no SD | Exportação e importação manuais |
-| Áudio, scripts e arquivos | SD | `/audio` e `/scripts` |
+| Áudio, scripts e arquivos | SD | `/audio` e `/tools` |
 | Configuração global dos apps | `/apps/config.json` no SD | Som, ordem e apps ocultos |
 | Estado de um app | `/apps/<id>/salvos/estado.json` no SD | JSON de até 4 KiB por app |
 | Vínculos Bluetooth | NVS, mantida pelo NimBLE | Fora do espaço `chorinho` |
@@ -58,7 +58,7 @@ Para acrescentar um campo, altere `Perfil`, `valido`, `ler` e `escrever`. Torne-
 [PerfilSD.cpp](../../src/services/armazenamento/PerfilSD.cpp) executa as duas operações na tarefa `perfilSD`. A exportação troca o arquivo sem deixar o cartão sem uma cópia válida:
 
 1. Recusa se `chorinho.tmp` ou `chorinho.bak` existirem, pois indicam uma gravação interrompida.
-2. Cria `/audio` e `/scripts`, se necessário.
+2. Cria `/audio` e `/tools`, se necessário.
 3. Grava `chorinho.tmp`, relê e compara o conteúdo.
 4. Renomeia o arquivo atual para `.bak` e o temporário para `.json`.
 5. Remove o `.bak`. Se a segunda troca falhar, o `.bak` volta ao nome original.
